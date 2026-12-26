@@ -81,7 +81,7 @@ Only this computer can reach MijaScope with these settings. The `mijhar-data` vo
 
 ## Linux downloads and memory
 
-The [v2.12.3 release](https://github.com/XJOC/mijhar/releases/tag/v2.12.3) includes compressed Linux archives of **13.63 MB** for arm64 and **14.34 MB** for amd64. On a Linux arm64 GitHub Actions runner, the server used **14.15 MiB** of resident memory before any dashboard queries. This is the median of five fresh starts, measured one second after the first successful health check.
+The [v2.20.0 release](https://github.com/XJOC/mijhar/releases/tag/v2.20.0) includes compressed Linux archives of **13.81 MB** for arm64 and **14.51 MB** for amd64. On a Linux arm64 GitHub Actions runner, the server used **14.03 MiB** of resident memory before any dashboard queries. This is the median of five fresh starts, measured one second after the first successful health check.
 
 [Measurements by release](docs/releases/history.md) · [Earlier MySQL load test](docs/reports/readme-281.md) · [Historical Docker comparison with Metabase](docs/reports/readme-launch.md)
 

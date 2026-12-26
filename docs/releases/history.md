@@ -1,6 +1,6 @@
 # Mijhar releases · مقارنة إصدارات مِجهَر
 
-Through **v2.12.3** · [Latest release / أحدث إصدار](https://github.com/XJOC/mijhar/releases/latest)
+Through **v2.20.0** · [Latest release / أحدث إصدار](https://github.com/XJOC/mijhar/releases/latest)
 
 Download sizes are compressed Linux packages in decimal MB. RSS and readiness are medians of five fresh arm64 processes. Compare runs on the same host class. A dash means unavailable.
 
@@ -12,6 +12,7 @@ Tracked counts the named capabilities in the catalog through each release. Added
 
 | Release<br>الإصدار | arm64 MB | amd64 MB | RSS MiB<br>الخمول | Ready ms<br>الجاهزية | Host<br>البيئة | Tracked<br>المميزات | Added<br>الجديد |
 | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: |
+| [v2.20.0](https://github.com/XJOC/mijhar/releases/tag/v2.20.0) | 13.81 | 14.51 | 14.03 | 52.8 | Actions | 79 | 10 |
 | [v2.12.3](https://github.com/XJOC/mijhar/releases/tag/v2.12.3) | 13.63 | 14.34 | 14.15 | 73.0 | Actions | 69 | 0 |
 | [v2.12.2](https://github.com/XJOC/mijhar/releases/tag/v2.12.2) | 13.63 | 14.33 | 14.02 | 80.0 | Actions | 69 | 0 |
 | [v2.12.1](https://github.com/XJOC/mijhar/releases/tag/v2.12.1) | 14.58 | 15.38 | 13.96 | 53.0 | Actions | 69 | 0 |
@@ -170,6 +171,19 @@ Separate MySQL tests measured median server RSS after 60 seconds of quiet. The w
 - Period comparisons on KPI cards · مقارنة الفترات في بطاقات الأرقام
 - Multi-level pivot tables · الجداول المحورية متعددة المستويات
 - Question result copy and download · نسخ نتائج السؤال وتنزيلها
+
+### [v2.20.0](https://github.com/XJOC/mijhar/tree/v2.20.0)
+
+- Chart series split by a second column · سلسلة لكل قيمة في عمود ثانٍ
+- Stacked and 100% charts · التكديس ونسبة 100% في الرسوم
+- Goal lines on charts · خط الهدف على الرسوم
+- Rows and filters from one part of a chart · فتح صفوف جزء من الرسم والتصفية به
+- Card table ordering by its reader · ترتيب القارئ لجدول البطاقة
+- Dashboard and question copies · نسخ اللوحات والأسئلة
+- Dashboard auto refresh · التحديث التلقائي للوحة
+- Full-screen dashboards · عرض اللوحة بملء الشاشة
+- Password change by its owner · تغيير المستخدم لكلمة مروره
+- Organization currency · عملة المؤسسة
 
 ## Reproduce · إعادة القياس
 
