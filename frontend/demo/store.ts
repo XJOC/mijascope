@@ -8,8 +8,8 @@ function label(en: string, arabic: string) {
   labels.set(ar ? en : arabic, text);
   return text;
 }
-const channels = [label('App', 'التطبيق'), label('Website', 'الموقع'), label('Stores', 'الفروع')];
-const cities = [label('Riyadh', 'الرياض'), label('Jeddah', 'جدة'), label('Dammam', 'الدمام'), label('Makkah', 'مكة المكرمة'), label('Khobar', 'الخبر')];
+export const channels = [label('App', 'التطبيق'), label('Website', 'الموقع'), label('Stores', 'الفروع')];
+export const cities = [label('Riyadh', 'الرياض'), label('Jeddah', 'جدة'), label('Dammam', 'الدمام'), label('Makkah', 'مكة المكرمة'), label('Khobar', 'الخبر')];
 const metrics = ar ? ['المبيعات', 'الطلبات', 'عملاء جدد', 'المرتجعات'] : ['Total sales', 'Orders', 'New customers', 'Returns'];
 const period = label('Month', 'الشهر');
 const date = label('Date', 'التاريخ');
@@ -22,7 +22,7 @@ export function localizeRoute(hash: string) {
   const [path, query] = hash.split('?');
   if (!path || !query) return hash;
   const params = new URLSearchParams(query);
-  for (const key of ['channel', 'col', 'value', 'split_col', 'split_value']) {
+  for (const key of ['channel', 'col', 'value', 'split_col', 'split_value', 'filter_val', 'search']) {
     const translated = labels.get(params.get(key) ?? '');
     if (translated) params.set(key, translated);
   }
@@ -31,7 +31,7 @@ export function localizeRoute(hash: string) {
 
 // The same simulated store as the release screenshots. June through November,
 // each channel in order, with sales, orders, new customers and returns.
-const months = [
+export const months = [
   [[445879, 2036, 277, 41], [303522, 1392, 188, 21], [213105, 965, 127, 5]],
   [[493826, 2251, 308, 36], [346225, 1572, 213, 24], [235769, 1072, 145, 3]],
   [[532878, 2413, 352, 45], [348190, 1610, 219, 24], [246550, 1113, 151, 1]],
@@ -74,8 +74,8 @@ const november = [
   [10358, 5676, 4332, 4999, 3897, 2471, 3336, 2140, 1795, 2651, 1371, 1125, 1257, 711, 627],
 ];
 
-const monthName = (i: number) => '2026-' + String(i + 6).padStart(2, '0');
-const sales = november.flatMap((line, index) => line.map((value, i) => ({
+export const monthName = (i: number) => '2026-' + String(i + 6).padStart(2, '0');
+export const sales = november.flatMap((line, index) => line.map((value, i) => ({
   day: '2026-11-' + String(index + 1).padStart(2, '0'),
   city: cities[Math.floor(i / channels.length)] ?? '',
   channel: channels[i % channels.length] ?? '',
@@ -89,10 +89,12 @@ function widgets(id: number): Widget[] {
   const list: Widget[] = [];
   function add(title: string, chart_type: Widget['chart_type'], visual_config: Widget['visual_config'], width: number) {
     const position = list.length;
+    const cardId = id * 10 + position;
+    const rows = chart_type === 'bar' || chart_type === 'hbar' || chart_type === 'line';
     list.push({
-      id: id * 10 + position, dashboard_id: id, tab_id: null, title, chart_type, visual_config,
+      id: cardId, dashboard_id: id, tab_id: null, title, chart_type, visual_config,
       position, width, height: chart_type === 'kpi' ? 1 : 2, col: null, row: null, body: null, project_id: 1,
-      rows: chart_type === 'bar' || chart_type === 'hbar' || chart_type === 'line',
+      rows, question: rows ? { id: cardId, open: true } : null,
     });
   }
   if (id === 1) {
