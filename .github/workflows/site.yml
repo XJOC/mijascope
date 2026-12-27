@@ -61,14 +61,21 @@ jobs:
           set -euo pipefail
           entry=$(grep -oE 'src="/demo/assets/[^"]+\.js"' target/site-public/demo/index.html | cut -d'"' -f2)
           test -n "$entry"
+          engines=(target/site-public/demo/assets/engine-*.js)
+          test "${#engines[@]}" = 1 && test -s "${engines[0]}"
+          worker=${engines[0]#target/site-public/}
           for attempt in {1..15}; do
             ready=true
-            for asset in index.html site.css site.js motion.js demo/index.html "${entry#/}"; do
+            for asset in index.html site.css site.js motion.js demo/index.html "${entry#/}" "$worker"; do
               path=${asset%index.html}
               if ! curl --max-time 10 -fsS -D "$RUNNER_TEMP/headers" \
                 "https://mijascope.pages.dev/$path?rev=$GITHUB_SHA" -o "$RUNNER_TEMP/live" \
                 || ! cmp -s "target/site-public/$asset" "$RUNNER_TEMP/live" \
                 || ! grep -iq "^content-security-policy: .*frame-ancestors 'none'" "$RUNNER_TEMP/headers"; then
+                ready=false
+                break
+              fi
+              if [ "$asset" = "$worker" ] && ! grep -iq "^content-security-policy: .*'wasm-unsafe-eval'" "$RUNNER_TEMP/headers"; then
                 ready=false
                 break
               fi

@@ -35,6 +35,9 @@ const site = {
   resolveId(id, from) {
     // Preserve the application's route tree, including future screens, under /demo/#/.
     if (from === app && id === 'react-router') return '\0site-router';
+    // A self-hosted server draws a monogram from a name in the icon URL.
+    // Keep every visitor's edits out of static hosting requests.
+    if (from === root + 'src/features/identity/applyIdentity.ts' && id === './brand') return '\0site-icon';
     if (from === root + 'src/api/session.ts' && id.endsWith('/loginUrls')) return '\0site-exit';
     if (id === '../export/ExportPanel') return '\0server-exports';
   },
@@ -42,6 +45,9 @@ const site = {
     if (id === '\0site-router') {
       routed = true;
       return "export * from 'react-router'; export {createHashRouter as createBrowserRouter} from 'react-router';";
+    }
+    if (id === '\0site-icon') {
+      return "export * from '/src/features/identity/brand.ts'; export const tabIconHref = () => '/demo/favicon.svg';";
     }
     if (id === '\0site-exit') return "export const loginPageUrl = () => '/?lang=' + document.documentElement.lang;";
     if (id === '\0server-exports') return 'export const ExportPanel = () => null;';
