@@ -28,15 +28,25 @@ const demo = {
   },
   transform(code, id) {
     if (id === client) return "const fetch = async (input, init) => (await import('/demo/api.ts')).demoRequest(input, init);\n" + code;
+    // Keep the reader's normal download menus, limited to files the browser can generate.
+    if (id === root + 'src/features/dashboards/cardTools.ts') {
+      const local = code.replace(/^ +\{ id: '(xlsx|pdf)', .*$/gm, '');
+      if (local === code || /id: '(xlsx|pdf)'/.test(local)) throw new Error('Check the demo card download menu');
+      return local;
+    }
+    if (id === root + 'src/features/results/resultFile.ts') {
+      const local = code.replaceAll("['xlsx', 'csv'", "['csv'");
+      if (local === code) throw new Error('Check the demo question download menu');
+      return local;
+    }
   },
   resolveId(id, from) {
     if (from === root + 'src/api/session.ts' && id.endsWith('/loginUrls')) return '\0exit-demo';
-    if (id === '../export/ExportPanel' || id === './useCardExport') return '\0server-exports';
+    if (id === '../export/ExportPanel') return '\0server-exports';
   },
   load(id) {
     if (id === '\0exit-demo') return "export const loginPageUrl = () => document.documentElement.lang === 'ar' ? '/?lang=ar' : '/';";
-    // File generation belongs to the installed server. Row CSV is local.
-    if (id === '\0server-exports') return 'export const ExportPanel = () => null, useCardExport = () => null;';
+    if (id === '\0server-exports') return 'export const ExportPanel = () => null;';
   },
 };
 

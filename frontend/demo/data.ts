@@ -32,7 +32,7 @@ function table(name: string, label: string, fields: Field[], rows: Cell[][]): Ta
 function orders(): Cell[][] {
   const totals = months.at(-1) ?? [];
   const running = channels.map(() => ({ amount: 0, count: 0 }));
-  const rows: Cell[][] = [];
+  const sequence: { day: string; city: string; channel: string; value: number; time: number }[] = [];
   for (const sale of sales) {
     const index = channels.indexOf(sale.channel);
     const progress = running[index];
@@ -43,14 +43,16 @@ function orders(): Cell[][] {
     const size = end - progress.count;
     let remaining = sale.value;
     for (let i = size; i > 0; i--) {
-      const weight = 0.55 + (rows.length * 37 % 91) / 100;
+      const weight = 0.55 + (sequence.length * 37 % 91) / 100;
       const value = i === 1 ? remaining : Math.round(remaining / i * weight);
-      rows.push([10001 + rows.length, sale.day, sale.city, sale.channel, value]);
+      // Interleave cities in each day so adjacent orders need not share a channel.
+      sequence.push({ ...sale, value, time: (i - 0.5) / size });
       remaining -= value;
     }
     progress.count = end;
   }
-  return rows;
+  sequence.sort((a, b) => a.day.localeCompare(b.day) || a.time - b.time);
+  return sequence.map((s, i) => [10001 + i, s.day, s.city, s.channel, s.value]);
 }
 
 const day: Field = ['day', ar ? 'التاريخ' : 'Date', 'date'];

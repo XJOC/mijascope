@@ -112,7 +112,7 @@ function widgets(id: number): Widget[] {
 }
 
 export const boards: DashboardView[] = boardNames.map((title, i) => ({
-  id: i + 1, folder_id: 2, title, filters: [channelFilter], tabs: [], widgets: widgets(i + 1),
+  id: i + 1, folder_id: i === 1 ? 3 : 2, title, filters: [channelFilter], tabs: [], widgets: widgets(i + 1),
   description: i === 0 ? (ar ? 'نوفمبر 2026 · بيانات تجريبية' : 'November 2026 · Sample data')
     : (ar ? 'يونيو – نوفمبر 2026 · بيانات تجريبية' : 'June – November 2026 · Sample data'),
   can_build: false, lock: null, delete_lock: null, filters_locked: false,

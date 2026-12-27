@@ -20,12 +20,14 @@ try {
 // The application reads its language when the first module is loaded.
 const [
   { queryClient }, { initTheme }, { AuthGuard }, { DashboardPage }, { LazyRowsPage },
-  { LazyAssistantPage, LazyHomePage, LazyFolderBrowsePage }, { IdentitySync }, { identity, settings }, { SETTINGS_KEY }, { localizeRoute },
+  { LazyAssistantPage, LazyHomePage, LazyFolderBrowsePage, LazyDatabasesPage, LazyDatabasePage, LazyDataTablePage },
+  { IdentitySync }, { identity, settings }, { SETTINGS_KEY }, { localizeRoute }, { DataGuard }, { LazyQuestionPage },
 ] = await Promise.all([
   import('../src/api/queryClient'), import('../src/components/theme'), import('../src/features/auth/AuthGuard'),
   import('../src/features/dashboards/DashboardPage'), import('../src/features/dashboards/lazyRows'),
   import('../src/features/workspace/lazyPages'), import('../src/features/identity/IdentitySync'), import('./api'),
   import('../src/features/dashboards/useBoardLayout'), import('./store'),
+  import('../src/features/workspace/DataGuard'), import('../src/features/questions/lazyPage'),
 ]);
 
 const current = document.documentElement.lang;
@@ -45,6 +47,15 @@ const router = createHashRouter([{
       { path: 'folders/:id', element: <LazyFolderBrowsePage /> },
       { path: 'dashboards/:id', element: <DashboardPage /> },
       { path: 'dashboards/:id/rows', element: <LazyRowsPage /> },
+      { path: 'questions/:id', element: <LazyQuestionPage /> },
+      { path: 'data', element: <LazyDatabasesPage /> },
+      {
+        element: <DataGuard />,
+        children: [
+          { path: 'data/:id', element: <LazyDatabasePage /> },
+          { path: 'data/:id/:table', element: <LazyDataTablePage /> },
+        ],
+      },
       { path: 'assistant', element: <LazyAssistantPage /> },
       { path: '*', element: <Navigate to="/dashboards/1" replace /> },
     ],
