@@ -5,9 +5,9 @@
 ## الشرائح
 
 1. يحدد هذا الملف الحدود، وملف `docs/reports/site-mirror.md` نتائج التحقق. ينسخ `scripts/package-site.sh` مدخلات الواجهة المتتبعة إلى مساحة مؤقتة. يركّب `site/demo/build.mjs` و`site/demo/start.ts` التطبيق الأصلي ومساراته ببيانات محلية. تتبع `.github/workflows/site.yml` واجهة المشروع وتختبر عزلها قبل نشر حزمة الموقع فقط.
-2. يبني `site/demo/sqlite.sh` محرك SQLite الموجود في تبعيات المشروع من المصدر المثبت في القفل، ويقصر `site/demo/sqlite.c` تشغيله على بيانات الذاكرة. يتولى `site/demo/engine.js` و`site/demo/sql.ts` العامل المعزول والاستعلامات ويضبط `site/_headers` سياسة العامل وحده. يترجم `site/demo/builder.ts` أسئلة المنشئ التجريبية.
+2. يبني `site/demo/sqlite.sh` محرك SQLite الموجود في تبعيات المشروع من المصدر المثبت في القفل، ويقصر `site/demo/sqlite.c` تشغيله على بيانات الذاكرة. يتولى `site/demo/engine.js` و`site/demo/sql.ts` العامل المعزول والاستعلامات ويضبط `site/_headers` سياستي العامل والتجربة فقط. نستخدم مولد SQL المتاح أصلًا في المشروع حين يرد تعريف من المنشئ.
 3. تربط `site/demo/api.ts` و`site/demo/state.ts` و`site/demo/content.ts` و`site/demo/admin.ts` و`site/demo/results.ts` و`site/demo/seed.ts` الطلبات محليًا. التعديلات خاصة بالزائر، ولا يدخل سر أو حساب حقيقي أو إرسال خارجي في التجربة.
-4. يوضح `site/demo/notice.ts` و`site/demo/notice.css` حدود التجربة ويتيحان استعادة الأصل. يربط `site/index.html` و`site/site.js` المداخل. يغطي `site/demo/mirror.test.ts` و`site/demo/check.mjs` العقود وفحوص العزل. لا ننشر مصادر أو أسرارًا.
+4. يوضح `site/demo/notice.ts` و`site/demo/notice.css` حدود التجربة ويتيحان استعادة الأصل. وجدنا مداخل التجربة جاهزة في `site/index.html` و`site/site.js` فتبقى كما هي. يغطي `site/demo/mirror.test.ts` و`site/demo/check.mjs` العقود وفحوص العزل. لا ننشر مصادر أو أسرارًا.
 
 ## القبول
 
