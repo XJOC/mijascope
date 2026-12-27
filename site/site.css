@@ -208,7 +208,6 @@ footer .brand { margin-inline-end: auto; }
   .scene { margin-block-start: max(1.75rem, 4.5rem - 11vw); }
   #reading { inset-inline-start: var(--gutter); }
   .lens-controls { padding-block-end: var(--m); }
-  #preview { aspect-ratio: 780 / 2188; }
   figure { max-width: 360px; margin-inline: auto; }
 }
 @container (max-width: 44rem) {
