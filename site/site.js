@@ -4,7 +4,7 @@ const $ = selector => document.querySelector(selector);
 const root = document.documentElement;
 const arabic = new URLSearchParams(location.search).get("lang") === "ar";
 const t = (en, ar) => arabic ? ar : en;
-const assets = "../docs/assets/";
+const assets = "previews/";
 const orders = [
   { day: 1, region: "west", city: t("Jeddah", "جدة"), channel: "web", buyer: "B1", gross: 100, refund: 10, discount: 5 },
   { day: 2, region: "east", city: t("Khobar", "الخبر"), channel: "shop", buyer: "B2", gross: 100, refund: 0, discount: 5 },
@@ -12,7 +12,6 @@ const orders = [
   { day: 4, region: "west", city: t("Taif", "الطائف"), channel: "web", buyer: "B3", gross: 100, refund: 0, discount: 0 },
 ];
 const channelNames = { web: t("Web", "الموقع"), shop: t("Shop", "المتجر") };
-const phone = matchMedia("(max-width: 520px)");
 
 let selected = orders[2];
 let net = false;
@@ -21,8 +20,12 @@ function amount(row) {
   return net ? row.gross - row.refund - row.discount : row.gross;
 }
 
+function amountLabel(value) {
+  return arabic ? String(value) : "$" + value;
+}
+
 function money(value) {
-  return value + t(" SAR", " ريال");
+  return arabic ? value + " ريال" : amountLabel(value);
 }
 
 function translate() {
@@ -38,7 +41,7 @@ function translate() {
     $("#measure").setAttribute("aria-label", "مقياس المبيعات");
     $("#menu").setAttribute("aria-label", "القائمة");
     $("#points").setAttribute("aria-label", "الطلبات التجريبية");
-    $("#preview").alt = "افتح لوحة المبيعات اليومية حسب المدينة بحجمها الكامل";
+    $("#preview").alt = "افتح لوحة المبيعات التفاعلية في مِجهَر";
     const link = $("#language");
     link.lang = link.hreflang = "en";
     link.textContent = "English";
@@ -55,7 +58,8 @@ function preview() {
   const desktop = assets + "dashboard" + suffix;
   $("source").srcset = mobile;
   $("#preview").src = desktop;
-  $("#full").href = phone.matches ? mobile : desktop;
+  const demo = "demo/?lang=" + root.lang + "&theme=" + root.dataset.theme;
+  for (const link of document.querySelectorAll("[data-demo]")) link.href = demo;
 }
 
 function theme(mode) {
@@ -123,7 +127,7 @@ function salesChart(rows) {
     const bar = document.createElement("div");
     bar.style.height = (amount / max * 100) + "%";
     const date = dayLabel(i + 1);
-    const label = date + " · " + amount + t(" SAR", " ريال");
+    const label = date + " · " + money(amount);
     bar.title = label;
     const tick = node("li", date);
     tick.setAttribute("aria-label", label);
@@ -150,7 +154,7 @@ function buyerChart(rows, total) {
 function calculation(rows, sum) {
   const total = key => rows.reduce((value, row) => value + row[key], 0);
   return t(
-    "Gross sales " + total("gross") + " − refunds " + total("refund") + " − discounts " + total("discount") + " = " + money(sum) + " net.",
+    "Gross sales " + money(total("gross")) + " − refunds " + money(total("refund")) + " − discounts " + money(total("discount")) + " = " + money(sum) + " net.",
     "الإجمالي " + total("gross") + " ناقص " + total("refund") + " للمرتجعات و" + total("discount") + " للخصومات. الصافي " + money(sum) + "."
   );
 }
@@ -158,7 +162,7 @@ function calculation(rows, sum) {
 function render(rows) {
   const total = new Set(rows.map(row => row.buyer)).size;
   const sum = rows.reduce((acc, row) => acc + amount(row), 0);
-  $("#sales").textContent = sum;
+  $("#sales").textContent = amountLabel(sum);
   $("#count").textContent = rows.length;
   $("#buyers").textContent = total;
   salesChart(rows);
@@ -168,7 +172,7 @@ function render(rows) {
   for (const row of rows) {
     const tr = body.insertRow();
     tr.dataset.day = row.day;
-    for (const field of [row.day, row.buyer, row.city, channelNames[row.channel], amount(row)]) {
+    for (const field of [row.day, row.buyer, row.city, channelNames[row.channel], amountLabel(amount(row))]) {
       tr.insertCell().textContent = field;
     }
   }
@@ -179,7 +183,7 @@ function render(rows) {
       "لكل طلب هنا مشترٍ مختلف. اختر المنطقة الغربية وكل القنوات لتجد مشتريًا تكرّر في الطلبات.");
   const summary = node("span", t(
     rows.length + (rows.length === 1 ? " order · " : " orders · ")
-      + total + (total === 1 ? " unique buyer · " : " unique buyers · ") + sum + " SAR. ",
+      + total + (total === 1 ? " unique buyer · " : " unique buyers · ") + money(sum) + ". ",
     "الطلبات " + rows.length + "، المشترون " + total + "، المبيعات " + sum + " ريال. "
   ));
   summary.className = "summary";
@@ -241,7 +245,7 @@ for (const [index, button] of Array.from($("#measure").children).entries()) {
     net = index === 1;
     for (const item of $("#measure").children) item.setAttribute("aria-pressed", String(item === button));
     $("#sales-title").textContent = net ? t("Net sales", "صافي المبيعات") : t("Gross sales", "إجمالي المبيعات");
-    $("#unit").textContent = net ? t("Net (SAR)", "الصافي بالريال") : t("SAR", "ريال");
+    $("#unit").textContent = net ? t("Net ($)", "الصافي بالريال") : t("Amount ($)", "ريال");
     update();
   };
 }
@@ -256,7 +260,7 @@ document.addEventListener("keydown", event => {
 $("#reading").onclick = () => {
   if ($("#records").hidden) toggleRecords();
   const records = $("#records");
-  const board = $("#demo");
+  const board = $("#example");
   records.focus({ preventScroll: true });
   const destination = board.offsetHeight <= innerHeight ? board : records;
   destination.scrollIntoView({ block: "center" });
@@ -267,7 +271,7 @@ $("#theme").onclick = () => {
   theme(mode);
   try { localStorage.setItem("theme", mode); } catch { /* Storage is optional. */ }
 };
-phone.addEventListener("change", preview);
+
 $("#region").onchange = $("#channel").onchange = update;
 $("#copy").onclick = copyCommand;
 $(".details").onclick = toggleRecords;
@@ -282,5 +286,12 @@ $("#retry").onclick = () => {
 };
 let initial = "dark";
 try { initial = localStorage.getItem("theme") === "light" ? "light" : "dark"; } catch { /* Use the default. */ }
+// Shared links in the README and older posts still use the original fragment.
+function openDemo() {
+  if (location.hash === "#demo") location.replace($("[data-demo]").href);
+}
+
 theme(initial);
+addEventListener("hashchange", openDemo);
+openDemo();
 update();

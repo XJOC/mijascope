@@ -9,7 +9,7 @@
   <meta property="og:title" content="MijaScope — See deeper into your data.">
   <meta property="og:description" content="Explore a sample sales dashboard, then build your own. Open source, self-hosted and bilingual.">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="https://mijascope.pages.dev/docs/assets/dashboard-dark.png">
+  <meta property="og:image" content="https://mijascope.pages.dev/previews/dashboard-dark.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="google-site-verification" content="4GXNzRSKvP6wssdzBbZhjUkOLAq8xd_9QVaG9tla_FM">
   <link rel="alternate" hreflang="en" href="https://mijascope.pages.dev/">
@@ -36,7 +36,7 @@
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
       </button>
       <nav id="navigation" class="row">
-        <a href="#demo" data-ar="التجربة">Demo</a>
+        <a data-demo href="demo/?lang=en" data-ar="التجربة">Demo</a>
         <a href="#product" data-ar="اللوحات">Dashboards</a>
         <a href="#install" data-ar="التثبيت">Install</a>
         <a href="https://github.com/XJOC/mijhar#quick-start" data-doc="README.ar.md#البدء-السريع">
@@ -65,7 +65,7 @@
         <h1><span data-ar="استكشف ما">See deeper</span> <span data-ar="وراء الأرقام.">into your data.</span></h1>
         <p class="lead" data-ar="مِجهَر أداة مفتوحة المصدر لبناء لوحات تفاعلية على خادمك. تتبّع مصدر كل رقم بصلاحية القراءة فقط.">Build open-source dashboards on your own server. Explore the rows behind each chart with read-only access.</p>
         <div class="actions row">
-          <a class="button primary" href="#demo"><span data-ar="جرّب اللوحة">Try the demo</span><svg aria-hidden="true"><use href="#down"/></svg></a>
+          <a class="button primary" data-demo href="demo/?lang=en"><span data-ar="جرّب مِجهَر">Try MijaScope</span><svg aria-hidden="true"><use href="#external"/></svg></a>
           <a class="button" href="#install"><svg aria-hidden="true"><use href="#terminal"/></svg><span data-ar="ثبّت عبر Docker">Install with Docker</span></a>
         </div>
       </div>
@@ -90,10 +90,10 @@
       </div>
     </section>
 
-    <section class="wrap board" id="demo" aria-labelledby="demo-title" tabindex="-1">
+    <section class="wrap board" id="example" aria-labelledby="example-title" tabindex="-1">
       <div class="toolbar row">
         <div>
-          <h2 id="demo-title" data-ar="مبيعات المتجر">Store sales</h2>
+          <h2 id="example-title" data-ar="مثال العدسة">Lens example</h2>
           <p class="meta"><span data-ar="بيانات تجريبية">Sample data</span> · <span data-ar="١–٤ أبريل ٢٠٢٥">April 1–4, 2025</span></p>
         </div>
         <div class="filters row">
@@ -130,7 +130,7 @@
         <div class="metrics">
           <div class="metric">
             <h3 id="sales-title" data-ar="إجمالي المبيعات">Gross sales</h3>
-            <div class="value"><span id="sales"></span> <small data-ar="ريال">SAR</small></div>
+            <div class="value"><span id="sales"></span> <small data-ar="ريال"></small></div>
             <div id="columns" dir="ltr" aria-hidden="true"></div>
             <ul id="dates" dir="ltr"></ul>
           </div>
@@ -153,7 +153,7 @@
             <caption id="record-title" data-ar="تفاصيل الطلبات التجريبية">Sample order details</caption>
             <thead><tr>
               <th scope="col" data-ar="أبريل">April</th><th scope="col" data-ar="المشتري">Buyer</th>
-              <th scope="col" data-ar="المدينة">City</th><th scope="col" data-ar="القناة">Channel</th><th id="unit" scope="col" data-ar="ريال">SAR</th>
+              <th scope="col" data-ar="المدينة">City</th><th scope="col" data-ar="القناة">Channel</th><th id="unit" scope="col" data-ar="ريال">Amount ($)</th>
             </tr></thead>
             <tbody></tbody>
           </table>
@@ -165,20 +165,20 @@
     <section class="wrap feature" id="product">
       <div>
         <h2 data-ar="ثلاثة طلبات ومشتريان فقط؟">Three orders, just two buyers?</h2>
-        <p data-ar="اختر الغربية وكل القنوات في المثال، ثم افتح الطلبات. ستجد رمز المشتري نفسه في طلب من الموقع وآخر من المتجر.">Select West and all channels in the demo. Open the orders to see the same buyer ID on a web order and an in-store purchase.</p>
+        <p data-ar="اختر الغربية وكل القنوات في المثال، ثم افتح الطلبات. ستجد رمز المشتري نفسه في طلب من الموقع وآخر من المتجر.">Select West and all channels in the example. Open the orders to see the same buyer ID on a web order and an in-store purchase.</p>
         <p data-ar="صمّم لوحتك بمحرّر مرئي أو اكتب استعلامات SQL، ثم اربط كل عمود في الرسم بالطلبات التي يمثّلها.">Build a dashboard visually or write SQL. Link each bar in a chart to a detail view, then select a city to see its orders.</p>
         <a class="link" href="https://github.com/XJOC/mijhar/blob/main/docs/analytics.md" data-doc="docs/analytics.ar.md">
           <span data-ar="طبّق المثال على خادمك">Recreate the example</span><svg aria-hidden="true"><use href="#external"/></svg>
         </a>
       </div>
       <figure>
-        <a id="full" href="../docs/assets/dashboard-dark.png">
+        <a data-demo href="demo/?lang=en">
           <picture>
-            <source media="(max-width: 520px)" srcset="../docs/assets/mobile-dark.png">
-            <img id="preview" src="../docs/assets/dashboard-dark.png" width="1650" height="1085" loading="lazy" alt="Open the full sample dashboard showing daily sales and sales by city">
+            <source media="(max-width: 520px)" srcset="previews/mobile-dark.png">
+            <img id="preview" src="previews/dashboard-dark.png" width="1650" height="1085" loading="lazy" alt="Open the interactive sales dashboard in MijaScope">
           </picture>
         </a>
-        <figcaption data-ar="لوحة تجريبية من نسخة التطوير · اضغط للتكبير">Sample dashboard · Development build · Open full size</figcaption>
+        <figcaption data-ar="افتح لوحة المبيعات في مِجهَر · بيانات تجريبية">Open the sales dashboard in MijaScope · Sample data</figcaption>
       </figure>
     </section>
 

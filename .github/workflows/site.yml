@@ -8,7 +8,9 @@ on:
       - 'docs/assets/logo.svg'
       - 'docs/assets/dashboard*.png'
       - 'docs/assets/mobile*.png'
+      - 'frontend/demo/**'
       - 'frontend/src/assets/fonts/**'
+      - 'frontend/public/favicon.svg'
       - 'scripts/package-site.sh'
       - '.github/workflows/site.yml'
   workflow_dispatch:
@@ -32,6 +34,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Install the locked frontend dependencies
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
       - name: Package only the public site
         run: scripts/package-site.sh
       - name: Publish to the existing Pages project
@@ -46,10 +51,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          entry=$(grep -oE 'src="/demo/assets/[^"]+\.js"' target/site-public/demo/index.html | cut -d'"' -f2)
+          test -n "$entry"
           for attempt in {1..15}; do
             ready=true
-            for asset in index.html site.css site.js motion.js; do
-              path=${asset#index.html}
+            for asset in index.html site.css site.js motion.js demo/index.html "${entry#/}"; do
+              path=${asset%index.html}
               if ! curl --max-time 10 -fsS -D "$RUNNER_TEMP/headers" \
                 "https://mijascope.pages.dev/$path?rev=$GITHUB_SHA" -o "$RUNNER_TEMP/live" \
                 || ! cmp -s "target/site-public/$asset" "$RUNNER_TEMP/live" \
