@@ -4,28 +4,41 @@ const $ = selector => document.querySelector(selector);
 const root = document.documentElement;
 const arabic = new URLSearchParams(location.search).get("lang") === "ar";
 const t = (en, ar) => arabic ? ar : en;
-const assets = "previews/";
-const orders = [
-  { day: 1, region: "west", city: t("Jeddah", "جدة"), channel: "web", buyer: "B1", gross: 100, refund: 10, discount: 5 },
-  { day: 2, region: "east", city: t("Khobar", "الخبر"), channel: "shop", buyer: "B2", gross: 100, refund: 0, discount: 5 },
-  { day: 3, region: "west", city: t("Jeddah", "جدة"), channel: "shop", buyer: "B1", gross: 150, refund: 20, discount: 10 },
-  { day: 4, region: "west", city: t("Taif", "الطائف"), channel: "web", buyer: "B3", gross: 100, refund: 0, discount: 0 },
+const cities = [
+  [t("Dammam", "الدمام"), 216179],
+  [t("Jeddah", "جدة"), 345330],
+  [t("Riyadh", "الرياض"), 567072],
+  [t("Makkah", "مكة المكرمة"), 146220],
+  [t("Khobar", "الخبر"), 78264],
 ];
-const channelNames = { web: t("Web", "الموقع"), shop: t("Shop", "المتجر") };
+const screens = {
+  dashboard: {
+    route: "/dashboards/1",
+    caption: t("Filter November sales by channel, then select a city to see the figures behind its total.",
+      "صفِّ مبيعات نوفمبر حسب قناة البيع، ثم اختر مدينة لتستعرض تفاصيل مبيعاتها."),
+    action: t("Open dashboard", "افتح اللوحة"),
+    alt: t("Sales overview in the MijaScope demo store", "لوحة أداء المبيعات في متجر مِجهَر التجريبي"),
+  },
+  data: {
+    route: "/data/1/orders",
+    caption: t("Search 6,132 sample orders, sort by amount or follow a city link to see its total sales.",
+      "ابحث في 6,132 طلبًا تجريبيًا، ورتّبها حسب المبلغ أو افتح رابط المدينة لمعرفة إجمالي مبيعاتها."),
+    action: t("Browse orders", "تصفّح الطلبات"),
+    alt: t("November orders in the data explorer", "جدول طلبات نوفمبر في مستعرض البيانات"),
+  },
+  question: {
+    route: "/questions/14?view=line",
+    caption: t("Compare daily sales across channels. Switch between a line chart, bars and a table, then download the results.",
+      "قارن المبيعات اليومية بين القنوات. بدّل بين الخطوط والأعمدة والجدول، ثم نزّل النتائج."),
+    action: t("Open saved question", "افتح السؤال المحفوظ"),
+    alt: t("Daily sales by channel in a saved question", "المبيعات اليومية حسب القناة في سؤال محفوظ"),
+  },
+};
+let view = "dashboard";
+let selected = 2;
 
-let selected = orders[2];
-let net = false;
-
-function amount(row) {
-  return net ? row.gross - row.refund - row.discount : row.gross;
-}
-
-function amountLabel(value) {
-  return arabic ? String(value) : "$" + value;
-}
-
-function money(value) {
-  return arabic ? value + " ريال" : amountLabel(value);
+function address(route) {
+  return "demo/?lang=" + root.lang + "&theme=" + root.dataset.theme + (route ? "#" + route : "");
 }
 
 function translate() {
@@ -38,10 +51,9 @@ function translate() {
     for (const node of document.querySelectorAll("[data-doc]")) {
       node.href = "https://github.com/XJOC/mijhar/blob/main/" + node.dataset.doc;
     }
-    $("#measure").setAttribute("aria-label", "مقياس المبيعات");
+    $(".views").setAttribute("aria-label", "معاينات مِجهَر");
     $("#menu").setAttribute("aria-label", "القائمة");
-    $("#points").setAttribute("aria-label", "الطلبات التجريبية");
-    $("#preview").alt = "افتح لوحة المبيعات التفاعلية في مِجهَر";
+    $("#points").setAttribute("aria-label", "مبيعات نوفمبر حسب المدينة");
     const link = $("#language");
     link.lang = link.hreflang = "en";
     link.textContent = "English";
@@ -53,13 +65,39 @@ function translate() {
 }
 
 function preview() {
+  const screen = screens[view];
   const suffix = t("", "-ar") + "-" + root.dataset.theme + ".png";
-  const mobile = assets + "mobile" + suffix;
-  const desktop = assets + "dashboard" + suffix;
-  $("source").srcset = mobile;
-  $("#preview").src = desktop;
-  const demo = "demo/?lang=" + root.lang + "&theme=" + root.dataset.theme;
-  for (const link of document.querySelectorAll("[data-demo]")) link.href = demo;
+  const mobile = view === "dashboard" ? "mobile" : view + "-mobile";
+  for (const button of $(".views").children) {
+    button.setAttribute("aria-pressed", String(button.dataset.view === view));
+  }
+  $("#caption").textContent = screen.caption;
+  $("#open-screen span").textContent = screen.action;
+  $("#open-screen").href = $("#full").href = address(screen.route);
+  $("#preview").alt = screen.alt;
+  $("source").srcset = "previews/" + mobile + suffix;
+  $("#preview").src = "previews/" + view + suffix;
+}
+
+function money(amount) {
+  const value = amount.toLocaleString("en-US");
+  return t("$" + value, value + " ريال");
+}
+
+function selectCity(index) {
+  selected = index;
+  const [city, value] = cities[index];
+  const query = new URLSearchParams({ card: "15", col: t("City", "المدينة"), value: city });
+  const place = city + " · " + t("November", "نوفمبر");
+  for (const button of $("#points").children) {
+    button.setAttribute("aria-pressed", String(Number(button.dataset.city) === index));
+  }
+  $("#place").textContent = place;
+  $("#price").textContent = money(value);
+  $("#reading").setAttribute("aria-label", t("View sales rows for ", "اعرض صفوف مبيعات ") + place + " · " + money(value));
+  $("#reading").href = address("/dashboards/1/rows?" + query.toString());
+  $("#reading").hidden = false;
+  root.dispatchEvent(new CustomEvent("focus-city", { detail: index }));
 }
 
 function theme(mode) {
@@ -68,155 +106,10 @@ function theme(mode) {
     : t("Switch to dark mode", "تفعيل الوضع الداكن");
   $("#theme").title = label;
   $("#theme").setAttribute("aria-label", label);
+  for (const link of document.querySelectorAll("[data-demo]")) link.href = address(link.dataset.demo);
   preview();
   root.dispatchEvent(new Event("palette"));
-}
-
-function node(tag, value) {
-  const el = document.createElement(tag);
-  el.textContent = value;
-  return el;
-}
-
-function dayLabel(day) {
-  return t("Apr " + day, day + " أبريل");
-}
-
-function selectOrder(row) {
-  selected = row;
-  for (const button of $("#points").children) {
-    button.setAttribute("aria-pressed", String(Number(button.dataset.day) === row?.day));
-  }
-  $("#reading").hidden = !row;
-  if (row) {
-    const place = row.city + " · " + dayLabel(row.day);
-    const price = (net ? t("Net ", "الصافي ") : "") + money(amount(row));
-    $("#place").textContent = place;
-    $("#price").textContent = price;
-    $("#reading").setAttribute("aria-label", t("View order, ", "عرض الطلب، ") + place + t(", ", "، ") + price);
-    $("tr[aria-current]")?.removeAttribute("aria-current");
-    $('tbody tr[data-day="' + row.day + '"]').setAttribute("aria-current", "true");
-    $("#columns .selected")?.classList.remove("selected");
-    $("#columns").children[row.day - 1].classList.add("selected");
-    $("#dates [aria-current]")?.removeAttribute("aria-current");
-    $("#dates").children[row.day - 1].setAttribute("aria-current", "true");
-  }
-  root.dispatchEvent(new CustomEvent("focus-order", { detail: row?.day }));
-}
-
-function points(rows) {
-  $("#points").replaceChildren();
-  $("#gesture").hidden = rows.length < 2;
-  for (const row of rows) {
-    const point = document.createElement("button");
-    point.dataset.day = row.day;
-    point.title = [row.city, dayLabel(row.day), money(amount(row))].join(" · ");
-    point.setAttribute("aria-label", point.title);
-    point.onclick = () => selectOrder(row);
-    $("#points").append(point);
-  }
-  selectOrder(rows.includes(selected) ? selected : rows[0]);
-}
-
-function salesChart(rows) {
-  const days = orders.map(order => rows.includes(order) ? amount(order) : 0);
-  const max = Math.max(...days);
-  $("#columns").replaceChildren();
-  $("#dates").replaceChildren();
-  days.forEach((amount, i) => {
-    const bar = document.createElement("div");
-    bar.style.height = (amount / max * 100) + "%";
-    const date = dayLabel(i + 1);
-    const label = date + " · " + money(amount);
-    bar.title = label;
-    const tick = node("li", date);
-    tick.setAttribute("aria-label", label);
-    $("#columns").append(bar);
-    $("#dates").append(tick);
-  });
-}
-
-function buyerChart(rows, total) {
-  const breakdown = $("#breakdown");
-  breakdown.replaceChildren();
-  for (const [channel, name] of Object.entries(channelNames)) {
-    const group = rows.filter(row => row.channel === channel);
-    const count = new Set(group.map(row => row.buyer)).size;
-    const track = document.createElement("span");
-    track.className = "track";
-    const bar = document.createElement("span");
-    bar.style.width = count / total * 100 + "%";
-    track.append(bar);
-    breakdown.append(node("span", name), track, node("b", count));
-  }
-}
-
-function calculation(rows, sum) {
-  const total = key => rows.reduce((value, row) => value + row[key], 0);
-  return t(
-    "Gross sales " + money(total("gross")) + " − refunds " + money(total("refund")) + " − discounts " + money(total("discount")) + " = " + money(sum) + " net.",
-    "الإجمالي " + total("gross") + " ناقص " + total("refund") + " للمرتجعات و" + total("discount") + " للخصومات. الصافي " + money(sum) + "."
-  );
-}
-
-function render(rows) {
-  const total = new Set(rows.map(row => row.buyer)).size;
-  const sum = rows.reduce((acc, row) => acc + amount(row), 0);
-  $("#sales").textContent = amountLabel(sum);
-  $("#count").textContent = rows.length;
-  $("#buyers").textContent = total;
-  salesChart(rows);
-  buyerChart(rows, total);
-  const body = $("tbody");
-  body.replaceChildren();
-  for (const row of rows) {
-    const tr = body.insertRow();
-    tr.dataset.day = row.day;
-    for (const field of [row.day, row.buyer, row.city, channelNames[row.channel], amountLabel(amount(row))]) {
-      tr.insertCell().textContent = field;
-    }
-  }
-  const message = net ? calculation(rows, sum) : total < rows.length
-    ? t("Buyer B1 shopped online and in store. Both orders count toward sales, but B1 counts as one buyer.",
-      "اشترى B1 عبر الموقع وفي المتجر. يدخل الطلبان في إجمالي المبيعات ويُحسب المشتري مرة واحدة.")
-    : t("Each order here has a different buyer. Select West and all channels to find a repeat buyer.",
-      "لكل طلب هنا مشترٍ مختلف. اختر المنطقة الغربية وكل القنوات لتجد مشتريًا تكرّر في الطلبات.");
-  const summary = node("span", t(
-    rows.length + (rows.length === 1 ? " order · " : " orders · ")
-      + total + (total === 1 ? " unique buyer · " : " unique buyers · ") + money(sum) + ". ",
-    "الطلبات " + rows.length + "، المشترون " + total + "، المبيعات " + sum + " ريال. "
-  ));
-  summary.className = "summary";
-  $("#explanation").replaceChildren(summary, message);
-}
-
-function show(state) {
-  if (state !== "results") points([]);
-  for (const id of ["loading", "results", "empty", "error"]) {
-    $("#" + id).hidden = state !== id;
-  }
-}
-
-function update() {
-  const region = $("#region").value;
-  const channel = $("#channel").value;
-  const rows = orders.filter(row => (!region || region === row.region) && (!channel || channel === row.channel));
-  if (!rows.length) return show("empty");
-  try {
-    render(rows);
-    points(rows);
-    show("results");
-  } catch {
-    show("error");
-  }
-}
-
-function toggleRecords() {
-  const button = $(".details");
-  const open = $("#records").hidden;
-  $("#records").hidden = !open;
-  button.setAttribute("aria-expanded", String(open));
-  button.querySelector("span").textContent = open ? t("Hide orders", "إخفاء الطلبات") : t("View orders", "عرض الطلبات");
+  selectCity(selected);
 }
 
 async function copyCommand() {
@@ -239,14 +132,18 @@ function menu(open) {
 }
 
 translate();
-for (const [index, button] of Array.from($("#measure").children).entries()) {
+cities.forEach(([city, value], index) => {
+  const point = document.createElement("button");
+  point.dataset.city = index;
+  point.title = city + " · " + money(value);
+  point.setAttribute("aria-label", point.title);
+  point.onclick = () => selectCity(index);
+  $("#points").append(point);
+});
+for (const button of $(".views").children) {
   button.onclick = () => {
-    if (net === (index === 1)) return;
-    net = index === 1;
-    for (const item of $("#measure").children) item.setAttribute("aria-pressed", String(item === button));
-    $("#sales-title").textContent = net ? t("Net sales", "صافي المبيعات") : t("Gross sales", "إجمالي المبيعات");
-    $("#unit").textContent = net ? t("Net ($)", "الصافي بالريال") : t("Amount ($)", "ريال");
-    update();
+    view = button.dataset.view;
+    preview();
   };
 }
 $("#menu").onclick = () => menu($("#menu").getAttribute("aria-expanded") !== "true");
@@ -257,14 +154,6 @@ document.addEventListener("keydown", event => {
     $("#menu").focus();
   }
 });
-$("#reading").onclick = () => {
-  if ($("#records").hidden) toggleRecords();
-  const records = $("#records");
-  const board = $("#example");
-  records.focus({ preventScroll: true });
-  const destination = board.offsetHeight <= innerHeight ? board : records;
-  destination.scrollIntoView({ block: "center" });
-};
 root.classList.remove("no-script");
 $("#theme").onclick = () => {
   const mode = root.dataset.theme === "dark" ? "light" : "dark";
@@ -272,18 +161,7 @@ $("#theme").onclick = () => {
   try { localStorage.setItem("theme", mode); } catch { /* Storage is optional. */ }
 };
 
-$("#region").onchange = $("#channel").onchange = update;
 $("#copy").onclick = copyCommand;
-$(".details").onclick = toggleRecords;
-$("#reset").onclick = () => {
-  $("#region").value = $("#channel").value = "";
-  update();
-  $("#region").focus();
-};
-$("#retry").onclick = () => {
-  update();
-  if ($("#error").hidden) $("#region").focus();
-};
 let initial = "dark";
 try { initial = localStorage.getItem("theme") === "light" ? "light" : "dark"; } catch { /* Use the default. */ }
 // Shared links in the README and older posts still use the original fragment.
@@ -294,4 +172,3 @@ function openDemo() {
 theme(initial);
 addEventListener("hashchange", openDemo);
 openDemo();
-update();

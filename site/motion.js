@@ -32,8 +32,8 @@
     return horizon + (593 - horizon) * Math.pow(z, 1.31) + fold * Math.sin(z * Math.PI);
   }
 
-  // A day's position is fixed so the same record stays on its ridge through filtering.
-  const stops = [[148, .13], [267, .28], [417, .16], [650, .19]].map(([x, z]) =>
+  // Keep the five city targets at least a finger's width apart on narrow screens.
+  const stops = [[136, .14], [277, .27], [420, .16], [562, .27], [704, .14]].map(([x, z]) =>
     ({ x, y: terrain(x, z) }));
 
   function paintField() {
@@ -182,11 +182,11 @@
 
   function focus(event) {
     for (const point of points.children) {
-      const pos = stops[Number(point.dataset.day) - 1];
+      const pos = stops[Number(point.dataset.city)];
       point.style.insetInlineEnd = pos.x / width * 100 + "%";
       point.style.insetBlockStart = pos.y / height * 100 + "%";
     }
-    const next = stops[event.detail - 1];
+    const next = stops[event.detail];
     if (target === next) return;
     target = next;
     origin = current || target;
@@ -230,7 +230,7 @@
     const bounds = points.getBoundingClientRect();
     const x = (event.clientX - bounds.left) / bounds.width;
     const probe = width * (page.dir === "rtl" ? x : 1 - x);
-    const distance = point => Math.abs(stops[Number(point.dataset.day) - 1].x - probe);
+    const distance = point => Math.abs(stops[Number(point.dataset.city)].x - probe);
     if (points.childElementCount) choose(ordered().reduce((a, b) => distance(a) <= distance(b) ? a : b), false);
   });
   function release(event) {
@@ -249,7 +249,7 @@
   });
 
   ctx.setTransform(2, 0, 0, 2, 0, 0);
-  page.addEventListener("focus-order", focus);
+  page.addEventListener("focus-city", focus);
   page.addEventListener("palette", resize);
   control.addEventListener("click", () => { paused = !paused; sync(); });
   reduced.addEventListener("change", () => { paused = reduced.matches; sync(); });

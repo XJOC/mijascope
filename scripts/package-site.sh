@@ -19,7 +19,7 @@ copy_asset() {
 for file in index.html site.css site.js motion.js _headers robots.txt sitemap.xml indexnow.txt; do
     copy_asset "site/$file" "$file"
 done
-for file in {dashboard,mobile}{,-ar}-{dark,light}.png; do
+for file in {dashboard,mobile,data,data-mobile,question,question-mobile}{,-ar}-{dark,light}.png; do
     copy_asset "site/previews/$file" "previews/$file"
 done
 for src in docs/assets/logo.svg docs/assets/{dashboard,mobile}{,-ar}-{dark,light}.png \
