@@ -14,6 +14,7 @@ const cities = [
 const screens = {
   dashboard: {
     route: "/dashboards/1",
+    mobileHeight: 3246,
     caption: t("Filter November sales by channel, then select a city to see the figures behind its total.",
       "صفِّ مبيعات نوفمبر حسب قناة البيع، ثم اختر مدينة لتستعرض تفاصيل مبيعاتها."),
     action: t("Open dashboard", "افتح اللوحة"),
@@ -21,6 +22,7 @@ const screens = {
   },
   data: {
     route: "/data/1/orders",
+    mobileHeight: 1992,
     caption: t("Search 6,132 sample orders, sort by amount or follow a city link to see its total sales.",
       "ابحث في 6,132 طلبًا تجريبيًا، ورتّبها حسب المبلغ أو افتح رابط المدينة لمعرفة إجمالي مبيعاتها."),
     action: t("Browse orders", "تصفّح الطلبات"),
@@ -28,6 +30,7 @@ const screens = {
   },
   question: {
     route: "/questions/14?view=line",
+    mobileHeight: 2394,
     caption: t("Compare daily sales across channels. Switch between a line chart, bars and a table, then download the results.",
       "قارن المبيعات اليومية بين القنوات. بدّل بين الخطوط والأعمدة والجدول، ثم نزّل النتائج."),
     action: t("Open saved question", "افتح السؤال المحفوظ"),
@@ -75,6 +78,7 @@ function preview() {
   $("#open-screen span").textContent = screen.action;
   $("#open-screen").href = $("#full").href = address(screen.route);
   $("#preview").alt = screen.alt;
+  $("source").height = screen.mobileHeight;
   $("source").srcset = "previews/" + mobile + suffix;
   $("#preview").src = "previews/" + view + suffix;
 }
