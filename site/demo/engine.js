@@ -1,4 +1,4 @@
-import binary from './sqlite.wasm?inline';
+import binary from './sqlite.wasm?url&inline';
 
 // No WASI file descriptors, network or storage. Only the seed arrives before seal().
 const memory = new WebAssembly.Memory({ initial: 64, maximum: 512 });
