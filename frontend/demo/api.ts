@@ -97,8 +97,13 @@ export function demoRequest(input: string, init: RequestInit): Response {
   if (!match || method !== 'POST' || typeof init.body !== 'string') return missing();
   const widget = boards.flatMap(b => b.widgets).find(w => w.id === Number(match[1]));
   if (!widget || (match[2] !== 'run' && !widget.rows)) return missing();
-  const { filters, by } = JSON.parse(init.body) as RowsRequest;
-  if (match[2] !== 'run' && by?.column !== widget.visual_config.x) return missing();
-  const data = readCard(widget, filters, match[2] === 'run' ? undefined : by);
+  const request = JSON.parse(init.body) as RowsRequest;
+  const { filters, by, split } = request;
+  if (match[2] !== 'run') {
+    if (by?.column !== widget.visual_config.x) return missing();
+    if (split && (split.column !== widget.visual_config.col_col || !split.value)) return missing();
+    if (split && filters.channel?.[0] && filters.channel[0] !== split.value) return missing();
+  }
+  const data = readCard(widget, filters, match[2] === 'run' ? undefined : request);
   return match[2] === 'rows.csv' ? csv(data) : Response.json(data);
 }

@@ -1,15 +1,33 @@
-import type { DashboardView, FilterValues, QueryResult, RowsBy, Widget } from '../src/api/types';
+import type { DashboardView, FilterValues, QueryResult, RowsRequest, Widget } from '../src/api/types';
 import { language } from '../src/i18n';
 
 export const ar = language.code === 'ar';
-export const channels = ar ? ['التطبيق', 'الموقع', 'الفروع'] : ['App', 'Website', 'Stores'];
-const cities = ar ? ['الرياض', 'جدة', 'الدمام', 'مكة المكرمة', 'الخبر'] : ['Riyadh', 'Jeddah', 'Dammam', 'Makkah', 'Khobar'];
+const labels = new Map<string, string>();
+function label(en: string, arabic: string) {
+  const text = ar ? arabic : en;
+  labels.set(ar ? en : arabic, text);
+  return text;
+}
+const channels = [label('App', 'التطبيق'), label('Website', 'الموقع'), label('Stores', 'الفروع')];
+const cities = [label('Riyadh', 'الرياض'), label('Jeddah', 'جدة'), label('Dammam', 'الدمام'), label('Makkah', 'مكة المكرمة'), label('Khobar', 'الخبر')];
 const metrics = ar ? ['المبيعات', 'الطلبات', 'عملاء جدد', 'المرتجعات'] : ['Total sales', 'Orders', 'New customers', 'Returns'];
-const period = ar ? 'الشهر' : 'Month';
-const date = ar ? 'التاريخ' : 'Date';
-const place = ar ? 'المدينة' : 'City';
-const source = ar ? 'القناة' : 'Channel';
+const period = label('Month', 'الشهر');
+const date = label('Date', 'التاريخ');
+const place = label('City', 'المدينة');
+const source = label('Channel', 'القناة');
 const amount = ar ? 'المبيعات' : 'Sales';
+
+// The account menu can switch languages while a filtered board or a row link is open.
+export function localizeRoute(hash: string) {
+  const [path, query] = hash.split('?');
+  if (!path || !query) return hash;
+  const params = new URLSearchParams(query);
+  for (const key of ['channel', 'col', 'value', 'split_col', 'split_value']) {
+    const translated = labels.get(params.get(key) ?? '');
+    if (translated) params.set(key, translated);
+  }
+  return path + '?' + params.toString();
+}
 
 // The same simulated store as the release screenshots. June through November,
 // each channel in order, with sales, orders, new customers and returns.
@@ -81,11 +99,11 @@ function widgets(id: number): Widget[] {
     metrics.forEach((title, i) => add(title, 'kpi', {
       x: period, y: [title], money: i === 0 ? [title] : [], kpi_mode: 'series', better: i === 3 ? 'down' : 'up',
     }, 6));
-    add(ar ? 'المبيعات اليومية' : 'Daily sales', 'bar', { x: date, y: channels, money: channels, stack: 'stacked' }, 16);
+    add(ar ? 'المبيعات اليومية' : 'Daily sales', 'bar', { x: date, y: [amount], col_col: source, money: [amount], stack: 'stacked' }, 16);
     add(ar ? 'المبيعات حسب المدينة' : 'Sales by city', 'hbar', { x: place, y: [amount], money: [amount] }, 8);
   } else {
     const title = metrics[id - 1] ?? '';
-    add(title, 'line', { x: period, y: channels, money: [] }, 16);
+    add(title, 'line', { x: period, y: [title], col_col: source, money: [] }, 16);
     add(ar ? 'حسب الشهر' : 'By month', 'table', { x: null, y: [], money: [] }, 8);
   }
   return list;
@@ -108,28 +126,26 @@ function monthly(metric: number, selected?: string) {
 
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 
-export function readCard(widget: Widget, filters: FilterValues, by?: RowsBy): QueryResult {
-  const selected = filters.channel?.[0];
-  const visible = sales.filter(row => !selected || row.channel === selected);
+export function readCard(widget: Widget, filters: FilterValues, mark?: RowsRequest): QueryResult {
+  const by = mark?.by;
+  const selected = mark?.split?.value ?? filters.channel?.[0];
   const config = widget.visual_config;
   if (widget.dashboard_id !== 1) {
     const groups = monthly(widget.dashboard_id - 1, selected);
     const title = metrics[widget.dashboard_id - 1] ?? '';
-    if (by) {
-      const values = groups.find((_, i) => monthName(i) === by.value) ?? [];
-      return result([period, source, title], values.flatMap((v, i) => v ? [[by.value, channels[i] ?? '', v]] : []));
-    }
     if (widget.chart_type === 'table') {
       return result([period, title], groups.map((group, i) => [monthName(i), sum(group)]));
     }
-    return result([period, ...channels], groups.map((group, i) => [monthName(i), ...group]));
+    return result([period, source, title], groups.flatMap((group, i) =>
+      group.flatMap((v, j) => v && (!by || monthName(i) === by.value) ? [[monthName(i), channels[j] ?? '', v]] : [])));
   }
   if (widget.chart_type === 'kpi') {
     return result([period, widget.title], monthly(widget.position, selected).map((group, i) => [monthName(i), sum(group)]));
   }
+  const visible = sales.filter(row => !selected || row.channel === selected);
   if (by) {
     const rows = visible.filter(row => (config.x === date ? row.day : row.city) === by.value);
-    return result([date, place, source, amount], rows.map(r => [r.day, r.city, r.channel, r.value]));
+    return result([date, place, source, ar ? 'المبيعات (ريال)' : 'Sales ($)'], rows.map(r => [r.day, r.city, r.channel, r.value]));
   }
   if (config.x === place) {
     return result([place, amount], cities.map(city => [city, sum(visible.filter(row => row.city === city).map(r => r.value))]));
@@ -141,5 +157,6 @@ export function readCard(widget: Widget, filters: FilterValues, by?: RowsBy): Qu
     values[i] = (values[i] ?? 0) + row.value;
     daily.set(row.day, values);
   }
-  return result([date, ...channels], Array.from(daily, ([day, values]) => [day, ...values]));
+  return result([date, source, amount], Array.from(daily).flatMap(([day, values]) =>
+    values.flatMap((v, i) => v ? [[day, channels[i] ?? '', v]] : [])));
 }

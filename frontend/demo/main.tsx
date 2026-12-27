@@ -1,29 +1,38 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createRoot } from 'react-dom/client';
 import { createHashRouter, Navigate, Outlet, RouterProvider, ScrollRestoration } from 'react-router';
+import { LANGUAGES } from '../src/i18n/languages';
 import '../src/styles/tokens.css';
 
-// Consume the landing page's choices once. Later reloads must respect the account menu.
+// A shared URL chooses the language on arrival. The account menu saves a new choice and reloads.
 const url = new URL(location.href);
 const lang = url.searchParams.get('lang');
 const theme = url.searchParams.get('theme');
+const navigation = performance.getEntriesByType('navigation')[0];
+const reload = navigation instanceof PerformanceNavigationTiming && navigation.type === 'reload';
 try {
-  if (lang === 'ar' || lang === 'en') localStorage.setItem('mijhar.language', lang);
+  if (lang && LANGUAGES.some(l => l.code === lang) && (!reload || !localStorage.getItem('mijhar.language'))) {
+    localStorage.setItem('mijhar.language', lang);
+  }
   if (theme === 'light' || theme === 'dark') localStorage.setItem('mijhar.theme', theme);
 } catch { /* The reader also supports disabled storage. */ }
-history.replaceState(history.state, '', url.pathname + (url.hash || '#/dashboards/1'));
 
 // The application reads its language when the first module is loaded.
 const [
   { queryClient }, { initTheme }, { AuthGuard }, { DashboardPage }, { LazyRowsPage },
-  { LazyAssistantPage, LazyHomePage, LazyFolderBrowsePage }, { IdentitySync }, { identity, settings }, { SETTINGS_KEY },
+  { LazyAssistantPage, LazyHomePage, LazyFolderBrowsePage }, { IdentitySync }, { identity, settings }, { SETTINGS_KEY }, { localizeRoute },
 ] = await Promise.all([
   import('../src/api/queryClient'), import('../src/components/theme'), import('../src/features/auth/AuthGuard'),
   import('../src/features/dashboards/DashboardPage'), import('../src/features/dashboards/lazyRows'),
   import('../src/features/workspace/lazyPages'), import('../src/features/identity/IdentitySync'), import('./api'),
-  import('../src/features/dashboards/useBoardLayout'),
+  import('../src/features/dashboards/useBoardLayout'), import('./store'),
 ]);
 
+const current = document.documentElement.lang;
+url.search = '?lang=' + current;
+url.hash = localizeRoute(url.hash || '#/dashboards/1');
+// A figure kept in history is already formatted with the previous currency.
+history.replaceState(lang === current ? history.state : null, '', url);
 initTheme();
 queryClient.setQueryData(SETTINGS_KEY, settings);
 document.documentElement.dataset.currency = identity.currency;
