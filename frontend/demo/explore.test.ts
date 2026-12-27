@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import landing from '../../site/site.js?raw';
 import type { QueryResult, WorkspaceTree } from '../src/api/types';
 import type { SearchIndex } from '../src/api/search';
 import { demoRequest } from './api';
@@ -54,4 +55,18 @@ it('sorts numerically without changing source order and exports every filtered r
   expect((await csv.text()).split('\r\n')).toHaveLength(31);
   expect((await rows('cities', 'filter_col=city&filter_val=الرياض')).rows).toEqual([['الرياض', 567072]]);
   expect((await rows('orders', 'search_col=id&search=missing')).rows).toEqual([]);
+});
+
+it('keeps every lens amount aligned with its sales detail and city table', async () => {
+  const table = await rows('cities');
+  const cities = [...landing.matchAll(/\[t\("([^"]+)", "([^"]+)"\), (\d+)\]/g)];
+  expect(cities).toHaveLength(table.rows.length);
+  for (const [, , name, amount] of cities) {
+    const by = { column: 'المدينة', value: name };
+    const request = { method: 'POST', body: JSON.stringify({ filters: {}, by }) };
+    const details = await demoRequest('/api/v1/widgets/15/rows', request).json() as QueryResult;
+    expect(details.rows).toHaveLength(90);
+    expect(details.rows.reduce((total, row) => total + Number(row.at(-1)), 0)).toBe(Number(amount));
+    expect(table.rows).toContainEqual([name, Number(amount)]);
+  }
 });
