@@ -1,10 +1,11 @@
 import type { Identity } from '../src/api/identity';
-import type { RecentView } from '../src/api/navigation';
+import type { RecentView, Settings } from '../src/api/navigation';
 import type { SearchIndex } from '../src/api/search';
 import type { Me, QueryResult, RowsRequest, WorkspaceDashboard, WorkspaceFolder, WorkspaceTree } from '../src/api/types';
 import { t } from '../src/i18n';
 import { ar, boards, readCard } from './store';
 
+export const settings: Settings = { board_layout: 'spaced' };
 const reader: Me = {
   id: 1, role: 'viewer', has_password: false, access_revision: 'demo',
   email: 'sara@example.invalid', name: ar ? 'سارة' : 'Sara', role_name: ar ? 'قارئ' : 'Viewer',
@@ -50,7 +51,7 @@ function read(path: string, peek: boolean) {
     case '/identity': return identity;
     case '/auth/me': return reader;
     case '/workspace/tree': return tree();
-    case '/settings': return { board_layout: 'seamed' };
+    case '/settings': return settings;
     case '/me/recent': return Array.from(recent.values()).reverse();
     case '/search/index': return index();
     case '/admin/assistant/link': return null;

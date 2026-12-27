@@ -16,14 +16,16 @@ history.replaceState(history.state, '', url.pathname + (url.hash || '#/dashboard
 // The application reads its language when the first module is loaded.
 const [
   { queryClient }, { initTheme }, { AuthGuard }, { DashboardPage }, { LazyRowsPage },
-  { LazyAssistantPage, LazyHomePage, LazyFolderBrowsePage }, { IdentitySync }, { identity },
+  { LazyAssistantPage, LazyHomePage, LazyFolderBrowsePage }, { IdentitySync }, { identity, settings }, { SETTINGS_KEY },
 ] = await Promise.all([
   import('../src/api/queryClient'), import('../src/components/theme'), import('../src/features/auth/AuthGuard'),
   import('../src/features/dashboards/DashboardPage'), import('../src/features/dashboards/lazyRows'),
   import('../src/features/workspace/lazyPages'), import('../src/features/identity/IdentitySync'), import('./api'),
+  import('../src/features/dashboards/useBoardLayout'),
 ]);
 
 initTheme();
+queryClient.setQueryData(SETTINGS_KEY, settings);
 document.documentElement.dataset.currency = identity.currency;
 const router = createHashRouter([{
   element: <><IdentitySync /><Outlet /><ScrollRestoration /></>,

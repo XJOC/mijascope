@@ -26,4 +26,8 @@
 
 ## شريحة صور الموقع المستقلة
 
-طلب المالك فصل صور الموقع الإنجليزية عن صور التوثيق حتى تظهر العملة المطلوبة. نولّد اللقطات من بناء التجربة المعتمد ونترك `docs/assets` وملفّي README كما هي. تشمل الشريحة `site/previews/dashboard-light.png` و`site/previews/dashboard-dark.png` و`site/previews/mobile-light.png` و`site/previews/mobile-dark.png` وملفَي الخطة والتقرير. تبقى روابط الصور والحزمة ضمن الشريحة الثانية.
+اخترت فصل صور الموقع الإنجليزية عن صور التوثيق حتى تظهر العملة المطلوبة. نولّد اللقطات من بناء التجربة المعتمد ونترك `docs/assets` وملفّي README كما هي. تشمل الشريحة `site/previews/dashboard-light.png` و`site/previews/dashboard-dark.png` و`site/previews/mobile-light.png` و`site/previews/mobile-dark.png` وملفَي الخطة والتقرير. تبقى روابط الصور والحزمة ضمن الشريحة الثانية.
+
+## فصل البطاقات
+
+أوضح المالك أن المقصود بالفصل هو البطاقات وفوّض بقية القرارات. نختار تخطيط `spaced` من التطبيق في `frontend/demo/api.ts` ونهيّئه في `frontend/demo/main.tsx` منذ أول عرض. تبقى إعدادات تنصيبات العملاء كما هي. تعتمد لقطات الإنجليزية الأربع هذا التخطيط. نضيف للمعاينة العربية شريحة بنفس الحدود في `site/previews/dashboard-ar-light.png` و`site/previews/dashboard-ar-dark.png` و`site/previews/mobile-ar-light.png` و`site/previews/mobile-ar-dark.png` مع الخطة والتقرير، حتى يتطابق شكل البطاقات في اللغتين.
