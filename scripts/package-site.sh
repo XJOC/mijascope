@@ -28,12 +28,26 @@ for src in docs/assets/logo.svg docs/assets/{dashboard,mobile}{,-ar}-{dark,light
     copy_asset "$src" "$src"
 done
 
-# Build the public reader separately. Never publish an existing application dist.
-test ! -L target/site-demo
-(cd frontend && node demo/build.mjs)
+# Only the site depends on the app. Dependencies, build tools and generated files
+# live in a disposable snapshot, never in the installable application's tree.
+stage=$(mktemp -d "$PWD/target/site-build.XXXXXXXX")
+trap 'rm -rf -- "$stage"' EXIT
+git archive HEAD frontend | tar -x -C "$stage"
+mkdir "$stage/frontend/mirror"
+cp site/demo/* "$stage/frontend/mirror/"
+lock="$PWD/Cargo.lock"
+(
+    cd "$stage/frontend"
+    npm ci --ignore-scripts --no-audit --no-fund
+    bash mirror/sqlite.sh "$lock"
+    node_modules/.bin/eslint mirror --max-warnings 0
+    node_modules/.bin/vitest run mirror demo
+    node mirror/build.mjs
+    node mirror/check.mjs
+)
 mkdir "$out/demo"
-cp -R target/site-demo/assets "$out/demo/"
-cp target/site-demo/index.html "$out/demo/"
+cp -R "$stage/site-demo/assets" "$out/demo/"
+cp "$stage/site-demo/index.html" "$out/demo/"
 copy_asset frontend/public/favicon.svg demo/favicon.svg
 copy_asset frontend/public/favicon.svg favicon.svg
 grep -Fq 'src="/demo/assets/' "$out/demo/index.html"
