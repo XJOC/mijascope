@@ -1,11 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 
 import { ApiError, apiSend } from '../../api/client';
-import type { Me, SetupRequest } from '../../api/types';
-import { Icon } from '../../components/icons';
+import type { Folder, Me, SetupRequest } from '../../api/types';
 import { t, type MessageKey } from '../../i18n';
+import { toNewFolder } from '../admin/projects/folderInput';
 import { isBlank, isEmail } from '../admin/validate';
 import { AuthCard, AuthCardSkeleton, AuthPage, PasswordField, TextField, authButtonClass, authSecondaryButtonClass } from './authUi';
 import { LoadAlert, RequestAlert } from './LoginAlert';
@@ -13,8 +13,6 @@ import { passwordProblem } from './passwordRules';
 import { useAuthMethods } from './useAuthMethods';
 import { useAuthRequest } from './useAuthRequest';
 import { ME_QUERY_KEY } from './useMe';
-
-const REDIRECT_MS = 1600;
 
 type Field = 'email' | 'name' | 'password';
 
@@ -45,35 +43,21 @@ function AlreadyDone() {
   );
 }
 
-function Created() {
-  return (
-    <AuthCard title={t('setup.done_title')} subtitle={t('setup.done_sub')}>
-      <div role="status" className="flex flex-col gap-3">
-        <span className="grid size-field place-items-center rounded-full border border-seam-strong text-up">
-          <Icon name="check" size={18} />
-        </span>
-        <p className="rounded-md border border-seam bg-bg p-3 text-label text-ink-2 text-pretty">{t('setup.next')}</p>
-      </div>
-    </AuthCard>
-  );
+/** The first account, and a project for it, so that its first question and dashboard have a place to be saved in. */
+export async function createFirstAccount(body: SetupRequest): Promise<Me | null> {
+  const me = await apiSend<Me>('POST', '/auth/setup', body);
+  // The account stands without it: the pages offer a new project where there is none.
+  await apiSend<Folder>('POST', '/admin/folders', toNewFolder(null, t('setup.first_project'), [])).catch(() => null);
+  return me;
 }
 
-/** Everything the form does: checks, the request, the redirect after success. */
+/** Everything the form does: checks, the request, and Home after success. */
 function useSetup() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const request = useAuthRequest();
   const [form, setForm] = useState<SetupRequest>({ email: '', name: '', password: '' });
   const [touched, setTouched] = useState<ReadonlySet<Field>>(new Set());
-  const [created, setCreated] = useState(false);
-
-  useEffect(() => {
-    if (!created) {
-      return;
-    }
-    const timer = window.setTimeout(() => void navigate('/', { replace: true }), REDIRECT_MS);
-    return () => window.clearTimeout(timer);
-  }, [created, navigate]);
 
   const errors = fieldErrors(form);
   const shown = (field: Field): string | undefined => {
@@ -98,15 +82,15 @@ function useSetup() {
       return;
     }
     const body: SetupRequest = { email: form.email.trim().toLowerCase(), name: form.name.trim(), password: form.password };
-    const me = await request.run(() => apiSend<Me>('POST', '/auth/setup', body));
+    const me = await request.run(() => createFirstAccount(body));
     if (me !== undefined && me !== null) {
       queryClient.setQueryData(ME_QUERY_KEY, me);
-      setCreated(true);
+      void navigate('/', { replace: true });
     }
   }
 
   const touch = (field: Field) => setTouched((current) => new Set([...current, field]));
-  return { form, shown, update, touch, submit, request, created };
+  return { form, shown, update, touch, submit, request };
 }
 
 function SetupForm({ setup }: { setup: ReturnType<typeof useSetup> }) {
@@ -178,13 +162,6 @@ export function SetupPage() {
             {t('action.retry')}
           </button>
         </AuthCard>
-      </AuthPage>
-    );
-  }
-  if (setup.created) {
-    return (
-      <AuthPage>
-        <Created />
       </AuthPage>
     );
   }
