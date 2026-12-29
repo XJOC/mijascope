@@ -5,11 +5,12 @@ use axum::http::{Method, StatusCode};
 use bi_store::repos::projects::{self, ConnectionInput, ProjectInput};
 use serde_json::json;
 
-use super::questions::QUESTIONS;
+use super::questions::{QUESTIONS, question_body, question_uri};
+use super::sql::{assert_refused, queried, sql_body, sql_preview};
 use super::*;
 use crate::routes::build;
 
-/// A database of the kind given, which the builders' role also uses.
+/// A database of the kind given, on which the builders' role writes SQL too.
 async fn other(world: &World, kind: &str, db_name: &str) -> i64 {
     let input = ProjectInput {
         name: kind.to_owned(),
@@ -27,17 +28,26 @@ async fn other(world: &World, kind: &str, db_name: &str) -> i64 {
         .await
         .unwrap()
         .id;
+    set_level(world, id, false).await;
+    id
+}
+
+/// What the builders' role does on the database: ask questions alone, or
+/// write SQL as well.
+async fn set_level(world: &World, id: i64, builder_only: bool) {
     let role = json!({
         "name": "Builders",
         "folders": [{ "folder_id": world.sales_folder, "can_build": true }],
-        "databases": [{ "project_id": world.sales }, { "project_id": id }],
+        "databases": [
+            { "project_id": world.sales },
+            { "project_id": id, "builder_only": builder_only }
+        ],
     });
     let uri = format!("/api/v1/admin/roles/{}", world.builder_role);
     let sent = world
         .send(&world.admin, Method::PUT, &uri, Some(role))
         .await;
     assert_eq!(sent.status, StatusCode::OK);
-    id
 }
 
 /// The names a kind quotes differently: a table whose name reads as more SQL
@@ -79,6 +89,101 @@ async fn a_question_is_written_as_the_kind_of_its_database_reads_it() {
             // Past every check: only the database's unset URL is left.
             assert_eq!(sent.body, json!({ "code": "source_not_configured" }));
         }
+    }
+}
+
+#[tokio::test]
+async fn the_builder_level_asks_questions_there() {
+    for (kind, db_name, mark) in [("postgres", "public", '"'), ("sqlite", "main", '`')] {
+        let w = world().await;
+        let id = other(&w, kind, db_name).await;
+        set_level(&w, id, true).await;
+
+        let new = new_card(w.on_sales, id, question());
+        let card = w.builds(Method::POST, WIDGETS, Some(new)).await;
+        assert_eq!(card.status, StatusCode::CREATED, "{kind}: {card:?}");
+        assert!(card.body.get("sql_query").is_none());
+        assert_eq!(
+            w.stored(card.body["id"].as_i64().unwrap()).await.sql_query,
+            format!("SELECT COUNT(*) AS {mark}total{mark}\nFROM {mark}orders{mark}")
+        );
+
+        let mut saved = question_body(w.sales_folder, id, "");
+        saved["builder"] = question();
+        let made = w.builds(Method::POST, QUESTIONS, Some(saved.clone())).await;
+        assert_eq!(made.status, StatusCode::CREATED, "{kind}: {made:?}");
+        saved["builder"]["limit"] = json!(10);
+        let uri = question_uri(made.body["id"].as_i64().unwrap());
+        let sent = w.builds(Method::PUT, &uri, Some(saved)).await;
+        assert_eq!(sent.status, StatusCode::OK, "{kind}: {sent:?}");
+
+        let asked = Some(preview_body(question()));
+        let sent = w.builds(Method::POST, &preview_uri(id), asked).await;
+        // Past every check: only the database's unset URL is left.
+        assert_eq!(sent.body, json!({ "code": "source_not_configured" }));
+
+        // Its text is the server's own, so the board is theirs to copy.
+        let copy = Some(json!({ "folder_id": w.sales_folder, "title": "Copy" }));
+        let uri = format!("{}/copy", board_uri(w.on_sales));
+        let sent = w.builds(Method::POST, &uri, copy).await;
+        assert_eq!(sent.status, StatusCode::CREATED, "{kind}: {sent:?}");
+    }
+}
+
+#[tokio::test]
+async fn the_builder_level_writes_no_sql_there() {
+    for (kind, db_name) in [("postgres", "public"), ("sqlite", "main")] {
+        let w = world().await;
+        let id = other(&w, kind, db_name).await;
+        set_level(&w, id, true).await;
+        let card = widget_uri(w.plain_card(w.on_sales, id).await.id);
+        let mut asked = question_body(w.sales_folder, id, "SELECT 1");
+        asked["builder"] = question();
+        let saved = question_uri(questions::made(&w, asked).await);
+        let before = w.written(w.on_sales).await;
+
+        let plain = new_card(w.on_sales, id, question());
+        let (mut beside, mut rows) = (plain.clone(), plain);
+        beside["sql_query"] = json!("SELECT 1");
+        rows["rows_sql"] = json!("SELECT 1");
+        let mut stage = question();
+        stage["source"] = with_computed("price * 2");
+        for body in [
+            sql_body(w.on_sales, id, "SELECT 1", Value::Null),
+            beside,
+            rows,
+            new_card(w.on_sales, id, with_computed("price * 2")),
+            new_card(w.on_sales, id, stage.clone()),
+        ] {
+            assert_refused(&w, Method::POST, WIDGETS, body, "sql_not_allowed").await;
+        }
+
+        let mut detached = card_body(id, Value::Null);
+        detached["sql_query"] = json!("SELECT 1");
+        assert_refused(&w, Method::PUT, &card, detached, "sql_not_allowed").await;
+        let detached = question_body(w.sales_folder, id, "SELECT 1");
+        assert_refused(&w, Method::PUT, &saved, detached, "sql_not_allowed").await;
+
+        let mut listed = preview_body(question());
+        listed["filters"] = json!([queried(id, "SELECT 1")]);
+        for body in [
+            sql_preview("SELECT 1"),
+            preview_body(with_computed("price * 2")),
+            preview_body(stage),
+            listed.clone(),
+        ] {
+            assert_refused(&w, Method::POST, &preview_uri(id), body, "sql_not_allowed").await;
+        }
+        let board = board_body(w.sales_folder, listed["filters"].clone());
+        assert_refused(
+            &w,
+            Method::PUT,
+            &board_uri(w.on_sales),
+            board,
+            "sql_not_allowed",
+        )
+        .await;
+        assert_eq!(w.written(w.on_sales).await, before);
     }
 }
 
