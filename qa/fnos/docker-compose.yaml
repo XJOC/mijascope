@@ -1,0 +1,13 @@
+services:
+  mijascope:
+    image: ${DOCKER_MIRROR}ghcr.io/xjoc/mijhar:v${VERSION}
+    container_name: mijascope
+    # 镜像默认以 UID 10001 运行；改用应用用户，数据目录无需另行授权
+    user: "${TRIM_UID:?}:${TRIM_GID:?}"
+    ports:
+      - "${TRIM_SERVICE_PORT:-8080}:8080"
+    volumes:
+      - "${TRIM_PKGVAR:?}:/var/lib/mijhar"
+    environment:
+      - TZ=Asia/Shanghai
+    restart: unless-stopped

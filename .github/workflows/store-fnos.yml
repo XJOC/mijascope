@@ -1,0 +1,28 @@
+name: fnOS app definition with the published version
+
+on:
+  push:
+    branches: [qa/store-fnos]
+
+permissions:
+  contents: read
+
+jobs:
+  compose:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: docker compose as fnOS runs it
+        run: qa/fnos/check.sh
+      - name: sign in with a browser
+        if: matrix.runner == 'ubuntu-24.04'
+        run: |
+          pip install --quiet playwright
+          python3 -u qa/visit.py --signed-up "http://$(hostname -I | cut -d' ' -f1):8080"
