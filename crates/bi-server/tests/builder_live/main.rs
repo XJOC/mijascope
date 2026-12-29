@@ -177,7 +177,14 @@ async fn every_question_has_the_same_answer_on_every_server() {
             }
             for other in others {
                 let name = other.server.name;
-                match answer(other, case, &picked).await {
+                let answered = answer(other, case, &picked).await;
+                if other.server.too_new.contains(&case.name.as_str()) {
+                    // The day it has an answer, the answer is to be compared.
+                    let error = answered.expect_err(name).to_string();
+                    assert!(error.contains("QueryFailed"), "{error}");
+                    continue;
+                }
+                match answered {
                     Ok(None) => _ = refused.insert((name, case.name.as_str())),
                     Ok(Some(got)) => {
                         *compared.entry(name).or_insert(0) += 1;
@@ -264,7 +271,9 @@ async fn the_table_of_differences_knows_the_types_each_server_names() {
             let column = columns.iter().find(|c| c.name == name).unwrap();
             let known = row[field].as_array().unwrap();
             let of = format!("{}: {name} is {}", asked.server.name, column.data_type);
-            assert!(known.contains(&json!(column.data_type)), "{of}");
+            // The screens take no notice of the capitals in the name of a type.
+            let data_type = column.data_type.to_lowercase();
+            assert!(known.contains(&json!(data_type)), "{of}");
         }
     }
 }

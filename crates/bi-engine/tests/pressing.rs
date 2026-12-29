@@ -11,7 +11,11 @@ mod sqlite_support;
 use bi_engine::drill::RowsBy;
 use bi_engine::executor::{Execution, Format, Query, execute, execute_by};
 use bi_engine::limits::QueryLimiter;
-#[cfg(any(feature = "live-db", feature = "live-postgres"))]
+#[cfg(any(
+    feature = "live-db",
+    feature = "live-postgres",
+    feature = "live-clickhouse"
+))]
 use bi_engine::source::{Connection, SourceKind};
 use bi_engine::source::{ProjectSource, Sources};
 use serde::de::DeserializeOwned;
@@ -118,7 +122,11 @@ async fn on_sqlite() {
 }
 
 /// The project of the server that `MIJHAR_TEST_URL` names.
-#[cfg(any(feature = "live-db", feature = "live-postgres"))]
+#[cfg(any(
+    feature = "live-db",
+    feature = "live-postgres",
+    feature = "live-clickhouse"
+))]
 fn live(kind: SourceKind, db_name: &str) -> ProjectSource {
     ProjectSource {
         kind,
@@ -159,6 +167,22 @@ async fn on_postgres() {
            (3, true, 'ab', 1.5e-7, 80, 1.5, 'a', '::1', '2024-05-06', '2024-05-06 00:00+03', 'ab ') \
          ) AS t (id, yes, word, f4, f8, price, code, address, moment, instant, spelled) \
          ORDER BY id",
+    )
+    .await;
+}
+
+#[cfg(feature = "live-clickhouse")]
+#[tokio::test]
+async fn on_clickhouse() {
+    let project = live(SourceKind::ClickHouse, "shop");
+    every_cell_opens_its_own_rows(&project, "SELECT * FROM types ORDER BY id").await;
+    every_cell_opens_its_own_rows(&project, "SELECT * FROM marks ORDER BY id").await;
+    every_cell_opens_its_own_rows(
+        &project,
+        "SELECT id, price / 3 AS part, toFloat32(d) AS small, d * f AS product, \
+                toStartOfMonth(moment) AS month, toDecimal128(money, 9) AS exact, \
+                count() OVER (PARTITION BY yes) AS alike, toNullable(word) AS spelled \
+         FROM marks ORDER BY id",
     )
     .await;
 }

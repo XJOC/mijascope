@@ -10,11 +10,7 @@ use tracing::subscriber::DefaultGuard;
 use tracing::{Event, Metadata, Subscriber};
 
 /// What a test searches for. A comment, so it changes no result.
-#[cfg(any(
-    feature = "live-db",
-    feature = "live-postgres",
-    feature = "live-clickhouse"
-))]
+#[cfg(any(feature = "live-db", feature = "live-postgres"))]
 pub(crate) const MARKER: &str = "MIJHAR_LOG_MARKER";
 
 struct Lines(Arc<Mutex<String>>);
@@ -89,18 +85,10 @@ impl Log {
     }
 }
 
-#[cfg(any(
-    feature = "live-db",
-    feature = "live-postgres",
-    feature = "live-clickhouse"
-))]
+#[cfg(any(feature = "live-db", feature = "live-postgres"))]
 pub(crate) use runs::run_logged;
 
-#[cfg(any(
-    feature = "live-db",
-    feature = "live-postgres",
-    feature = "live-clickhouse"
-))]
+#[cfg(any(feature = "live-db", feature = "live-postgres"))]
 mod runs {
     use super::{MARKER, capture};
     use crate::executor::{Execution, Format, Query, execute};
