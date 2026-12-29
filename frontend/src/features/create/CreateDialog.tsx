@@ -23,8 +23,8 @@ function placesOf(kind: CreateKind, choices: NewChoices): { places: FolderPath[]
   return { places: choices.folder.parents, preset: choices.folder.preset };
 }
 
-/** The draft and its request; `onDone` gets the address of what was made. */
-function useCreating(kind: CreateKind, preset: FolderPath | undefined, onDone: (address: string) => void) {
+/** The draft and its request; `onDone` gets the id of what was made. */
+function useCreating(kind: CreateKind, preset: FolderPath | undefined, onDone: (id: number) => void) {
   const [name, setName] = useState('');
   const [folderId, setFolderId] = useState(preset === undefined ? null : folderOf(preset).id);
   const dashboard = useCreateDashboard();
@@ -37,11 +37,11 @@ function useCreating(kind: CreateKind, preset: FolderPath | undefined, onDone: (
     if (empty || request.isPending) {
       return;
     }
-    const opened = (path: string) => (made: { id: number } | null) => made !== null && onDone(`${path}/${String(made.id)}`);
+    const onSuccess = (made: { id: number } | null) => made !== null && onDone(made.id);
     if (kind === 'folder') {
-      folder.mutate({ parentId: folderId, name: name.trim() }, { onSuccess: opened('/folders') });
+      folder.mutate({ parentId: folderId, name: name.trim() }, { onSuccess });
     } else if (folderId !== null) {
-      dashboard.mutate({ folderId, title: name.trim() }, { onSuccess: opened('/dashboards') });
+      dashboard.mutate({ folderId, title: name.trim() }, { onSuccess });
     }
   }
 
@@ -77,8 +77,8 @@ function FolderSelect({ id, kind, places, draft }: { id: string; kind: CreateKin
 interface CreateDialogProps {
   kind: CreateKind;
   choices: NewChoices;
-  /** `opened` is the new thing's address, or null when the dialog was dismissed. */
-  onClose: (opened: string | null) => void;
+  /** `made` is the new thing's id, or null when the dialog was dismissed. */
+  onClose: (made: number | null) => void;
 }
 
 export function CreateDialog({ kind, choices, onClose }: CreateDialogProps) {

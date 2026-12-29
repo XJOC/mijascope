@@ -7,28 +7,44 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: qa-first-dashboard
+  cancel-in-progress: true
+
 jobs:
   walk:
-    strategy:
-      fail-fast: false
-      matrix:
-        language: [en, ar]
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - name: A sample shop, and the published image beside it
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: qa-first-dashboard-${{ hashFiles('Cargo.lock') }}
+      - name: A sample shop
         run: |
-          docker network create shop
-          docker run -d --name mysql --network shop -e MYSQL_ROOT_PASSWORD=sample-root -e MYSQL_DATABASE=shop mysql:8.4 > /dev/null
-          docker run -d --name mijhar --network shop -p 127.0.0.1:8080:8080 -v mijhar-data:/var/lib/mijhar ghcr.io/xjoc/mijhar:v2.20.1 > /dev/null
+          docker run -d --name mysql -p 127.0.0.1:3306:3306 -e MYSQL_ROOT_PASSWORD=sample-root -e MYSQL_DATABASE=shop mysql:8.4 > /dev/null
           pip install --quiet playwright
+      - name: Build the branch
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal > /dev/null 2>&1
+          rustup default 1.100.1 > /dev/null 2>&1
+          (cd frontend && npm ci --no-audit --no-fund --silent && npm run build > /dev/null)
+          cargo build --locked -p bi-server 2>&1 | tail -3
           for _ in $(seq 90); do docker exec mysql mysql -h127.0.0.1 -uroot -psample-root -e 'select 1' shop > /dev/null 2>&1 && break; sleep 1; done
           docker exec -i mysql mysql -h127.0.0.1 -uroot -psample-root shop < qa/shop.sql 2> /dev/null
-          curl -fsS http://localhost:8080/api/v1/health
-      - run: python3 -u qa/steps.py http://localhost:8080 shots ${{ matrix.language }}
+      - name: Walk every way
+        run: bash qa/walks.sh
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: steps-${{ matrix.language }}
+          name: shots
           path: shots

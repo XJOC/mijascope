@@ -1,4 +1,5 @@
-// "أضف إلى لوحة" on a question's page: pick a board they build, and its tab, and the card goes at its end.
+// "أضف إلى لوحة" on a question's page: pick a board they build, and its tab, or name a new one, and the card goes at
+// its end.
 
 import { useId, useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -8,20 +9,27 @@ import type { DashboardView, Question, WorkspaceFolder } from '../../api/types';
 import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
 import { ErrorState } from '../../components/ErrorState';
-import { inputClass, RequestError } from '../../components/form';
+import { Field, inputClass, RequestError } from '../../components/form';
 import { Icon } from '../../components/icons';
 import { PickList, type PickItem } from '../../components/PickList';
 import { Skeleton } from '../../components/Skeleton';
 import { t } from '../../i18n';
 import { useAdminMutation } from '../admin/adminQueries';
 import { useMe } from '../auth/useMe';
+import { createDashboard } from '../browse/useBrowseActions';
+import { newChoices } from '../create/newChoices';
 import { LockLine } from '../dashboards/Lock';
 import { hasTabs, TAB_PARAM } from '../dashboards/tabs';
 import { dashboardQueryKey, usePeekDashboard } from '../dashboards/useDashboard';
 import { useWorkspaceTree, WORKSPACE_TREE_KEY } from '../workspace/useWorkspaceTree';
-import { pathName } from '../workspace/treeModel';
+import { folderOf, pathName } from '../workspace/treeModel';
 import { buildableDashboards } from './access';
 import { placing } from './placing';
+
+/** The list's first choice, a board that is not made yet. No saved one has this id. */
+const NEW_BOARD = 0;
+
+type Board = Pick<DashboardView, 'id' | 'widgets'>;
 
 function boards(projects: readonly WorkspaceFolder[], admin: boolean, question: Question): PickItem[] {
   const holding = new Set(question.dashboards.map((dashboard) => dashboard.id));
@@ -62,26 +70,47 @@ function useTarget(dashboardId: number | null) {
   return { query, view, tabId, setTab: setPicked, locked: view !== undefined && view.lock !== null };
 }
 
-export function AddToDashboardDialog({ question, onClose }: { question: Question; onClose: () => void }) {
+/** A board of the typed name, made once: a card refused after it goes on the same board at the next try. */
+function useNewBoard(folderId: number | undefined) {
+  const [name, setName] = useState('');
+  const [made, setMade] = useState<Board | null>(null);
+  async function make(): Promise<Board | null> {
+    if (made !== null || folderId === undefined) {
+      return made;
+    }
+    const saved = await createDashboard({ folderId, title: name });
+    const board = saved === null ? null : { id: saved.id, widgets: [] };
+    setMade(board);
+    return board;
+  }
+  return { name, setName, named: name.trim() !== '', make };
+}
+
+/** The boards to pick from, and where a new one goes: the question's own folder when they build there. */
+function useBoards(question: Question) {
   const admin = useMe().data?.role === 'admin';
   const projects = useWorkspaceTree().data?.projects ?? [];
-  const navigate = useNavigate();
-  const [chosen, setChosen] = useState<number | null>(null);
-  const { query, view, tabId, setTab, locked } = useTarget(chosen);
-  const items = boards(projects, admin, question);
-  const add = useAdminMutation(
-    (target: DashboardView) => placeQuestion(placing(target, question, tabId)),
-    [questionKeys.all, WORKSPACE_TREE_KEY, ...(chosen === null ? [] : [dashboardQueryKey(chosen)])],
-  );
-  const ready = view !== undefined && !locked && !add.isPending;
+  // As they were when it opened: the board being made must not join the list while its card is saved.
+  const [saved] = useState(() => boards(projects, admin, question));
+  const folder = newChoices(projects, admin, { dashboardId: null, folderId: question.folder_id }, true)?.dashboardFolder;
+  const fresh: PickItem[] = folder === undefined ? [] : [
+    { id: NEW_BOARD, label: t('browse.new_dashboard'), detail: pathName(folder), icon: <Icon name="gridPlus" className="text-muted" /> },
+  ];
+  return { items: [...fresh, ...saved], none: saved.length === 0, folderId: folder && folderOf(folder).id };
+}
 
-  function submit() {
-    if (!ready) {
-      return;
-    }
-    add.mutate(view, {
+/** Puts the card on the picked board, or with none picked on the one `make` makes. */
+function useAdd(question: Question, chosen: number | null, tabId: number | null, make: () => Promise<Board | null>) {
+  const navigate = useNavigate();
+  const add = useAdminMutation(async (picked: Board | null) => {
+    const board = picked ?? (await make());
+    return { board, card: board === null ? null : await placeQuestion(placing(board, question, tabId)) };
+  }, [questionKeys.all, WORKSPACE_TREE_KEY, ...(chosen === null ? [] : [dashboardQueryKey(chosen)])]);
+
+  function run(picked: Board | null) {
+    add.mutate(picked, {
       // The board opens on the new card, ringed, where it can be moved and sized.
-      onSuccess: (card) => {
+      onSuccess: ({ board, card }) => {
         const params = new URLSearchParams();
         if (tabId !== null) {
           params.set(TAB_PARAM, String(tabId));
@@ -89,35 +118,52 @@ export function AddToDashboardDialog({ question, onClose }: { question: Question
         if (card !== null) {
           params.set('card', String(card.id));
         }
-        void navigate(`/dashboards/${String(view.id)}?${params.toString()}`);
+        if (board !== null) {
+          void navigate(`/dashboards/${String(board.id)}?${params.toString()}`);
+        }
       },
     });
   }
+  return { run, pending: add.isPending, error: add.error };
+}
+
+export function AddToDashboardDialog({ question, onClose }: { question: Question; onClose: () => void }) {
+  const { items, none, folderId } = useBoards(question);
+  const [chosen, setChosen] = useState<number | null>(none ? NEW_BOARD : null);
+  const isNew = chosen === NEW_BOARD;
+  const { query, view, tabId, setTab, locked } = useTarget(isNew ? null : chosen);
+  const fresh = useNewBoard(folderId);
+  const add = useAdd(question, chosen, tabId, fresh.make);
+  const target = isNew ? null : view;
+  const ready = !add.pending && (isNew ? fresh.named : target !== undefined && !locked);
 
   return (
     <Dialog
       title={t('question.add_to_board_title').replace('{name}', question.title)}
-      busy={add.isPending}
+      busy={add.pending}
       onClose={onClose}
-      onSubmit={submit}
+      onSubmit={() => ready && target !== undefined && add.run(target)}
       actions={
         <>
-          <Button disabled={add.isPending} onClick={onClose}>
+          <Button disabled={add.pending} onClick={onClose}>
             {t('action.cancel')}
           </Button>
           <Button type="submit" variant="primary" disabled={!ready}>
-            {add.isPending ? t('form.saving') : t('question.add_submit')}
+            {add.pending ? t('form.saving') : t('question.add_submit')}
           </Button>
         </>
       }
     >
-      {items.length === 0 ? (
-        <p className="text-control text-ink-2">{t('question.no_board_to_add')}</p>
-      ) : (
-        <PickList label={t('question.board_list')} items={items} chosen={chosen} onChoose={setChosen} />
+      {!none && <PickList label={t('question.board_list')} items={items} chosen={chosen} onChoose={setChosen} />}
+      {isNew && (
+        <Field label={t('question.new_board_name')}>
+          {(field) => (
+            <input {...field} value={fresh.name} disabled={add.pending} autoComplete="off" onChange={(event) => fresh.setName(event.target.value)} className={inputClass} />
+          )}
+        </Field>
       )}
-      {chosen !== null && query.isPending && <Skeleton lines={2} />}
-      {chosen !== null && query.isError && <ErrorState error={query.error} onRetry={() => void query.refetch()} />}
+      {!isNew && chosen !== null && query.isPending && <Skeleton lines={2} />}
+      {!isNew && chosen !== null && query.isError && <ErrorState error={query.error} onRetry={() => void query.refetch()} />}
       {view !== undefined && locked && <LockLine>{t('lock.dashboard')}</LockLine>}
       {view !== undefined && !locked && tabId !== null && <TabPick view={view} value={tabId} onChange={setTab} />}
       <RequestError error={add.error} />

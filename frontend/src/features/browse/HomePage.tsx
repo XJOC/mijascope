@@ -7,6 +7,7 @@ import { ErrorState } from '../../components/ErrorState';
 import { Icon } from '../../components/icons';
 import { ShowColumnButton } from '../../components/ShowColumnButton';
 import { t } from '../../i18n';
+import { FirstDatabase } from '../admin/projects/AddDatabase';
 import { LINE_ACTION } from '../dashboards/cardTools';
 import { useWorkspaceTree } from '../workspace/useWorkspaceTree';
 import { EditingScope } from './EditingScope';
@@ -51,36 +52,44 @@ function Opened({ tree, recent }: { tree: WorkspaceTree; recent: readonly Recent
 function Home() {
   const tree = useWorkspaceTree();
   const recent = useRecent();
-  const { editing } = useEditing();
+  const { editing, admin } = useEditing();
+  // Until there is a database, adding one is the only step that leads anywhere.
+  const first = admin && tree.isSuccess && tree.data.databases.length === 0;
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
         <ShowColumnButton />
         <h1 className="page-title">{t('nav.home')}</h1>
-        {tree.isSuccess && tree.data.projects.length > 0 && <NewProjectButton className={`${LINE_ACTION} ms-auto`} />}
+        {tree.isSuccess && !first && tree.data.projects.length > 0 && <NewProjectButton className={`${LINE_ACTION} ms-auto`} />}
       </div>
       {editing.kind === 'new-folder' && (
         <div className="mt-4.5">
           <NewFolderStrip parentId={null} />
         </div>
       )}
-      <section aria-labelledby="home-recent" className="min-w-0">
-        <h2 id="home-recent" className="mt-6.5 mb-2.5 text-title font-semibold">
-          {t('home.recent')}
-        </h2>
-        {(tree.isPending || (tree.isSuccess && recent.isPending)) && <TileSkeletons count={3} className={RECENT_COLUMNS} />}
-        {tree.isError && <ErrorState error={tree.error} onRetry={() => void tree.refetch()} />}
-        {tree.isSuccess && recent.isError && <ErrorState error={recent.error} onRetry={() => void recent.refetch()} />}
-        {tree.isSuccess && recent.isSuccess && <Opened tree={tree.data} recent={recent.data} />}
-      </section>
+      {first ? (
+        <div className="mt-4.5">
+          <FirstDatabase />
+        </div>
+      ) : (
+        <section aria-labelledby="home-recent" className="min-w-0">
+          <h2 id="home-recent" className="mt-6.5 mb-2.5 text-title font-semibold">
+            {t('home.recent')}
+          </h2>
+          {(tree.isPending || (tree.isSuccess && recent.isPending)) && <TileSkeletons count={3} className={RECENT_COLUMNS} />}
+          {tree.isError && <ErrorState error={tree.error} onRetry={() => void tree.refetch()} />}
+          {tree.isSuccess && recent.isError && <ErrorState error={recent.error} onRetry={() => void recent.refetch()} />}
+          {tree.isSuccess && recent.isSuccess && <Opened tree={tree.data} recent={recent.data} />}
+        </section>
+      )}
     </>
   );
 }
 
 /**
  * `/`: what the person opened lately, from every device, and for an admin a new
- * project. Projects and favorites are in the sidebar, so they are not repeated
- * here.
+ * project, or the first database while there is none. Projects and favorites are
+ * in the sidebar, so they are not repeated here.
  */
 export function HomePage() {
   const location = useLocation();

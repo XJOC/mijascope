@@ -1,7 +1,7 @@
-"""The way of a new administrator from the first page to the first dashboard, as the screens lead them.
+"""The way of a new administrator from the first page to the first dashboard, by what the screens show.
 
-Usage: steps.py <address> <output folder> <en|ar>. The sample database is `shop` on host `mysql`.
-Every picture has a text file beside it with what can be pressed on that screen.
+Usage: steps.py <address> <output folder> <en|ar> <width> <height> <light|dark> <table|question>.
+The sample database is `shop` on 127.0.0.1. The names of the buttons come from the interface's own messages.
 """
 import json
 import pathlib
@@ -11,122 +11,199 @@ import time
 
 from playwright.sync_api import sync_playwright
 
-base, out, language = sys.argv[1], pathlib.Path(sys.argv[2]) / sys.argv[3], sys.argv[3]
+base, out, language, width, height, theme, way = sys.argv[1], pathlib.Path(sys.argv[2]), sys.argv[3], int(sys.argv[4]), int(sys.argv[5]), sys.argv[6], sys.argv[7]
 out.mkdir(parents=True, exist_ok=True)
+SAY = json.loads(pathlib.Path(f"frontend/src/i18n/{language}.json").read_text())
 SEEN = """() => {
   const visible = e => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
-  const say = e => (e.getAttribute('aria-label') || e.innerText || e.value || '').trim().replace(/\\s+/g, ' ').slice(0, 90);
+  const say = e => (e.getAttribute('aria-label') || e.innerText || e.value || e.name || '').trim().replace(/\\s+/g, ' ').slice(0, 70);
+  const scope = document.querySelector('dialog[open]') || document.querySelector('main') || document.body;
+  const controls = [...scope.querySelectorAll('a[href], button, [role=menuitem], select, input, textarea')].filter(visible);
+  const size = e => { const b = (e.type === 'radio' || e.type === 'checkbox' ? e.closest('label') || e : e).getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height)]; };
+  const words = [...scope.querySelectorAll('h1,h2,h3,p,label,button,a,input,select,span')].filter(e => visible(e) && [...e.childNodes].some(n => n.nodeType === 3 && n.nodeValue.trim()));
+  const active = document.activeElement;
   return {
     address: location.pathname + location.search,
-    main: (document.querySelector('main') || document.body).innerText.trim().replace(/\\n+/g, ' / ').slice(0, 900),
-    press: [...document.querySelectorAll('a[href], button, [role=menuitem], select, input, textarea')].filter(visible)
-      .map(e => `${e.tagName.toLowerCase()}${e.getAttribute('aria-disabled') === 'true' ? ' (off)' : ''}: ${say(e) || e.name || e.placeholder}`),
+    focus: active && active !== document.body ? `${active.tagName.toLowerCase()} ${say(active)}` : 'none',
+    text: scope.innerText.trim().replace(/\\n+/g, ' / ').slice(0, 1200),
+    press: controls.map(e => `${e.tagName.toLowerCase()}${e.disabled || e.getAttribute('aria-disabled') === 'true' ? ' (off)' : ''}: ${say(e)} ${size(e).join('x')}`),
+    low: controls.filter(e => size(e)[1] < 40).map(e => `${say(e)} ${size(e).join('x')}`),
+    smallest: Math.min(...words.map(e => parseFloat(getComputedStyle(e).fontSize))),
+    sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    scheme: getComputedStyle(document.body).backgroundColor,
   };
 }"""
 
 
+def named(key):
+    return re.compile("^\\s*" + re.escape(SAY[key]) + "\\s*$")
+
+
 class Walk:
     def __init__(self, page):
-        self.page, self.count, self.presses, self.started = page, 0, 0, time.time()
+        self.page, self.count, self.presses, self.started, self.runs = page, 0, 0, time.time(), []
+        page.on("request", lambda r: r.method != "GET" and self.runs.append(f"{r.method} {r.url.split('/api/v1')[-1]}"))
 
-    def look(self, name, settle=True):
-        if settle:
-            try:
-                self.page.wait_for_load_state("networkidle", timeout=6000)
-            except Exception:
-                pass
+    def look(self, name, large=False):
+        self.page.wait_for_timeout(700)
         self.count += 1
         stem = f"{self.count:02d}-{name}"
         self.page.screenshot(path=out / f"{stem}.png")
         seen = self.page.evaluate(SEEN)
-        (out / f"{stem}.json").write_text(json.dumps(seen, ensure_ascii=False, indent=1))
-        print(f"\n[{stem}] {seen['address']} after {self.presses} presses\n  {seen['main'][:600]}\n  can press: {' | '.join(seen['press'])[:900]}", flush=True)
+        sent, self.runs = self.runs, []
+        print(f"\n[{stem}] {seen['address']} after {self.presses} presses, {time.time() - self.started:.0f} s, focus: {seen['focus']}\n  {seen['text'][:700]}\n  can press: {' | '.join(seen['press'])[:1100]}\n  under 40 high: {seen['low'][:12]} smallest text {seen['smallest']} sideways {seen['sideways']} ground {seen['scheme']}\n  sent: {sent}", flush=True)
+        if large:
+            self.page.evaluate("document.documentElement.style.fontSize = '200%'")
+            self.page.wait_for_timeout(500)
+            self.page.screenshot(path=out / f"{stem}-200.png", full_page=True)
+            print(f"  at 200% text: sideways {self.page.evaluate(SEEN)['sideways']}", flush=True)
+            self.page.evaluate("document.documentElement.style.fontSize = ''")
+            self.page.wait_for_timeout(300)
         return seen
 
     def press(self, target):
         self.presses += 1
-        target.first.click(timeout=8000)
+        target.first.click(timeout=12000)
+
+    def button(self, key, scope="main"):
+        return self.page.locator(f"{scope} button:visible, {scope} a:visible").filter(has_text=named(key))
+
+    def expect(self, key, there=True):
+        found = self.page.locator("body").inner_text().find(SAY[key]) >= 0
+        print(f"  {'ok' if found == there else 'WRONG'}: {key} {'shown' if found else 'not shown'}", flush=True)
 
 
-def sign_up(page, w):
+def start(page, w):
     page.goto(base)
-    page.wait_for_selector("input[name=password]")
+    page.wait_for_selector("input[name=password]", timeout=30000)
     page.fill("input[name=email]", "owner@example.com")
     page.fill("input[name=name]", "Sample Owner")
     page.fill("input[name=password]", "a-long-sample-password")
     w.press(page.locator("button[type=submit]"))
-    page.wait_for_url(re.compile(r"/$"), timeout=9000)
-
-
-def either(*words):
-    return re.compile("^(" + "|".join(words) + ")$")
+    page.wait_for_url(re.compile(r"/$"), timeout=15000)
+    page.locator("main a[href='/settings/databases/new']").first.wait_for(timeout=20000)
+    w.look("home-first", large=True)
+    w.expect("projects.empty")
+    w.expect("setup.first_project")
+    if way == "question":
+        for address, name in (("/data", "data-none"), ("/settings/databases", "databases-none")):
+            page.goto(base + address)
+            page.locator("main a[href='/settings/databases/new']").first.wait_for(timeout=20000)
+            w.look(name)
+            w.expect("projects.empty")
+        page.goto(base + "/")
+        page.locator("main a[href='/settings/databases/new']").first.wait_for(timeout=20000)
+        w.presses = 1
 
 
 def add_database(page, w):
-    page.goto(base + "/settings/databases/new")
+    w.press(page.locator("main a[href='/settings/databases/new']"))
     form = page.locator("main form")
-    form.wait_for()
-    for box, value in zip(form.locator("input:not([type=radio])").all(), ["Shop", "mysql", None, "shop", "reader", "sample-reader"]):
+    form.wait_for(timeout=15000)
+    for box, value in zip(form.locator("input:not([type=radio]):visible").all(), ["Shop", "127.0.0.1", None, "shop", "reader", "sample-reader"]):
         if value is not None:
             box.fill(value)
+    w.look("database-form")
     w.press(form.locator("button[type=submit]"))
-    page.wait_for_url(re.compile(r"/settings/databases/1"), timeout=9000)
+    page.wait_for_url(re.compile(r"/settings/databases/1"), timeout=15000)
+    w.look("database-added")
+    w.press(w.button("projects.browse"))
+    page.locator("main a[href*='/orders']").first.wait_for(timeout=20000)
+    w.look("tables")
+    w.press(page.locator("main a[href*='/orders']"))
+    page.locator("main a[href*='/editor/new']").first.wait_for(timeout=20000)
+    w.look("table")
 
 
-def button(page, *words):
-    return page.locator("button:visible, a:visible").filter(has_text=either(*words))
+def ask(page, w):
+    w.press(page.locator("main button:visible").filter(has_text=re.compile(re.escape(SAY["builder.fn.count"]))))
+    page.wait_for_timeout(500)
+    w.press(page.locator("main button:visible").filter(has_text=re.compile("^\\s*status\\s*$")))
+    page.wait_for_timeout(500)
+    w.look("question")
+    w.press(w.button("desk.show_answer"))
+    page.locator("main").get_by_text("300").first.wait_for(timeout=20000)
 
 
-def walk(page):
-    """The two other ways: a dashboard first, and a saved question first."""
-    w = Walk(page)
-    sign_up(page, w)
-    w.press(page.locator("main button").filter(has_text=re.compile("New project|مشروع جديد")))
-    page.keyboard.type("Shop")
+def landed(page, w, name):
+    page.wait_for_url(re.compile(r"/dashboards/\d+(\?|$)"), timeout=20000)
+    page.locator("[data-card]").get_by_text("300").first.wait_for(timeout=20000)
+    w.look(name)
+    print("  ringed:", page.locator("[data-card][data-found]").count(), flush=True)
+
+
+def table_way(page, w):
+    w.press(page.locator("main a[href*='/editor/new']"))
+    page.locator("main form").first.wait_for(timeout=20000)
+    w.look("editor", large=True)
+    w.expect("builder.note_dashboard")
+    ask(page, w)
+    w.look("answer")
+    w.press(w.button("browse.new_dashboard"))
+    page.wait_for_timeout(500)
+    w.look("new-dashboard", large=True)
+    page.keyboard.type("Sales" if language == "en" else "المبيعات")
     page.keyboard.press("Enter")
-    page.wait_for_url(re.compile(r"/folders/"), timeout=9000)
-    add_database(page, w)
-    # A saved question, with no dashboard anywhere.
-    page.goto(base + "/data/1/orders")
-    page.locator("main a").first.wait_for()
-    w.press(page.locator("button[aria-haspopup=menu][popovertarget]"))
-    w.press(page.locator("[role=menuitem]"))
-    time.sleep(2)
-    w.look("new-question")
-    w.press(page.locator("main button").filter(has_text=re.compile("Count of rows|عدد الصفوف")))
-    time.sleep(1)
-    w.press(page.locator("main button").filter(has_text=re.compile("Show the answer|الجواب|الإجابة|النتيجة")))
-    time.sleep(2.5)
-    w.look("question-answer")
-    w.press(page.locator("button").filter(has_text=re.compile("^(Save question|حفظ السؤال|احفظ السؤال)$")))
-    time.sleep(1)
-    w.look("question-save")
+    page.wait_for_timeout(1500)
+    w.look("dashboard-made")
+    w.press(w.button("widgets.save"))
+    landed(page, w, "first-dashboard")
+
+
+def question_way(page, w):
+    w.press(page.locator("main button[aria-haspopup=menu][popovertarget]"))
+    page.wait_for_timeout(300)
+    w.look("table-menu")
+    w.press(page.locator("[role=menuitem]:visible"))
+    page.locator("main form, main button").first.wait_for(timeout=20000)
+    page.wait_for_timeout(1500)
+    ask(page, w)
+    w.press(w.button("question.save"))
+    page.wait_for_timeout(700)
+    w.look("save-question")
     page.keyboard.press("Enter")
-    time.sleep(2.5)
+    page.wait_for_url(re.compile(r"/questions/\d+$"), timeout=20000)
     w.look("question-saved")
-    w.press(page.locator("main button, main a").filter(has_text=re.compile("Add to a dashboard|إلى لوحة")))
-    time.sleep(1.5)
-    w.look("add-with-no-dashboard")
-    # A dashboard first.
-    page.goto(base + "/folders/1")
-    w.press(page.locator("main button").filter(has_text=re.compile("New dashboard|لوحة جديدة")))
-    time.sleep(1)
-    page.keyboard.type("Sales")
+    w.press(w.button("question.add_to_board"))
+    page.wait_for_timeout(700)
+    w.look("add-with-none", large=True)
+    w.expect("question.new_board_name")
+    page.locator("dialog[open] input").first.click()
+    page.keyboard.type("Sales" if language == "en" else "المبيعات")
     page.keyboard.press("Enter")
-    time.sleep(2.5)
-    w.look("empty-dashboard")
-    return w
+    landed(page, w, "first-dashboard")
+    page.goto(base + "/questions/1")
+    w.button("question.add_to_board").first.wait_for(timeout=20000)
+    w.press(w.button("question.add_to_board"))
+    page.wait_for_timeout(700)
+    w.look("add-with-a-list")
+    page.locator("dialog[open] input[type=radio]").first.check(force=True)
+    page.wait_for_timeout(400)
+    w.look("add-to-a-new-one", large=True)
+    page.keyboard.press("Escape")
+    # New, from the bar, once there is somewhere to save.
+    page.goto(base + "/")
+    page.wait_for_timeout(1500)
+    w.look("home-later")
 
 
 with sync_playwright() as p:
     browser = p.chromium.launch(channel="chrome", args=["--no-sandbox"])
-    context = browser.new_context(viewport={"width": 1280, "height": 800}, locale="ar-SA" if language == "ar" else "en-US")
+    context = browser.new_context(viewport={"width": width, "height": height}, locale="ar-SA" if language == "ar" else "en-US", color_scheme=theme, has_touch=width < 700)
     page = context.new_page()
-    page.on("pageerror", lambda error: print("  PAGE ERROR", error))
+    page.on("pageerror", lambda error: print("  PAGE ERROR", error, flush=True))
+    page.on("console", lambda m: m.type == "error" and print("  CONSOLE", m.text[:300], flush=True))
+    w = Walk(page)
+    code = 0
     try:
-        walk(page)
+        start(page, w)
+        add_database(page, w)
+        (table_way if way == "table" else question_way)(page, w)
+        print(f"\nARRIVED after {w.presses} presses, {time.time() - w.started:.0f} s", flush=True)
     except Exception as error:
-        print("STOPPED:", str(error)[:600])
+        code = 1
+        print("STOPPED:", str(error)[:700], flush=True)
         page.screenshot(path=out / "stopped.png")
-        print(page.evaluate(SEEN))
+        print(json.dumps(page.evaluate(SEEN), ensure_ascii=False)[:2500], flush=True)
     browser.close()
+sys.exit(code)
