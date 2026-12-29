@@ -8,6 +8,7 @@
 - `scripts/compare-table.mjs` يجمع الجولات في جدول بالوسيط وأقل قراءة وأعلاها.
 - `.github/workflows/compare.yml` يشغّل عشرين جولة على أجهزة GitHub ثم الجدول.
 - `docs/metabase-comparison.md` و`docs/metabase-comparison.ar.md` صفحتان للقارئ: الأرقام، وما يتفوّق فيه كل منهما، والطريقة، وما لا تثبته الأرقام.
+- `README.ar.md` جدول المقارنة من اليمين إلى اليسار. يعرض GitHub جداول Markdown من اليسار، فينقلب الرقم ووحدته في العربية.
 - `docs/metabase-comparison.csv` أرقام كل جولة منشورة، لأن ملفات التشغيل على GitHub تُحذف بعد 90 يومًا.
 - `docs/tracks/fair-compare.md` و`docs/reports/fair-compare.md`.
 

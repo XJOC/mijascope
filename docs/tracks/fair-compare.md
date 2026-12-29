@@ -8,6 +8,7 @@
 - `scripts/compare-table.mjs` يجمع الجولات في جدول واحد بالوسيط وأقل قراءة وأعلاها.
 - `.github/workflows/compare.yml` يشغّل الجولات على أجهزة GitHub: خمس على amd64 وخمس على arm64 بإمكانات الجهاز كاملة، ثم خمس على amd64 بمعالج واحد وذاكرة 2 GB، وخمس بمعالج واحد وذاكرة 1 GB. في الأخيرة يعمل Metabase مرتين: بإعداداته، ثم بذاكرة 750 MB لـJava، لأن هذا أول ما يغيّره مدير خبير.
 - `docs/metabase-comparison.md` و`docs/metabase-comparison.ar.md` صفحة للقارئ بلغتين: الأرقام والطريقة، وما يتفوّق فيه كل من الأداتين، وما لا تثبته الأرقام. كل رقم مقارنة في الموقع والتعريف يؤخذ منها.
+- `README.ar.md` جدول المقارنة وحده، ليُعرض من اليمين إلى اليسار.
 - `docs/metabase-comparison.csv` أرقام الجولات المنشورة كلها، لأن ملفات التشغيل على GitHub تُحذف بعد 90 يومًا.
 - `docs/tracks/fair-compare.md` و`docs/reports/fair-compare.md`.
 
