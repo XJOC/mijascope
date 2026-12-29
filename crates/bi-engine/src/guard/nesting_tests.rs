@@ -7,8 +7,8 @@ use sqlparser::tokenizer::{TokenWithSpan, Tokenizer};
 
 use super::{LEVEL, MAX_STACK, MIN_LEVELS, chains};
 use crate::EngineError;
-use crate::guard::{MAX_BYTES, check_for, dialect, words};
-use crate::source::SourceKind::{self, MySql, Postgres, Sqlite};
+use crate::guard::{MAX_BYTES, check_for, dialect, settle};
+use crate::source::SourceKind::{self, ClickHouse, MySql, Postgres, Sqlite};
 
 /// A worker has 2 MiB, and this much is left for the guard whatever calls it.
 /// A level takes many times as much in a debug build, so only a release build
@@ -71,8 +71,7 @@ fn parse(
 fn longest(shape: Shape, kind: SourceKind) -> Option<usize> {
     let size = |n| {
         let sql = text(shape, n);
-        let mut tokens = tokens(&sql, kind)?;
-        words::settle(&mut tokens, kind);
+        let tokens = settle(tokens(&sql, kind)?, kind);
         let chains = chains(&tokens);
         // As many as the parser needs to say what it says at the most.
         let levels = on_a_stack(AMPLE_KIB, &sql, || {
@@ -130,6 +129,10 @@ fn a_worker_outlives_the_longest_chain_of_every_kind() {
         (Sqlite, "SELECT x1", " GLOB x1", ""),
         (Sqlite, "SELECT x1", " || x1", " MATCH x1"),
         (Sqlite, "SELECT x1", " || x1", " REGEXP x1"),
+        (ClickHouse, "SELECT x1", " IN x1", ""),
+        (ClickHouse, "SELECT 1 FROM t1", " ARRAY JOIN x1", ""),
+        // Each is judged as `x1 AS (SELECT 1)`.
+        (ClickHouse, "WITH 1 AS x1", ", 1 AS x1", " SELECT 1"),
     ] {
         stands([first, link, "", "", last], kind);
     }
@@ -162,6 +165,12 @@ fn a_worker_outlives_the_deepest_levels_of_every_kind() {
         (MySql, "SELECT ", "NOT ", "1", ""),
         (MySql, "SELECT ", "INTERVAL ", "1", " DAY"),
         (Postgres, "SELECT ", "ARRAY[", "x1", "]"),
+        (ClickHouse, "SELECT ", "[", "x1", "]"),
+        (ClickHouse, "SELECT ", "x1 -> ", "1", ""),
+        (ClickHouse, "SELECT x1::", "Array(", "Int8", ")"),
+        (ClickHouse, "SELECT x1::", "Tuple(x1 ", "Int8", ")"),
+        (ClickHouse, "SELECT x1::", "Map(Int8, ", "Int8", ")"),
+        (ClickHouse, "", "WITH (", "SELECT 1", ") AS x1 SELECT 1"),
         // The rest are not queries, and the parser reads them all the same.
         (MySql, "", "INSERT t1 ", "SELECT 1", ""),
         (MySql, "", "IF 1 THEN ", "SELECT 1;", " END IF;"),
@@ -231,6 +240,7 @@ fn a_worker_outlives_a_long_chain_inside_the_deepest_levels() {
 fn a_worker_outlives_the_longest_chain_of_every_word() {
     const OPERATORS: &str = "+ - * / // % || && | & ^ << >> < <= > >= = == <> != <=> := -> ->> \
         #> #>> #- @> <@ ? ?| ?& ~ ~* !~ !~* ~~ !~~ ^@ :: ::int[] [] [1] :a .a .* ; => @@ @ ! !! (1)";
+    const KINDS: [SourceKind; 4] = [MySql, Postgres, Sqlite, ClickHouse];
     const PLACES: [[&str; 3]; 13] = [
         ["SELECT x1", " {} x1", ""],
         ["SELECT x1", " {} (x1)", ""],
@@ -253,13 +263,14 @@ fn a_worker_outlives_the_longest_chain_of_every_word() {
         .collect();
     // A debug build is slow, and its stack is not the one that ships.
     let step = if cfg!(debug_assertions) { 211 } else { 1 };
-    let (next, all) = (AtomicUsize::new(0), words.len() * PLACES.len() * 3);
+    let all = words.len() * PLACES.len() * KINDS.len();
+    let next = AtomicUsize::new(0);
     let work = || {
         while let Some(at) = Some(next.fetch_add(step, Ordering::Relaxed)).filter(|at| *at < all) {
-            let kind = [MySql, Postgres, Sqlite][at % 3];
-            let word = words[at / 3 / PLACES.len()];
+            let (at, kind) = (at / KINDS.len(), KINDS[at % KINDS.len()]);
+            let word = words[at / PLACES.len()];
             let [first, link, last] =
-                PLACES[at / 3 % PLACES.len()].map(|part| part.replace("{}", word));
+                PLACES[at % PLACES.len()].map(|part| part.replace("{}", word));
             let shape = [&first, &link, "", "", &last];
             if let Some(n) = longest(shape, kind) {
                 let too_long = Err(EngineError::SqlTooLong);

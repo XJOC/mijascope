@@ -64,17 +64,14 @@ fn guarded_statement(
     }
     lexical::check(sql, kind)?;
     // One tokenizer pass serves the checks on tokens and the parser.
-    let mut tokens = Tokenizer::new(dialect(kind), sql)
+    let tokens = Tokenizer::new(dialect(kind), sql)
         .tokenize_with_location()
         .map_err(unsupported)?;
     lexical::check_cuts(sql, &tokens, kind)?;
     if kind == SourceKind::Postgres && tokens.iter().any(names_catalog_type) {
         return Err(EngineError::SqlForbiddenFunction);
     }
-    words::settle(&mut tokens, kind);
-    if kind == SourceKind::ClickHouse {
-        tokens = clickhouse::settle(tokens);
-    }
+    let tokens = settle(tokens, kind);
     let mut parser = Parser::new(dialect(kind))
         .with_recursion_limit(nesting::levels(&tokens)?)
         .with_tokens_with_locations(tokens);
@@ -108,6 +105,15 @@ fn guarded_statement(
         ControlFlow::Break(error) => Err(error),
         ControlFlow::Continue(()) if guard.seen.is_call() => Err(EngineError::SqlForbiddenFunction),
         ControlFlow::Continue(()) => Ok(statement),
+    }
+}
+
+/// Puts every word the way the database will read it.
+fn settle(mut tokens: Vec<TokenWithSpan>, kind: SourceKind) -> Vec<TokenWithSpan> {
+    words::settle(&mut tokens, kind);
+    match kind {
+        SourceKind::ClickHouse => clickhouse::settle(tokens),
+        SourceKind::MySql | SourceKind::Postgres | SourceKind::Sqlite => tokens,
     }
 }
 

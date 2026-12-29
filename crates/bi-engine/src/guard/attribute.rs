@@ -4,7 +4,7 @@
 
 use std::ops::ControlFlow;
 
-use sqlparser::ast::{AccessExpr, Expr, Ident, ObjectName, ObjectNamePart, TableFactor};
+use sqlparser::ast::{AccessExpr, Expr, Ident, ObjectName, ObjectNamePart, TableFactor, Value};
 
 use super::Guard;
 use crate::source::SourceKind;
@@ -66,7 +66,9 @@ impl Guard<'_> {
                 }
                 AccessExpr::Dot(Expr::Identifier(_)) => {}
                 // The first of a tuple: `t.1`.
-                AccessExpr::Dot(Expr::Value(_)) if self.kind == SourceKind::ClickHouse => {}
+                AccessExpr::Dot(Expr::Value(value))
+                    if self.kind == SourceKind::ClickHouse
+                        && matches!(value.value, Value::Number(..)) => {}
                 // Only a name follows a period, and the parser took a part of
                 // one for a value: `s.N'x'` is of the type `s.nchar`.
                 AccessExpr::Dot(_) => {

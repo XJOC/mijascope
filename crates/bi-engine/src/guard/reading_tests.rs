@@ -6,9 +6,9 @@ use sqlparser::keywords::ALL_KEYWORDS;
 
 use super::check_for;
 use crate::EngineError::{SqlForeignDatabase, SqlUnsupported};
-use crate::source::SourceKind::{self, MySql, Postgres, Sqlite};
+use crate::source::SourceKind::{self, ClickHouse, MySql, Postgres, Sqlite};
 
-const ALL: [SourceKind; 3] = [MySql, Postgres, Sqlite];
+const ALL: [SourceKind; 4] = [MySql, Postgres, Sqlite, ClickHouse];
 
 fn rejects(kind: SourceKind, queries: &[&str]) {
     for sql in queries {
