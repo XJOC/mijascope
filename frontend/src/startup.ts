@@ -31,7 +31,7 @@ export function initialScreen(path: string): keyof typeof screens | undefined {
 // Use the page's font stack and a single Arabic glyph to select the right
 // unicode-range before the browser lays out the first dashboard labels.
 export function warmDashboardFont(name: keyof typeof screens) {
-  if (name === 'dashboard' && document.documentElement.lang === 'ar') {
+  if (name === 'dashboard' && document.documentElement.dir === 'rtl') {
     const family = getComputedStyle(document.body).fontFamily;
     void document.fonts.load(`1em ${family}`, '\u0645').catch(() => undefined);
   }

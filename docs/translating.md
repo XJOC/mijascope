@@ -1,6 +1,6 @@
 # Translating Mijhar
 
-The interface ships complete in English and Arabic. German, Spanish, French, Portuguese, Turkish, Russian, Japanese and Simplified Chinese were machine-translated with a fixed glossary and await review by native speakers: a correction is a pull request that changes the value in that language's file. Any language can be added: one file and one line, with no change to the code. English is the fallback: a browser language that Mijhar does not list opens in English, and a key a language leaves out shows in English.
+The interface ships complete in English and Arabic. German, Spanish, French, Portuguese, Italian, Turkish, Russian, Japanese, Korean, Simplified Chinese, Indonesian and Persian were machine-translated with a fixed glossary and await review by native speakers: a correction is a pull request that changes the value in that language's file. Any language can be added: one file and one line, with no change to the code. English is the fallback: a browser language that Mijhar does not list opens in English, and a key a language leaves out shows in English.
 
 ## Add a language
 
@@ -24,7 +24,7 @@ A key that depends on a count comes in forms, such as `table.rows.one` and `tabl
 
 ## Check your work
 
-`just i18n` prints each language's completeness and the keys it lacks. `scripts/check-rules.sh` (part of `just check`) fails when a language has a key that Arabic and English do not have, or when Arabic or English lacks a key.
+`just i18n` prints each language's completeness, the keys it lacks, and the keys that are outdated: their English changed after the commit named in `scripts/i18n-baseline` and their translation did not. `just i18n-check` prints the same and fails when a language has either, for the moment before a release. When every language is up to date, commit, then write that commit's hash in `scripts/i18n-baseline`: that also clears a key whose translation was still right. `scripts/check-rules.sh` (part of `just check`) fails when a language has a key that Arabic and English do not have, or when Arabic or English lacks a key.
 
 To see the result, run `just dev-web`, open the user menu in the top bar, and pick the language. The page reloads in it, with `lang` and `dir` set from your line in `languages.ts`.
 

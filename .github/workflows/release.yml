@@ -36,6 +36,15 @@ jobs:
             echo "prerelease=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # The whole history: the check compares with an older commit.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # A warning, so an urgent fix does not wait for twelve languages.
+      - name: Translations up to date?
+        run: scripts/check-rules.sh --i18n-check || echo "::warning::Some translations are missing or outdated."
+
   binary:
     name: binary ${{ matrix.arch }}
     runs-on: ${{ matrix.runner }}

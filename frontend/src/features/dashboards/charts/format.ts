@@ -23,7 +23,9 @@ export const POINT = new Intl.NumberFormat(NUMBER_LOCALE).formatToParts(0.5).fin
 // U+2212: the minus sign of typesetting, as wide as the plus and the digits.
 const MINUS = '\u2212';
 
-const numberFormat = new Intl.NumberFormat(NUMBER_LOCALE);
+// Spanish and Italian leave four digits ungrouped by default, beside text figures that are always grouped.
+const GROUPED = { useGrouping: 'always' } as const;
+const numberFormat = new Intl.NumberFormat(NUMBER_LOCALE, GROUPED);
 const NUMBER_PLACES = numberFormat.resolvedOptions().maximumFractionDigits ?? 3;
 const smallNumber = new Intl.NumberFormat(NUMBER_LOCALE, { maximumSignificantDigits: 3 });
 const PERCENT = { style: 'percent', signDisplay: 'exceptZero' } as const;
@@ -104,7 +106,7 @@ export function formatFixed(value: number, decimals: number | null): string {
   }
   let format = fixedFormats.get(decimals);
   if (format === undefined) {
-    format = new Intl.NumberFormat(NUMBER_LOCALE, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    format = new Intl.NumberFormat(NUMBER_LOCALE, { ...GROUPED, minimumFractionDigits: decimals, maximumFractionDigits: decimals });
     fixedFormats.set(decimals, format);
   }
   return format.format(value).replace('-', MINUS);

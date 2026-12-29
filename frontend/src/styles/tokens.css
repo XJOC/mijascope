@@ -457,6 +457,12 @@
     caret-color: var(--color-accent);
   }
 
+  /* Korean breaks between words, as it is read; a word longer than its line still breaks. */
+  html:lang(ko) body {
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
   /* The box an answer fills on a page of its own; a figure inside grows up to its ceiling (DESIGN.md, The Answer Leads). */
   .answer-stage {
     --figure-max: min(232px, 26dvh);

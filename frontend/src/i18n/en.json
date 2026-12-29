@@ -2245,7 +2245,7 @@
   "mail.no_access": "Cannot open \"{folder}\"",
   "mail.checking": "Checking access",
   "mail.check_failed": "Could not check their access",
-  "mail.unknown_email": "No user has this email. Messages reach Mijhar users only, so add them under Users first.",
+  "mail.unknown_email": "No user has this email. Messages reach Mijhar users only, so add them under People first.",
   "mail.no_match": "No user by this name.",
   "mail.limit": "The limit is reached: 50 recipients.",
   "mail.off_title": "Mail is not set up on this instance.",
