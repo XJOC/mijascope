@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use tracing::field::{Field, Visit};
 use tracing::span::{Attributes, Id, Record};
 use tracing::subscriber::DefaultGuard;
-use tracing::{Event, Metadata, Subscriber};
+use tracing::{Dispatch, Event, Metadata, Subscriber};
 
 /// What a test searches for. A comment, so it changes no result.
 #[cfg(any(feature = "live-db", feature = "live-postgres"))]
@@ -54,6 +54,10 @@ impl Subscriber for Probe {
 /// use it run on a single-threaded runtime, so the pool's tasks log from
 /// this thread too.
 pub(crate) fn capture() -> (Log, DefaultGuard) {
+    // While there is one subscriber alone, whoever logs a line first settles
+    // whether it is ever logged, and the test on the next thread has none.
+    static SECOND: OnceLock<Dispatch> = OnceLock::new();
+    SECOND.get_or_init(|| Dispatch::new(Probe(Arc::default())));
     let text = Arc::new(Mutex::new(String::new()));
     let guard = tracing::subscriber::set_default(Probe(Arc::clone(&text)));
     (Log(text), guard)
@@ -83,6 +87,15 @@ impl Log {
             .unwrap_or_else(PoisonError::into_inner)
             .clone()
     }
+}
+
+#[test]
+fn a_line_that_another_test_logs_first_is_caught() {
+    let write = || tracing::info!("the same line");
+    let (log, _guard) = capture();
+    std::thread::spawn(write).join().unwrap();
+    write();
+    assert!(log.text().contains("the same line"));
 }
 
 #[cfg(any(feature = "live-db", feature = "live-postgres"))]
