@@ -4,7 +4,7 @@
 
 - `docs/dolt.md`: الصفحة بالإنجليزية (نحو 400 كلمة دون الأوامر).
 - `docs/dolt.ar.md`: نظيرتها بالعربية، بأسماء أزرار الشاشة العربية.
-- `docs/assets/dolt-light.png` و`dolt-dark.png`: صورة اللوحة مصغّرة إلى 1600×900 من فرع `qa/dolt-picture` (commit ‏fa40c3cd).
+- `docs/assets/dolt-light.png` و`dolt-dark.png`: صورة اللوحة مصغّرة إلى 1600×900 من فرع `qa/dolt-picture` (commit fa40c3cd).
 - `site/dolt.html`: قالب الصفحة على العنوانين `/dolt/` و`/ar/dolt/`.
 - `site/previews/dolt.png` و`dolt-ar.png`: صورتا المشاركة 1200×630.
 - `site/site.css`: إظهار صورة الوضع الحالي، وإطارها.
