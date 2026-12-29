@@ -1,4 +1,5 @@
 import type { BuilderDef } from '../../api/builder';
+import { fixedCount } from './defOps';
 import type { BuilderIssue, IssueRule, Report } from './issues';
 import { checkCondition } from './validateCondition';
 import { checkReferences } from './validateRefs';
@@ -48,8 +49,7 @@ function checkExtensions(def: BuilderDef, report: Report) {
     else validateBuilderDef(def.source).forEach(({ path, rule }) => report(`source.${path}`, rule));
   }
   if (def.any_of !== undefined) {
-    const fixed = def.conditions.filter((c) => !c.op.startsWith('filter')).length;
-    if (!Number.isInteger(def.any_of) || def.any_of < 2 || def.any_of > fixed) report('any_of', 'bad_count');
+    if (!Number.isInteger(def.any_of) || def.any_of < 2 || def.any_of > fixedCount(def.conditions)) report('any_of', 'bad_count');
   }
   const width = def.bin_width;
   if (width !== undefined && (!Number.isInteger(width) || width < 1 || width > 1e9 || def.breakdowns.length !== 1 || def.breakdowns[0]?.bucket !== null)) {
