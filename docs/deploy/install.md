@@ -35,6 +35,30 @@ The image is built for `linux/amd64` and `linux/arm64`. Replace `latest` with a 
 
 The runtime image includes Debian's glibc, time zones and the shell tools used for [backup and restore](backup.md). The image omits the package manager and general debugging tools, `curl` included. To check its health from inside the container, run `mijhar healthcheck`: it exits with 0 only if the server answers. Docker’s own check is `--health-cmd "mijhar healthcheck"`.
 
+### The same with Docker Compose
+
+If you keep your containers in Compose files, or paste them into a panel such as Portainer or Dockge, use this one instead of the command above. The steps after it are the same.
+
+```yaml
+services:
+  mijhar:
+    image: ghcr.io/xjoc/mijhar:latest
+    container_name: mijhar
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - mijhar-data:/var/lib/mijhar
+
+volumes:
+  mijhar-data:
+    name: mijhar-data
+```
+
+* Save it as `compose.yaml` and run `docker compose up -d` next to it. To update, run `docker compose pull`, then `docker compose up -d`.
+* For PostgreSQL, add the connection URL under `environment` as `SALES_DB_URL`. If the database runs in another Compose project, join its network, and use its container name as the host.
+* The volume has the name the command above gives it. If you started with that command, remove the container (`docker rm -f mijhar`) and run Compose: it opens the same data.
+
 ### From other devices on your network
 
 `-p 127.0.0.1:8080:8080` opens the port to this computer only. To open it to your private network as well:

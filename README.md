@@ -65,6 +65,8 @@ To install [v2.21.0](https://github.com/XJOC/mijhar/releases/tag/v2.21.0) locall
 docker run -d --name mijhar --restart unless-stopped -p 127.0.0.1:8080:8080 -v mijhar-data:/var/lib/mijhar ghcr.io/xjoc/mijhar:v2.21.0
 ```
 
+Prefer a Compose file? [Use this one](docs/deploy/install.md#the-same-with-docker-compose), then follow the same steps.
+
 1. Open <http://localhost:8080>. Create the admin account with your name, email and a password of 10 to 128 characters.
 2. **Home** asks for your database first: select **Add database**. Enter a display name, choose the database type and fill in the connection fields, then select **Add database**. For MySQL or MariaDB on this computer, use `host.docker.internal` as the host. For SQLite or PostgreSQL, enter the environment variable’s name.
 3. The database’s page opens and tests the connection. Wait for **Database added, and the connection works**. If it fails, correct the fields and save: every save tests again.
