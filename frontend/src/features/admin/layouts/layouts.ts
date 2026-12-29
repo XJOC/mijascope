@@ -1,6 +1,6 @@
 import { apiSend } from '../../../api/client';
 import type { Arrangement } from '../../../api/types';
-import { language } from '../../../i18n';
+import { NUMBER_LOCALE } from '../../../i18n';
 
 import type { readLayouts } from './file';
 
@@ -76,7 +76,7 @@ export function selection(items: readonly Review[], excluded: ReadonlySet<number
   return items.flatMap(({ id, status, plan }) => status === 'ready' && plan !== null && !excluded.has(id) ? [plan] : []);
 }
 
-export const number = new Intl.NumberFormat(language.code).format;
+export const number = new Intl.NumberFormat(NUMBER_LOCALE).format;
 
 export function previewFile(dashboards: Awaited<ReturnType<typeof readLayouts>>, dashboardId: number | null) {
   return apiSend<Preview>('POST', PATH + '/file', { dashboard_id: dashboardId, dashboards });

@@ -221,6 +221,13 @@ test('a German page writes decimal text, plain numbers and shares with the same 
   expect(german.toNumber('86871.32')).toBe(86871.32);
 });
 
+test.each(['es', 'it'])('a %s page groups four digits, whether they came as a number or as text', async (code) => {
+  vi.stubGlobal('navigator', { languages: [code], language: code });
+  vi.resetModules();
+  const page = await import('./format');
+  expect([page.formatNumber(6132), page.formatNumber('6132'), page.formatFixed(6132, 1)]).toEqual(['6.132', '6.132', '6.132,0']);
+});
+
 test('a share is an unsigned percentage with one decimal', () => {
   expect(formatShare(0.8624)).toBe('86.2%');
   expect(formatShare(1)).toBe('100.0%');
