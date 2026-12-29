@@ -60,9 +60,11 @@ function PublicUrlHint() {
   return (
     <>
       {t('auth.public_url_hint')}
-      <span className="my-1 block">
-        <bdi dir="ltr" className="font-mono text-ink select-all wrap-anywhere">{`PUBLIC_URL=${origin}`}</bdi>
-      </span>
+      {/* A line too long for the card breaks after the "=", so the address stays in one piece. */}
+      <bdi dir="ltr" className="my-1.5 block rounded-sm bg-panel-2 px-2.5 py-2 font-mono text-code text-ink select-all wrap-anywhere">
+        PUBLIC_URL=<wbr />
+        {origin}
+      </bdi>
       {protocol === 'http:' && t('auth.https_hint')}
     </>
   );

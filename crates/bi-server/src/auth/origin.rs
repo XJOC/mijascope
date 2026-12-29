@@ -35,13 +35,14 @@ pub async fn require_same_origin(
     } else {
         request.uri().path()
     };
+    let refusal = refusal(&state.config);
     tracing::warn!(
         method = %request.method(),
         path,
-        public_url = %state.config.public_url,
+        reason = %refusal,
         "cross-origin request rejected"
     );
-    refusal(&state.config).into_response()
+    refusal.into_response()
 }
 
 /// Says no before the sign-in form is drawn, so nobody types a password at an

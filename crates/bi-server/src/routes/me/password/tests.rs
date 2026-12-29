@@ -97,7 +97,7 @@ async fn it_takes_a_session_the_same_origin_and_a_password_to_change() {
     let mut request = api_request(Method::PUT, URI, Some(&cookie), Some(body(OLD, NEW)));
     request.headers_mut().remove(axum::http::header::ORIGIN);
     let sent = send(&state, request).await.unwrap();
-    assert_eq!(answer(&sent), (StatusCode::FORBIDDEN, "forbidden"));
+    assert_eq!(answer(&sent), (StatusCode::FORBIDDEN, "origin_not_allowed"));
 }
 
 /// A wrong current password is not a `401`, which would end the session.
