@@ -5,9 +5,6 @@ name: compare with Metabase
 
 on:
   workflow_dispatch:
-  push:
-    branches: [track/fair-compare]
-    paths: ['scripts/compare-*.mjs', '.github/workflows/compare.yml']
 
 permissions:
   contents: read
