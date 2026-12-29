@@ -66,7 +66,7 @@ async function ask(method, path, body) {
   const set = answer.headers.getSetCookie().find(one => one.startsWith('mijhar_session='));
   if (set) cookie = set.split(';')[0];
   const text = await answer.text();
-  if (!answer.ok) throw new Error(`${method} ${path}: ${answer.status} ${text}`);
+  if (!answer.ok) throw new Error(`${method} ${path}: ${answer.status} ${text} ${body?.sql ?? ''}\n${docker(['logs', 'scope']).slice(-1500)}`);
   return text ? JSON.parse(text) : null;
 }
 await ask('POST', '/auth/setup', { ...ADMIN, name: 'Admin' });
@@ -77,14 +77,14 @@ const board = await ask('POST', '/admin/dashboards', { folder_id: folder.id, tit
 // Position order fills a 24-column board: line and number on top, table on the
 // right, authors under the line.
 const cards = [
-  { title: 'Average price after each commit', chart_type: 'line', width: 16, height: 2, x: 'day', y: ['average_price'],
-    sql_query: 'SELECT DATE(commit_date) AS day, ROUND(AVG(price), 2) AS average_price FROM dolt_history_products GROUP BY commit_hash, commit_date ORDER BY commit_date' },
-  { title: 'Price changes on record', chart_type: 'kpi', width: 8, height: 1, x: null, y: ['price_changes'],
-    sql_query: "SELECT COUNT(*) AS price_changes FROM dolt_diff_products WHERE diff_type = 'modified' AND from_price <> to_price" },
-  { title: 'Biggest price changes', chart_type: 'table', width: 8, height: 2, x: 'product', y: ['change_percent'],
-    sql_query: "SELECT to_name AS product, from_price AS was, to_price AS now, ROUND((to_price - from_price) * 100 / from_price, 1) AS change_percent FROM dolt_diff_products WHERE diff_type = 'modified' AND from_price <> to_price ORDER BY ABS((to_price - from_price) / from_price) DESC, to_commit_date DESC LIMIT 6" },
-  { title: 'Commits by author', chart_type: 'hbar', width: 16, height: 1, x: 'author', y: ['commits'],
-    sql_query: "SELECT committer AS author, COUNT(*) AS commits FROM dolt_log WHERE email IN ('nora@example.com', 'sam@example.com', 'lina@example.com') GROUP BY committer ORDER BY commits DESC" },
+  { title: 'Average price after each commit', chart_type: 'line', width: 16, height: 2, x: 'Date', y: ['Average price'],
+    sql_query: 'SELECT DATE(commit_date) AS `Date`, ROUND(AVG(price), 2) AS `Average price` FROM dolt_history_products GROUP BY commit_hash, commit_date ORDER BY commit_date' },
+  { title: 'Price changes on record', chart_type: 'kpi', width: 8, height: 1, x: null, y: ['Price changes'],
+    sql_query: "SELECT COUNT(*) AS `Price changes` FROM dolt_diff_products WHERE diff_type = 'modified' AND from_price <> to_price" },
+  { title: 'Biggest price changes', chart_type: 'table', width: 8, height: 2, x: 'Product', y: ['Change %'],
+    sql_query: "SELECT to_name AS `Product`, from_price AS `Before`, to_price AS `After`, ROUND((to_price - from_price) * 100 / from_price, 1) AS `Change %` FROM dolt_diff_products WHERE diff_type = 'modified' AND from_price <> to_price ORDER BY ABS((to_price - from_price) / from_price) DESC, to_commit_date DESC LIMIT 7" },
+  { title: 'Commits by author', chart_type: 'hbar', width: 16, height: 1, x: 'Author', y: ['Commits'],
+    sql_query: "SELECT committer AS `Author`, COUNT(*) AS `Commits` FROM dolt_log WHERE email IN ('nora@example.com', 'sam@example.com', 'lina@example.com') GROUP BY committer ORDER BY `Commits` DESC" },
 ];
 for (const [position, { x, y, ...card }] of cards.entries()) {
   const run = await ask('POST', `/projects/${project.id}/preview-sql`, { sql: card.sql_query, filters: [], values: {} });
