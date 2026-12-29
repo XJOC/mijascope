@@ -1,6 +1,5 @@
 //! Where the kinds do not answer alike, and are not meant to.
 
-use bi_engine::template::{VarKind, Variable};
 use bi_store::builder::generate_sql_for;
 use serde_json::json;
 
@@ -51,33 +50,5 @@ async fn each_kind_reads_text_in_its_own_way() {
         let got = asked.rows(&sql, &[]).await.unwrap();
         let first = ["apple", "apple", "Café"][at];
         assert_eq!(got[0], json!([first]), "{name}");
-    }
-}
-
-/// A date filter may let a person pick two days where a condition reads one,
-/// and an answer with no rows would look like an answer. MySQL is left out:
-/// its text does not change, and `MariaDB` takes the second day for a format.
-#[tokio::test]
-async fn two_days_where_one_is_read_are_an_error() {
-    let created = json!({ "table": "orders", "name": "created_at" });
-    let end = json!([{ "column": created, "op": "filter_range", "to": "day" }]);
-    let month = json!([{ "column": created, "op": "filter_month", "filter": "day" }]);
-    let days = ["2024-03-05", "2024-04-05"].map(str::to_owned);
-    let servers = open().await.unwrap();
-    for asked in servers.iter().filter(|asked| asked.server.kind != "mysql") {
-        for conditions in [&end, &month] {
-            let def = question("orders", &json!({ "conditions": conditions })).unwrap();
-            let sql = generate_sql_for(asked.server.dialect().unwrap(), &def).unwrap();
-            let day = |values| Variable {
-                name: "day",
-                kind: VarKind::Date,
-                multiple: true,
-                values,
-            };
-            let one = asked.rows(&sql, &[day(&days[..1])]).await.unwrap();
-            assert!(!one.is_empty(), "{}: {sql}", asked.server.name);
-            let both = asked.rows(&sql, &[day(&days)]).await;
-            assert!(both.is_err(), "{}: {sql}", asked.server.name);
-        }
     }
 }

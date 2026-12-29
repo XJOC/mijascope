@@ -5,6 +5,7 @@
 #![cfg(feature = "live-builder")]
 
 mod own_ways;
+mod quiet;
 mod rows;
 mod servers;
 mod shop;
