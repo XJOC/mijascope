@@ -1,8 +1,8 @@
-# MijaScope and Metabase, side by side
+# MijaScope or Metabase? What each needs to run
 
 [العربية](metabase-comparison.ar.md)
 
-Choose **MijaScope** if your data lives in MySQL, MariaDB, PostgreSQL or SQLite and you want a small server that starts at once. Its Arabic interface is laid out from right to left. Choose **Metabase** if you need any of [its other databases](https://www.metabase.com/docs/latest/databases/connecting#connecting-to-supported-databases), row-level security, or a product with years of use behind it.
+MijaScope is a light, open-source alternative to Metabase. Choose **MijaScope** if your data lives in MySQL, MariaDB, PostgreSQL or SQLite and you want a small server that starts at once. Its Arabic interface is laid out from right to left. Choose **Metabase** if you need any of [its other databases](https://www.metabase.com/docs/latest/databases/connecting#connecting-to-supported-databases), row-level security, or a product with years of use behind it.
 
 ## What we measured
 
@@ -19,14 +19,14 @@ MijaScope v2.20.0 and Metabase v0.66.3.5, the newest releases on December 29, 20
 | Memory at rest | amd64 | **15.6 MiB** (15.4–16.6) | **1,736 MiB** (1,640–1,876) |
 | Memory at rest | arm64 | **13.8 MiB** (13.7–14.3) | **1,778 MiB** (1,638–1,873) |
 
-### On small servers
+### On a server with 1 or 2 GB of memory
 
 | Server | MijaScope, first start | Metabase, first start |
 | --- | ---: | ---: |
 | 1 processor, 2 GB of memory | **0.38 s** (0.22–0.80) | **89.0 s** (80.4–91.1) |
 | 1 processor, 1 GB of memory | **0.36 s** (0.17–0.38) | **did not start** |
 
-On 1 GB, Metabase stopped before it was ready in all five runs, and its log says that Java ran out of heap space. We then let Java use 750 MB, as an experienced administrator would. The container passed the memory limit and was stopped, again in all five runs.
+On 1 GB, Metabase stopped before it was ready in all five runs, and its log says that Java ran out of heap space. We then let Java use 750 MB, as an experienced administrator would. The container passed the memory limit and was stopped, again in all five runs. With 2 GB it started every time, so plan for at least that if you stay with Metabase.
 
 ## Where Metabase does more
 

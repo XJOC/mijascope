@@ -144,6 +144,26 @@ code { font: 400 var(--label)/1.8 var(--mono); overflow-wrap: anywhere; }
 .command button { flex: none; max-width: 100%; }
 #notice:not(:empty) { color: var(--link); margin-block-end: var(--l); }
 .resources { gap: var(--s) var(--xl); flex-wrap: wrap; }
+.article { padding-block: clamp(36px, 5vw, 72px) var(--space); }
+main.article h1 { font-size: clamp(2.125rem, 4.4vw, 3.75rem); line-height: 1.1; margin-block-end: var(--xl); text-wrap: balance; }
+main.article h1:lang(ar) { line-height: 1.35; }
+.article h2 { font-weight: 500; font-size: clamp(1.625rem, 2.6vw, 2.25rem); line-height: 1.25; margin-block: clamp(48px, 5vw, 72px) var(--l); }
+.article > h3 { font-size: 1.375rem; margin-block: 40px var(--m); }
+.article > :is(p, ul) { max-width: 70ch; font-size: var(--copy); color: var(--body); text-wrap: pretty; }
+.article > p + p { margin-block-start: var(--l); }
+.article > ul { display: grid; gap: var(--m); padding-inline-start: 1.25em; margin-block: var(--l); }
+.article strong { color: var(--ink); font-weight: 600; }
+.article > :is(p, ul) a { color: var(--link); text-decoration: underline; text-underline-offset: var(--xs); }
+.article > :is(p, ul) a:hover { color: var(--ink); }
+.article .measured { border: 0; padding: 0; }
+.table { max-width: 60rem; overflow-x: auto; margin-block: var(--xl); }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: start; vertical-align: top; font-weight: 400; color: var(--body); padding-block: var(--m); padding-inline-end: var(--l); border-block-end: 1px solid var(--seam); }
+thead th, tbody th { color: var(--ink); }
+thead th { font-weight: 600; }
+td { white-space: nowrap; }
+td strong { display: block; font-size: var(--copy); }
+pre { max-width: 60rem; overflow-x: auto; margin: var(--l) 0; padding: var(--l) var(--xl); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
 .missing { display: grid; gap: var(--space); padding-block: var(--space); }
 .missing p { margin-block-start: var(--m); }
 .missing .button { width: fit-content; margin-block-start: var(--xl); }
@@ -171,6 +191,7 @@ footer .brand { margin-inline-end: auto; }
 @media (max-width: 760px) {
   .measured ul { grid-template-columns: 1fr; margin-block: var(--xl); }
   .command { padding: var(--l); }
+  th, td { padding-inline-end: var(--s); font-size: var(--small); }
   footer.row { gap: var(--s) var(--l); }
   footer .brand { width: 100%; }
 }
@@ -192,6 +213,7 @@ footer .brand { margin-inline-end: auto; }
   #full { max-width: 390px; margin-inline: auto; }
 }
 @media (max-width: 380px) {
+  td { white-space: normal; }
   .actions .button { flex-basis: 100%; }
   #language { padding-inline: 0; }
 }
