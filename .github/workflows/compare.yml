@@ -1,0 +1,43 @@
+# Starts the published MijaScope and Metabase images on the same fresh machine
+# and records how long each takes to answer and how much memory it holds.
+# Every round has its own machine, so one busy host cannot decide the result.
+name: compare with Metabase
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  round:
+    name: ${{ matrix.runner }}, ${{ matrix.server }} server, round ${{ matrix.round }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        server: [whole, 2g, 1g]
+        round: [1, 2, 3, 4, 5]
+        exclude:
+          - { runner: ubuntu-24.04-arm, server: 2g }
+          - { runner: ubuntu-24.04-arm, server: 1g }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/compare-start.mjs ${{ matrix.round }} ${{ matrix.server }} | tee round.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: round-${{ matrix.runner }}-${{ matrix.server }}-${{ matrix.round }}
+          path: round.json
+
+  table:
+    needs: round
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: rounds
+      - run: node scripts/compare-table.mjs rounds/*/round.json | tee -a "$GITHUB_STEP_SUMMARY"
