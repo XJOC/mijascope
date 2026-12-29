@@ -3258,7 +3258,7 @@
   "identity.color_rule": "Mindestkontrast zum Hintergrund: 3:1 für die Farbe, 4,5:1 für Text. Trend- und Statusfarben ändern sich nicht mit der Markenfarbe.",
   "identity.token_fill": "Farbe",
   "identity.token_fill_use": "Schaltflächen und Balken",
-  "identity.token_text": "Text darin",
+  "identity.token_text": "Text in dieser Farbe",
   "identity.token_text_use": "Links",
   "identity.token_on": "Text darauf",
   "identity.token_on_use": "Schaltflächenbeschriftungen",

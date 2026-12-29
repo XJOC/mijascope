@@ -3190,7 +3190,7 @@
   "identity.color_rule": "背景との最小コントラスト比：色は3:1、テキストは4.5:1。上昇・下降・状態を表す色は、ブランドカラーに合わせて変わりません。",
   "identity.token_fill": "色",
   "identity.token_fill_use": "ボタンとバー",
-  "identity.token_text": "その上のテキスト",
+  "identity.token_text": "この色のテキスト",
   "identity.token_text_use": "リンク",
   "identity.token_on": "色の上のテキスト",
   "identity.token_on_use": "ボタンのラベル",

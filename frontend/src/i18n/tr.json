@@ -3258,7 +3258,7 @@
   "identity.color_rule": "Zeminle en düşük kontrast: renk için 3:1, metin için 4,5:1. Yükseliş, düşüş ve durum renkleri marka rengiyle değişmez.",
   "identity.token_fill": "Renk",
   "identity.token_fill_use": "Düğmeler ve çubuklar",
-  "identity.token_text": "İçindeki metin",
+  "identity.token_text": "Bu renkteki metin",
   "identity.token_text_use": "Bağlantılar",
   "identity.token_on": "Üzerindeki metin",
   "identity.token_on_use": "Düğme etiketleri",
