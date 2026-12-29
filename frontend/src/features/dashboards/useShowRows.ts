@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router';
 import { accessDenied, accessKey, currentAccessKey } from '../../api/session';
 import type { DashboardFilter, FilterValues } from '../../api/types';
 import { useMe } from '../auth/useMe';
+import { rowsBy } from './drill';
 import type { PickRequest } from './drillContext';
 import { rowsPath, type RowsState } from './rowsLink';
 import { rememberMark } from './rowsReturn';
@@ -19,9 +20,7 @@ export function useShowRows(dashboardId: number, filters: readonly DashboardFilt
     ({ target, cardId, figure }: PickRequest) => {
       if (!access || accessDenied() || currentAccessKey(client) !== access) return;
       rememberMark({ dashboardId, card: cardId, value: target.value });
-      const { column, value, split } = target;
-      const click = { card: cardId, column, value, ...(split !== undefined && { split: { column: split.column, value: split.value } }) };
-      void navigate(rowsPath(dashboardId, click, filters, applied), {
+      void navigate(rowsPath(dashboardId, { card: cardId, ...rowsBy(target) }, filters, applied), {
         state: { access, figure } satisfies RowsState,
       });
     },
