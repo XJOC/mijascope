@@ -10,7 +10,7 @@
 
 | الميزة | المجانية أم المدفوعة | حالة مجهر | الدليل في مجهر | صفحة Metabase | ما ينقص بالضبط |
 | --- | --- | --- | --- | --- | --- |
-| منشئ الأسئلة المرئي واقتراح نوع الرسم (Query builder) | مجانية | مكتملة ضمن نطاق محدد | `frontend/src/features/builder/QuestionPanel.tsx` | https://www.metabase.com/docs/latest/questions/query-builder/editor.md | على كل قاعدة مدعومة بعد 2.20 (كان لـMySQL وMariaDB وحدهما)؛ والقارئ لا يبدّل نوع الرسم |
+| منشئ الأسئلة المرئي واقتراح نوع الرسم (Query builder) | مجانية | مكتملة ضمن نطاق محدد | `frontend/src/features/builder/QuestionPanel.tsx` | https://www.metabase.com/docs/latest/questions/query-builder/editor.md | على كل قاعدة مدعومة من الإصدار القادم (في 2.20 لـMySQL وMariaDB وحدهما)؛ والقارئ لا يبدّل نوع الرسم |
 | الربط بين الجداول (Joins) | مجانية* | جزئية | `frontend/src/features/builder/JoinPanels.tsx` | https://www.metabase.com/docs/latest/questions/query-builder/join.md | داخلي وأيسر وأيمن. ينقص Full outer (غير مدعوم في MySQL أصلًا) وشروط ربط متعددة أو بعبارة مخصصة |
 | التصفية في المنشئ وبعد التلخيص (Filter) | مجانية* | مكتملة | `frontend/src/features/builder/ConditionPanel.tsx` | https://www.metabase.com/docs/latest/questions/query-builder/filters.md | لا شيء جوهري؛ التصفية بعد التلخيص بزر المتابعة من النتيجة |
 | التلخيص والتجميع والمجموع التراكمي (Summarize, Cumulative) | مجانية | مكتملة | `crates/bi-store/src/builder/mod.rs` | https://www.metabase.com/docs/latest/questions/query-builder/summarizing-and-grouping.md | لا شيء |
