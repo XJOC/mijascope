@@ -94,9 +94,10 @@ fn measure_sql(d: &Dialect, def: &BuilderDef, measure: &Measure) -> String {
         && let [group] = def.breakdowns.as_slice()
     {
         let order = breakdown_sql(d, def, group);
-        let desc = def.sort.iter().any(|s| {
-            matches!(&s.by, SortKey::Result(r) if r.result == group.alias) && s.dir == SortDir::Desc
-        });
+        // The first order by the group is the one the answer comes in.
+        let mut orders = def.sort.iter();
+        let first = orders.find(|s| matches!(&s.by, SortKey::Result(r) if r.result == group.alias));
+        let desc = first.is_some_and(|s| s.dir == SortDir::Desc);
         let dir = if desc { d.desc } else { d.asc };
         return format!("SUM({value}) OVER (ORDER BY {order} {dir} ROWS UNBOUNDED PRECEDING)");
     }

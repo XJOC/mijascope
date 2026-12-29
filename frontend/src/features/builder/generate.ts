@@ -1,6 +1,7 @@
 import { COMPARISONS } from '../../api/builder';
 import type { BuilderBreakdown, BuilderDef, BuilderMeasure } from '../../api/builder';
 import { conditionParts } from './conditionSql';
+import { addsUp, groupDir } from './defOps';
 import { fill, type Dialect } from './dialect';
 import { isResultRef } from './refs';
 import { bucketSql, columnSql, measureColumnSql, quoteName } from './sqlText';
@@ -53,9 +54,8 @@ function breakdownSql(d: Dialect, def: BuilderDef, breakdown: BuilderBreakdown):
 function measureSql(d: Dialect, def: BuilderDef, measure: BuilderMeasure): string {
   const group = def.breakdowns[0];
   const value = aggregateSql(d, def, measure);
-  if (def.running && group && (measure.fn === 'sum' || measure.fn === 'count')) {
-    const desc = def.sort.some((s) => isResultRef(s.by) && s.by.result === group.as && s.dir === 'desc');
-    return `SUM(${value}) OVER (ORDER BY ${breakdownSql(d, def, group)} ${desc ? d.desc : d.asc} ROWS UNBOUNDED PRECEDING)`;
+  if (def.running && group && addsUp(measure)) {
+    return `SUM(${value}) OVER (ORDER BY ${breakdownSql(d, def, group)} ${d[groupDir(def, group)]} ROWS UNBOUNDED PRECEDING)`;
   }
   return value;
 }
