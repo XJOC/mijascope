@@ -86,7 +86,7 @@
   "users.unlinked": "Desvinculado. A conta será vinculada novamente no próximo login",
   "projects.list": "Todos os bancos de dados",
   "projects.empty": "Adicione seu banco de dados para começar",
-  "projects.empty_hint": "Seus dados são apenas lidos, nunca alterados. Depois, abra uma tabela e faça sua primeira pergunta.",
+  "projects.empty_hint": "Seus dados são apenas lidos, nunca alterados. Depois, faça sua primeira pergunta.",
   "projects.failed_title": "Não foi possível carregar os bancos de dados",
   "projects.add": "Adicionar banco de dados",
   "projects.edit": "Detalhes do banco de dados",

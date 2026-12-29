@@ -86,7 +86,7 @@
   "users.unlinked": "Dissocié. Le compte sera à nouveau associé lors de la prochaine connexion",
   "projects.list": "Toutes les bases de données",
   "projects.empty": "Ajoutez votre base de données pour commencer",
-  "projects.empty_hint": "Vos données sont uniquement lues, jamais modifiées. Ouvrez ensuite une table et posez votre première question.",
+  "projects.empty_hint": "Vos données sont uniquement lues, jamais modifiées. Posez ensuite votre première question.",
   "projects.failed_title": "Impossible de charger les bases de données",
   "projects.add": "Ajouter une base de données",
   "projects.edit": "Détails de la base de données",

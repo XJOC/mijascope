@@ -82,7 +82,7 @@
   "users.unlinked": "連携を解除しました。次回のサインイン時に再連携されます",
   "projects.list": "すべてのデータベース",
   "projects.empty": "まずデータベースを追加してください",
-  "projects.empty_hint": "データは読み取るだけで、変更することはありません。追加したら、テーブルを開いて最初の質問を作成してください。",
+  "projects.empty_hint": "データは読み取るだけで、変更することはありません。追加したら、最初の質問を作成してください。",
   "projects.failed_title": "データベースを読み込めませんでした",
   "projects.add": "データベースを追加",
   "projects.edit": "データベースの詳細",

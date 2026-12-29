@@ -582,7 +582,7 @@
   "projects.list": "All databases",
   "projects.lede": "The databases your dashboards and questions read from, and how to connect to each.",
   "projects.empty": "Add your database to start",
-  "projects.empty_hint": "Your data is only read, never changed. Next, open a table and ask your first question.",
+  "projects.empty_hint": "Your data is only read, never changed. Next, ask your first question.",
   "projects.failed_title": "The databases could not be loaded",
   "projects.add": "Add database",
   "projects.edit": "Database details",
