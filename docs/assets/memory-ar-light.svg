@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 204" width="460" height="204" role="img" aria-labelledby="title desc" lang="ar" direction="rtl">
+  <title id="title">الذاكرة عند الخمول، قبل وصل أي قاعدة</title>
+  <desc id="desc">مِجهَر 17 ميجابايت, Grafana 794 ميجابايت, Superset 1,023 ميجابايت, Metabase 1,932 ميجابايت, Redash 3,068 ميجابايت</desc>
+  <style>
+    text { font: 400 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Noto Sans Arabic', Helvetica, Arial, sans-serif; fill: #1f2328; }
+    .head { font-weight: 600; }
+    .ours { font-weight: 700; fill: #006f77; }
+    .value { font-variant-numeric: tabular-nums; }
+  </style>
+  <text class="head" x="460" y="18" text-anchor="start">الذاكرة عند الخمول، قبل وصل أي قاعدة</text>
+  <text class="ours" x="460" y="61" text-anchor="start">مِجهَر</text>
+  <rect x="364" y="46" width="4" height="18" rx="3" fill="#006f77"/>
+  <text class="ours value" x="354" y="61" text-anchor="start">17 ميجابايت</text>
+  <text class="other" x="460" y="95" text-anchor="start">Grafana</text>
+  <rect x="303.3" y="80" width="64.7" height="18" rx="3" fill="#818b98"/>
+  <text class="other value" x="293.3" y="95" text-anchor="start">794 ميجابايت</text>
+  <text class="other" x="460" y="129" text-anchor="start">Superset</text>
+  <rect x="284.6" y="114" width="83.4" height="18" rx="3" fill="#818b98"/>
+  <text class="other value" x="274.6" y="129" text-anchor="start">1,023 ميجابايت</text>
+  <text class="other" x="460" y="163" text-anchor="start">Metabase</text>
+  <rect x="210.6" y="148" width="157.4" height="18" rx="3" fill="#818b98"/>
+  <text class="other value" x="200.6" y="163" text-anchor="start">1,932 ميجابايت</text>
+  <text class="other" x="460" y="197" text-anchor="start">Redash</text>
+  <rect x="118" y="182" width="250" height="18" rx="3" fill="#818b98"/>
+  <text class="other value" x="108" y="197" text-anchor="start">3,068 ميجابايت</text>
+</svg>

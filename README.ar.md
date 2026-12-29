@@ -28,17 +28,14 @@
 
 ## أخف من Metabase
 
-<div dir="rtl">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/memory-ar-dark.svg" />
+  <img src="docs/assets/memory-ar-light.svg" width="560" alt="الذاكرة عند الخمول، قبل وصل أي قاعدة: مِجهَر 17 ميجابايت، وGrafana 794، وSuperset 1,023، وMetabase 1,932، وRedash 3,068" />
+</picture>
 
-| | مِجهَر ٢٫٢٠٫٠ | Metabase 0.66.3.5 |
-| --- | --- | --- |
-| حجم التنزيل | **18 ميجابايت** | 867 ميجابايت |
-| أول تشغيل | **0.3 ثانية** | 38 ثانية |
-| الذاكرة عند الخمول | **16 ميجابايت** | 1.8 جيجابايت |
+حجم تنزيل مِجهَر 18 ميجابايت، وMetabase 867. وعلى خادم بذاكرة 1 جيجابايت كان مِجهَر جاهزًا في 0.2 ثانية، ولم يعمل Metabase وRedash في أي من خمس جولات.
 
-</div>
-
-وسيط خمس جولات لكل أداة بالإعدادات الافتراضية، على خوادم Linux نظيفة بأربعة معالجات وذاكرة 16 جيجابايت، قبل وصل أي قاعدة. ويعمل مِجهَر على خادم بذاكرة 1 جيجابايت. أما Metabase فنفدت ذاكرته على خادم مثله في الجولات الخمس كلها. [كيف قسنا، وما يتفوّق فيه Metabase](docs/metabase-comparison.ar.md)
+[كيف قسنا الأدوات الخمس، وما تتفوّق فيه كل أداة](docs/dashboard-tools-compared.ar.md) · [التفصيل عن Metabase](docs/metabase-comparison.ar.md)
 
 ## الجديد في ٢٫٢٠
 
