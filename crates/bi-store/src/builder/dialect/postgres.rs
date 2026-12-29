@@ -6,6 +6,8 @@ use super::{Dialect, Units};
 pub(super) const POSTGRES: Dialect = Dialect {
     quote: "\"",
     name_bytes: Some(63),
+    every: "{x}.*",
+    renames: false,
     day: "CAST({x} AS DATE)",
     week: "CAST({x} AS DATE) - CAST(EXTRACT(DOW FROM {x}) AS INTEGER)",
     month: "CAST(DATE_TRUNC('month', {x}) AS DATE)",

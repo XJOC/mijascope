@@ -3,7 +3,7 @@ import type { BuilderBreakdown, BuilderDef, BuilderMeasure } from '../../api/bui
 import { conditionParts } from './conditionSql';
 import { addsUp, groupDir } from './defOps';
 import { fill, type Dialect } from './dialect';
-import { isResultRef } from './refs';
+import { isComputedRef, isResultRef, ownName } from './refs';
 import { bucketSql, columnSql, measureColumnSql, quoteName } from './sqlText';
 
 /** The choice in the question that wrote a line of SQL, so the editor can light the two together. */
@@ -71,12 +71,16 @@ function aggregateSql(d: Dialect, def: BuilderDef, measure: BuilderMeasure): str
 }
 
 function rowItems(d: Dialect, def: BuilderDef): Item[] {
+  const joined = def.joins.length > 0;
   if (def.columns.length === 0) {
-    return [{ text: `${quoteName(d, def.table)}.*`, source: { kind: 'table' } }];
+    return [{ text: fill(joined ? '{x}.*' : d.every, { x: quoteName(d, def.table) }), source: { kind: 'table' } }];
   }
+  // Two columns of one name cannot both be given it.
+  const only = (name: string) => def.columns.filter((other) => ownName(other) === name).length === 1;
   return def.columns.map((ref, index) => {
-    const alias = 'computed' in ref ? ` AS ${quoteName(d, ref.computed)}` : '';
-    return { text: `${columnSql(d, def, ref)}${alias}`, source: { kind: 'column', index } };
+    const name = ownName(ref);
+    const named = isComputedRef(ref) || (d.renames && joined && only(name));
+    return { text: `${columnSql(d, def, ref)}${named ? ` AS ${quoteName(d, name)}` : ''}`, source: { kind: 'column', index } };
   });
 }
 

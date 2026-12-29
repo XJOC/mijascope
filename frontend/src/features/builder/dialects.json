@@ -2,6 +2,8 @@
   "clickhouse": {
     "quote": "`",
     "name_bytes": null,
+    "every": "*",
+    "renames": true,
     "day": "toDate32({x})",
     "week": "toDate32({x}) - toDayOfWeek({x}) % 7",
     "month": "toDate32({x}) - toDayOfMonth({x}) + 1",
@@ -15,9 +17,9 @@
     },
     "back": {
       "day": "{x} - INTERVAL {n} DAY",
-      "month": "{x} - INTERVAL {n} MONTH",
-      "quarter": "{x} - INTERVAL {n} QUARTER",
-      "year": "{x} - INTERVAL {n} YEAR"
+      "month": "toString(toDate32({x}) - INTERVAL {n} MONTH)",
+      "quarter": "toString(toDate32({x}) - INTERVAL {n} QUARTER)",
+      "year": "toString(toDate32({x}) - INTERVAL {n} YEAR)"
     },
     "next": {
       "day": "{x} + INTERVAL 1 DAY",
@@ -29,7 +31,7 @@
     "filter_day_after": "{x} + 1",
     "filter_month": "{x} - toDayOfMonth({x}) + 1",
     "like": "toString({x}) ILIKE {p}",
-    "text": "toStringCutToZero(toString({x}))",
+    "text": "toString({x})",
     "asc": "ASC NULLS FIRST",
     "desc": "DESC NULLS LAST",
     "bins": "floor(toFloat64({x}) / {w}) * {w}",
@@ -37,7 +39,7 @@
     "avg": "avgOrNull",
     "min": "minOrNull",
     "max": "maxOrNull",
-    "stddev": "stddevPopOrNull",
+    "stddev": "stddevPopStableOrNull",
     "unpaired": "SETTINGS join_use_nulls = 1",
     "utc": false,
     "strict": true,
@@ -81,6 +83,8 @@
   "mysql": {
     "quote": "`",
     "name_bytes": null,
+    "every": "{x}.*",
+    "renames": false,
     "day": "DATE({x})",
     "week": "DATE({x}) - INTERVAL (DAYOFWEEK({x}) - 1) DAY",
     "month": "CAST(DATE_FORMAT({x}, '%Y-%m-01') AS DATE)",
@@ -158,6 +162,8 @@
   "postgres": {
     "quote": "\"",
     "name_bytes": 63,
+    "every": "{x}.*",
+    "renames": false,
     "day": "CAST({x} AS DATE)",
     "week": "CAST({x} AS DATE) - CAST(EXTRACT(DOW FROM {x}) AS INTEGER)",
     "month": "CAST(DATE_TRUNC('month', {x}) AS DATE)",
@@ -223,6 +229,8 @@
   "sqlite": {
     "quote": "`",
     "name_bytes": null,
+    "every": "{x}.*",
+    "renames": false,
     "day": "DATE(SUBSTR({x}, 1, 10))",
     "week": "DATE(SUBSTR({x}, 1, 10), '+1 day', 'weekday 0', '-7 days')",
     "month": "DATE(SUBSTR({x}, 1, 10), 'start of month')",

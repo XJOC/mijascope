@@ -7,7 +7,7 @@ import { hasSummary, hasTable } from './defOps';
 import { joinDirection } from './joinDirection';
 import { fnWord } from './fnWords';
 import { columnWords, tableLabel, type LabelIndex } from './labels';
-import { isComputedRef } from './refs';
+import { ownName } from './refs';
 
 // The server's caps on a column's label and on how many columns a table's settings name.
 const LABEL_LIMIT = 80;
@@ -58,7 +58,7 @@ interface Output {
 function rowOutputs(def: BuilderDef, { labels, schema }: NameSource): Output[] {
   const table = schema?.tables.find((item) => item.name === def.table);
   const refs: ColumnRef[] = def.columns.length > 0 ? def.columns : (table?.columns ?? []).map(({ name }) => ({ table: def.table, name }));
-  const found = refs.map((ref, index): Output => ({ kind: 'row', index, as: isComputedRef(ref) ? ref.computed : ref.name, words: columnWords(ref, labels).slice(0, LABEL_LIMIT), written: false }));
+  const found = refs.map((ref, index): Output => ({ kind: 'row', index, as: ownName(ref), words: columnWords(ref, labels).slice(0, LABEL_LIMIT), written: false }));
   const single = found.filter((output) => found.filter((other) => other.as === output.as).length === 1);
   return single.length > COLUMN_LIMIT || single.every((output) => output.words === output.as) ? [] : single;
 }

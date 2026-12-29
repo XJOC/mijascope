@@ -2,7 +2,8 @@ import type { BuilderDef, ColumnRef } from '../../api/builder';
 import type { Question } from '../../api/questionTypes';
 import type { Schema, SchemaColumn } from '../../api/types';
 import { emptyDef, hasSummary } from './defOps';
-import { isComputedRef } from './refs';
+import type { Dialect } from './dialect';
+import { isComputedRef, ownName } from './refs';
 import { validateBuilderDef } from './validate';
 
 export function depth(def: BuilderDef): number {
@@ -29,7 +30,7 @@ function output(def: BuilderDef, schema: Schema): SchemaColumn[] {
     return [...groups, ...measures];
   }
   if (def.columns.length) {
-    return def.columns.map((ref) => field(isComputedRef(ref) ? ref.computed : ref.name, columnType(def, schema, ref)));
+    return def.columns.map((ref) => field(ownName(ref), columnType(def, schema, ref)));
   }
   const base = schema.tables.find((item) => item.name === def.table);
   return base?.columns.map(({ name, type }) => field(name, type)) ?? [];
@@ -47,8 +48,19 @@ export function stageSchema(def: BuilderDef, schema: Schema): Schema {
   return { tables: [source, ...schema.tables.filter((table) => table.name !== def.table)] };
 }
 
-export function nextStage(def: BuilderDef, schema: Schema): BuilderDef | null {
-  if (!def.table || depth(def) >= 5) return null;
+/**
+ * The question with its columns chosen one by one, where the database would name some of them another way than the
+ * next stage asks for them. With a single join it leaves the first table's names alone.
+ */
+function withOwnNames(d: Dialect, def: BuilderDef, schema: Schema): BuilderDef {
+  if (!d.renames || def.joins.length < 2 || def.columns.length || hasSummary(def)) return def;
+  const base = stageSchema(def, schema).tables.find((table) => table.name === def.table);
+  return { ...def, columns: (base?.columns ?? []).map(({ name }) => ({ table: def.table, name })) };
+}
+
+export function nextStage(d: Dialect, question: BuilderDef, schema: Schema): BuilderDef | null {
+  if (!question.table || depth(question) >= 5) return null;
+  const def = withOwnNames(d, question, schema);
   let index = depth(def);
   while (schema.tables.some((item) => item.name === `step_${String(index)}`)) index++;
   const next = { ...emptyDef(), table: `step_${String(index)}`, source: def };
@@ -59,11 +71,11 @@ export function nextStage(def: BuilderDef, schema: Schema): BuilderDef | null {
 }
 
 /** A copied definition cannot depend on a filter belonging to the other question. */
-export function savedSource(question: Pick<Question, 'can_build' | 'project_id' | 'builder'>, projectId: number, schema: Schema): BuilderDef | null {
+export function savedSource(d: Dialect, question: Pick<Question, 'can_build' | 'project_id' | 'builder'>, projectId: number, schema: Schema): BuilderDef | null {
   const def = question.builder;
   if (!question.can_build || question.project_id !== projectId || !def) return null;
   for (let current: BuilderDef | undefined = def; current; current = current.source) {
     if (current.conditions.some((condition) => condition.op.startsWith('filter'))) return null;
   }
-  return nextStage(def, schema);
+  return nextStage(d, def, schema);
 }

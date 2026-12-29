@@ -16,6 +16,8 @@ interface Units {
 export interface Dialect {
   quote: string;
   name_bytes: number | null;
+  every: string;
+  renames: boolean;
   day: string;
   week: string;
   month: string;

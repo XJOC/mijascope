@@ -19,7 +19,7 @@ use rows::{difference, plain};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
-use servers::{Asked, SERVERS};
+use servers::{Answer, Asked, SERVERS};
 use shop::Shop;
 
 type Outcome<T> = Result<T, Box<dyn std::error::Error>>;
@@ -127,7 +127,7 @@ fn sent(case: &Case, picked: &[&str]) -> Vec<(String, VarKind, bool, Vec<String>
 }
 
 /// `None` where this kind has no answer and says so.
-async fn answer(asked: &Asked<'_>, case: &Case, picked: &[&str]) -> Outcome<Option<Vec<Value>>> {
+async fn answer(asked: &Asked<'_>, case: &Case, picked: &[&str]) -> Outcome<Option<Answer>> {
     let def = on_kind(asked.server.kind, &case.def)?;
     let sql = match generate_sql_for(asked.server.dialect()?, &def) {
         Ok(sql) => sql,
@@ -144,8 +144,15 @@ async fn answer(asked: &Asked<'_>, case: &Case, picked: &[&str]) -> Outcome<Opti
             values,
         })
         .collect();
-    asked.rows(&sql, &vars).await.map(Some)
+    asked.answer(&sql, &vars).await.map(Some)
 }
+
+/// ClickHouse says `customers.id` at the head of a column that another table of
+/// the join has too, where the question did not or could not name it.
+const NAMED_WITH_ITS_TABLE: [&str; 2] = [
+    "a join from an earlier join, and a condition on it",
+    "two columns of one name",
+];
 
 /// Every server with the shared rows in it. The tests share them, and each
 /// has its own connections.
@@ -172,7 +179,7 @@ async fn every_question_has_the_same_answer_on_every_server() {
     for case in &cases {
         for picked in picks(case) {
             let wanted = answer(first, case, &picked).await.unwrap().unwrap();
-            if wanted.is_empty() {
+            if wanted.rows.is_empty() {
                 empty.push(&case.name);
             }
             for other in others {
@@ -188,8 +195,14 @@ async fn every_question_has_the_same_answer_on_every_server() {
                     Ok(None) => _ = refused.insert((name, case.name.as_str())),
                     Ok(Some(got)) => {
                         *compared.entry(name).or_insert(0) += 1;
-                        if let Some(how) = difference(&case.def, &wanted, &got) {
+                        if let Some(how) = difference(&case.def, &wanted.rows, &got.rows) {
                             wrong.push(format!("{name}, {} with {picked:?}: {how}", case.name));
+                        }
+                        let (a, b) = (&wanted.columns, &got.columns);
+                        let is_alike = other.server.kind != "clickhouse"
+                            || !NAMED_WITH_ITS_TABLE.contains(&case.name.as_str());
+                        if (a == b) != is_alike {
+                            wrong.push(format!("{name}, {}: named {a:?} and {b:?}", case.name));
                         }
                     }
                     Err(err) => wrong.push(format!("{}: {err}", case.name)),
@@ -203,7 +216,13 @@ async fn every_question_has_the_same_answer_on_every_server() {
     assert!(empty.is_empty(), "answers with no rows: {empty:?}");
     assert_eq!(
         refused,
-        BTreeSet::from([("SQLite", "a standard deviation")])
+        BTreeSet::from([
+            ("SQLite", "a standard deviation"),
+            (
+                "SQLite",
+                "a standard deviation of large numbers close to each other"
+            ),
+        ])
     );
 }
 

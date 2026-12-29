@@ -122,3 +122,34 @@ async fn a_text_is_found_whatever_clickhouse_keeps_it_in() {
         }
     }
 }
+
+/// A `Date` of ClickHouse begins in 1970, and the other types of a day reach
+/// back. What is counted back from today has to reach as far.
+#[tokio::test]
+async fn the_last_years_go_back_before_1970() {
+    // The rows are of 1901, of 1965 and of 2024.
+    let periods = [
+        ("year", 100, 2),
+        ("quarter", 400, 2),
+        ("month", 1000, 2),
+        ("day", 1000, 1),
+        ("year", 1000, 3),
+    ];
+    for asked in open().await.unwrap() {
+        if asked.server.kind != "clickhouse" {
+            continue;
+        }
+        for column in ["day", "moment"] {
+            for (unit, count, rows) in periods {
+                let last = json!({ "conditions": [{
+                    "column": { "table": "old", "name": column },
+                    "op": "last", "unit": unit, "count": count, "current": true,
+                }] });
+                let def = question("old", &last).unwrap();
+                let sql = generate_sql_for(asked.server.dialect().unwrap(), &def).unwrap();
+                let got = asked.rows(&sql, &[]).await.unwrap();
+                assert_eq!(got.len(), rows, "{}: {sql}", asked.server.name);
+            }
+        }
+    }
+}

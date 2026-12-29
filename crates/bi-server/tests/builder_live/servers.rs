@@ -10,6 +10,7 @@ use bi_engine::source::{Connection as Link, ProjectSource, SourceKind, Sources};
 use bi_engine::template::Variable;
 use bi_store::builder::Dialect;
 use openidconnect::reqwest;
+use serde::Deserialize;
 use serde_json::Value;
 use sqlx::sqlite::SqliteConnectOptions;
 use sqlx::{AssertSqlSafe, Connection, Database, Executor, MySql, Postgres, Sqlite};
@@ -107,8 +108,8 @@ async fn fill_file(file: &str, shop: &Shop) -> Outcome<()> {
     run::<Sqlite>(conn, format!("{tables} {zoned}")).await
 }
 
-/// A time that has a zone in the type of its column, and the types of text
-/// that no other kind has.
+/// A time that has a zone in the type of its column, the types of text that no
+/// other kind has, and the types that hold a day before 1970.
 const CLICKHOUSE_ALONE: &str = "
     CREATE TABLE zoned (id INTEGER PRIMARY KEY, at DateTime('Asia/Riyadh'));
     INSERT INTO zoned VALUES (1, '2024-03-01 00:30:00'), (2, '2024-12-31 23:30:00'),
@@ -116,7 +117,10 @@ const CLICKHOUSE_ALONE: &str = "
     CREATE TABLE texts (id INTEGER PRIMARY KEY, choice Enum8('' = 0, 'late' = 1, 'Later' = 2),
       code FixedString(5), known LowCardinality(String));
     INSERT INTO texts VALUES (1, 'late', 'late', 'late'), (2, 'Later', 'Later', 'Later'),
-      (3, '', '', '')";
+      (3, '', '', '');
+    CREATE TABLE old (id INTEGER PRIMARY KEY, day Date32, moment DateTime64(3, 'Asia/Riyadh'));
+    INSERT INTO old VALUES (1, '1901-02-03', '1901-02-03 00:00:00'),
+      (2, '1965-05-01', '1965-05-01 00:00:00'), (3, '2024-05-01', '2024-05-01 00:00:00')";
 
 async fn fill_clickhouse(url: &str, shop: &Shop) -> Outcome<()> {
     let tables = shop.script(Spelling {
@@ -228,6 +232,13 @@ async fn connect<DB: Database>(url: &str) -> Outcome<DB::Connection> {
     Ok(DB::Connection::connect(url).await?)
 }
 
+/// What a card is sent.
+#[derive(Debug, Deserialize)]
+pub struct Answer {
+    pub columns: Vec<String>,
+    pub rows: Vec<Value>,
+}
+
 /// A server as a project of Mijhar reaches it: with its guard and its limits.
 pub struct Asked<'a> {
     pub server: &'a Server,
@@ -247,6 +258,10 @@ impl<'a> Asked<'a> {
     }
 
     pub async fn rows(&self, sql: &str, vars: &[Variable<'_>]) -> Outcome<Vec<Value>> {
+        Ok(self.answer(sql, vars).await?.rows)
+    }
+
+    pub async fn answer(&self, sql: &str, vars: &[Variable<'_>]) -> Outcome<Answer> {
         let query = Query {
             sql,
             vars,
@@ -265,11 +280,7 @@ impl<'a> Asked<'a> {
             .output
             .map(|o| o.chunks.concat())
             .unwrap_or_default();
-        let mut body: Value = serde_json::from_slice(&bytes)?;
-        match body["rows"].take() {
-            Value::Array(rows) => Ok(rows),
-            other => Err(format!("{}: no rows in {other}", self.server.name).into()),
-        }
+        Ok(serde_json::from_slice(&bytes)?)
     }
 
     /// The columns of a table as the builder's screens are told of them.

@@ -131,20 +131,35 @@ fn aggregate_sql(d: &Dialect, def: &BuilderDef, measure: &Measure) -> String {
     format!("{function}({column})")
 }
 
-fn row_items(d: &Dialect, def: &BuilderDef) -> Vec<String> {
-    if def.columns.is_empty() {
-        return vec![format!("{}.*", quote_name(d, &def.table))];
+/// What a chosen column is called in the answer.
+fn own_name(column: &ColumnRef) -> &str {
+    match column {
+        ColumnRef::Computed(column) => &column.computed,
+        ColumnRef::Table(column) => &column.name,
     }
-    def.columns
-        .iter()
-        .map(|column| match column {
-            ColumnRef::Computed(computed) => {
-                let name = quote_name(d, &computed.computed);
-                format!("{} AS {name}", column_sql(d, def, column))
-            }
-            ColumnRef::Table(_) => column_sql(d, def, column),
-        })
-        .collect()
+}
+
+fn row_items(d: &Dialect, def: &BuilderDef) -> Vec<String> {
+    let is_joined = !def.joins.is_empty();
+    if def.columns.is_empty() {
+        let every = if is_joined { "{x}.*" } else { d.every };
+        return vec![fill(every, &[("x", &quote_name(d, &def.table))])];
+    }
+    // Two columns of one name cannot both be given it.
+    let is_only = |name: &str| {
+        let mut same = def.columns.iter().filter(|other| own_name(other) == name);
+        same.nth(1).is_none()
+    };
+    let items = def.columns.iter().map(|column| {
+        let (value, name) = (column_sql(d, def, column), own_name(column));
+        let is_computed = matches!(column, ColumnRef::Computed(_));
+        if is_computed || (d.renames && is_joined && is_only(name)) {
+            format!("{value} AS {}", quote_name(d, name))
+        } else {
+            value
+        }
+    });
+    items.collect()
 }
 
 fn select_items(d: &Dialect, def: &BuilderDef) -> Vec<String> {

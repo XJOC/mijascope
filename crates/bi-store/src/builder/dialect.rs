@@ -35,6 +35,12 @@ pub struct Dialect {
     /// The longest name in bytes, where a longer one is cut without a word
     /// and the card then looks for a column the result does not have.
     pub(super) name_bytes: Option<usize>,
+    /// Every column of `{x}`, the only table of its stage.
+    pub(super) every: &'static str,
+    /// Whether the database names the columns of a join in a way of its own, so
+    /// that the query has to name each one: the `id` that the next stage asks
+    /// for would be called `customers.id`.
+    pub(super) renames: bool,
     /// The first day of the period that holds `{x}`, as a date. The week
     /// starts on Sunday.
     pub(super) day: &'static str,

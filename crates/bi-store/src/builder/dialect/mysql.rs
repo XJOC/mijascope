@@ -4,6 +4,8 @@ use super::{Dialect, Units};
 pub(in crate::builder) const MYSQL: Dialect = Dialect {
     quote: "`",
     name_bytes: None,
+    every: "{x}.*",
+    renames: false,
     day: "DATE({x})",
     week: "DATE({x}) - INTERVAL (DAYOFWEEK({x}) - 1) DAY",
     month: "CAST(DATE_FORMAT({x}, '%Y-%m-01') AS DATE)",

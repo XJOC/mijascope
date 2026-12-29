@@ -125,6 +125,7 @@ fn every_text_holds_the_marks_its_field_fills() {
             (_, "quote" | "asc" | "desc" | "unpaired") => &[""],
             (_, "sum" | "avg" | "min" | "max" | "stddev") => &[""],
             (_, "day_after") => &["x", "next"],
+            (_, "every") => &["", "x"],
             (_, "like") => &["p x"],
             (_, "bins") => &["w x"],
             (_, "divide" | "discount") => &["a b"],

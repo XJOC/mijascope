@@ -1,23 +1,31 @@
 use super::{Dialect, Units};
 
-/// Two things set the texts apart.
+/// Three things set the texts apart.
 ///
-/// Days: a `toStartOf…` function gives a day before 1970 the period of some
-/// other day, without a word, so a column's periods are counted from its
-/// `Date32`, which reaches back. A condition is never given a `Date32`: the
-/// server begins one at midnight in its own time zone, and a `Date` or a day
+/// Days: a `Date` ends in 1970, and a `toStartOf…` function gives a day before
+/// that the period of some other day, without a word. So a column's periods are
+/// counted from its `Date32`, which reaches back, and so are the months, the
+/// quarters and the years before today. A condition is never given a `Date32`:
+/// the server begins one at midnight in its own time zone, and a `Date` or a day
 /// in a text at midnight in the column's.
 ///
 /// Missing values: a column is seldom `Nullable`, and then the sum of no rows
 /// is a zero, their minimum the year 1970, and the side of a join that has no
 /// pair a row of zeros. Hence the `OrNull` functions and the setting.
 ///
-/// An enum is compared with its own members alone, and a `FixedString` holds
-/// the bytes that fill it up, hence `text`. A decimal divides to as many
-/// places as it has and drops the rest, hence the floats.
+/// Names: the servers before version 26 look for what stands before a dot among
+/// the columns first, and refuse `city.*` where the table `city` has a column of
+/// that name.
+///
+/// An enum is compared with its own members alone, hence `text`, which also
+/// leaves out the bytes that fill a `FixedString` up. A decimal divides to as
+/// many places as it has and drops the rest, hence the floats. The deviation of
+/// large numbers close to each other is zero unless it is the `Stable` one.
 pub(super) const CLICKHOUSE: Dialect = Dialect {
     quote: "`",
     name_bytes: None,
+    every: "*",
+    renames: true,
     day: "toDate32({x})",
     week: "toDate32({x}) - toDayOfWeek({x}) % 7",
     month: "toDate32({x}) - toDayOfMonth({x}) + 1",
@@ -31,9 +39,9 @@ pub(super) const CLICKHOUSE: Dialect = Dialect {
     },
     back: Units {
         day: "{x} - INTERVAL {n} DAY",
-        month: "{x} - INTERVAL {n} MONTH",
-        quarter: "{x} - INTERVAL {n} QUARTER",
-        year: "{x} - INTERVAL {n} YEAR",
+        month: "toString(toDate32({x}) - INTERVAL {n} MONTH)",
+        quarter: "toString(toDate32({x}) - INTERVAL {n} QUARTER)",
+        year: "toString(toDate32({x}) - INTERVAL {n} YEAR)",
     },
     next: Units {
         day: "{x} + INTERVAL 1 DAY",
@@ -45,7 +53,7 @@ pub(super) const CLICKHOUSE: Dialect = Dialect {
     filter_day_after: "{x} + 1",
     filter_month: "{x} - toDayOfMonth({x}) + 1",
     like: "toString({x}) ILIKE {p}",
-    text: "toStringCutToZero(toString({x}))",
+    text: "toString({x})",
     asc: "ASC NULLS FIRST",
     desc: "DESC NULLS LAST",
     bins: "floor(toFloat64({x}) / {w}) * {w}",
@@ -53,7 +61,7 @@ pub(super) const CLICKHOUSE: Dialect = Dialect {
     avg: "avgOrNull",
     min: "minOrNull",
     max: "maxOrNull",
-    stddev: Some("stddevPopOrNull"),
+    stddev: Some("stddevPopStableOrNull"),
     unpaired: Some("SETTINGS join_use_nulls = 1"),
     utc: false,
     strict: true,

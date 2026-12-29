@@ -61,11 +61,11 @@ export function TablePanel({ anchor, onClose, ...options }: TablePanelProps) {
 }
 
 function SavedChoice({ id, close }: { id: number; close: () => void }) {
-  const { schema, projectId, onDef } = useBuilderEnv();
+  const { schema, projectId, dialect, onDef } = useBuilderEnv();
   const query = useQuery(questionQuery(id));
   return <QueryView query={query} loading={<Skeleton lines={2} />}>
     {(question) => {
-      const next = savedSource(question, projectId, schema);
+      const next = savedSource(dialect, question, projectId, schema);
       return <div className="flex flex-col gap-3 px-3 pb-2">
         <h3 className="font-medium"><bdi>{question.title}</bdi></h3>
         {next ? <>

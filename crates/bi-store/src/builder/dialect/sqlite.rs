@@ -18,6 +18,8 @@ use super::{Dialect, Units};
 pub(super) const SQLITE: Dialect = Dialect {
     quote: "`",
     name_bytes: None,
+    every: "{x}.*",
+    renames: false,
     day: "DATE(SUBSTR({x}, 1, 10))",
     week: "DATE(SUBSTR({x}, 1, 10), '+1 day', 'weekday 0', '-7 days')",
     month: "DATE(SUBSTR({x}, 1, 10), 'start of month')",
