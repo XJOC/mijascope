@@ -1,0 +1,42 @@
+# Follows the Dolt page as written. It lives on this branch only and never reaches main.
+name: dolt guide
+
+on:
+  push:
+    branches: ["qa/dolt-guide"]
+
+permissions:
+  contents: read
+
+jobs:
+  guide:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the browser
+        run: |
+          mkdir -p "$RUNNER_TEMP/e2e"
+          cd "$RUNNER_TEMP/e2e"
+          npm install playwright@1
+          npx playwright install --with-deps chromium
+      - name: Repeat the example as the page says, then keep only its Dolt
+        run: |
+          cd "$RUNNER_TEMP/e2e"
+          curl -fsSLO https://raw.githubusercontent.com/XJOC/mijhar/fa40c3cd7ef22433243dff57f27f1968007f8312/qa/dolt-picture.mjs
+          KEEP=1 node dolt-picture.mjs
+          docker rm -f dolt-picture-mijascope dolt-picture-db
+          # The same script again, with Dolt on its default port and reachable from another container.
+          sed -i 's/const DB_PORT = 3307;/const DB_PORT = 3306;/; s/`127.0.0.1:${DB_PORT}:3306`/`${DB_PORT}:3306`/' dolt-picture.mjs
+          KEEP=1 node dolt-picture.mjs
+          docker rm -f dolt-picture-mijascope
+      - name: Follow the page
+        run: |
+          cp qa/dolt-guide.mjs "$RUNNER_TEMP/e2e/"
+          ln -s "$PWD/docs" "$RUNNER_TEMP/e2e/docs"
+          cd "$RUNNER_TEMP/e2e" && node dolt-guide.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dolt-guide-screens
+          path: ${{ runner.temp }}/e2e/shots/
