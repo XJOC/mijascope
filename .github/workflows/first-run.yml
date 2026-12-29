@@ -1,0 +1,22 @@
+name: first run
+
+on:
+  push:
+    branches: [qa/first-run]
+
+permissions:
+  contents: read
+
+jobs:
+  first-run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --prefix qa playwright-core@1.57.0
+      - run: node qa/first-run.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: shots
+          path: shots
