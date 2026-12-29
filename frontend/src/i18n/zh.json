@@ -1070,7 +1070,6 @@
   "builder.values_label": "值（按 Enter 键可再添加一个）",
   "builder.values_none": "此列没有值。",
   "builder.values_placeholder": "输入值后按 Enter 键",
-  "builder.view": "视图",
   "builder.wait_large": "问题中的数据表较大（超过约 100 万行），因此预览不会自动运行。请在问题准备好后点击“运行”。",
   "builder.wait_view": "这些数据表的行数未知，因此预览不会自动运行。请在问题准备好后点击“运行”。",
   "builder.week_starts": "每周从星期日开始。",

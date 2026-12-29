@@ -3,10 +3,13 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { expect, test } from 'vitest';
 
+import type { BuilderDef } from '../../api/builder';
 import type { Layout, Schema } from '../../api/types';
 import { t } from '../../i18n';
+import { mount } from '../dashboards/linkedFixtures';
 import { SETTINGS_KEY } from '../dashboards/useBoardLayout';
 import { emptyDef } from './defOps';
+import { DIALECTS } from './dialect';
 import { buildLabelIndex } from './labels';
 import { leadCount } from './leadTables';
 import { startRows, TableStart } from './TableStart';
@@ -30,7 +33,7 @@ test('the page lists each table with its columns and rows, then the other ways t
   expect(html).toContain('Shop orders');
   expect(html).toContain('<bdi>Order amount</bdi>');
   expect(html).toContain('90,000');
-  expect(html).toContain(t('builder.view'));
+  expect(html).toContain('daily_sales');
   expect(html).toContain(t('builder.starters'));
   expect(html).toContain(t('shelf.saved'));
   expect(html).toContain(t('shelf.sql'));
@@ -85,6 +88,21 @@ test('a database without tables says so', () => {
 
 const logs = (count: number): Schema => ({
   tables: Array.from({ length: count }, (_, index) => ({ name: `log_${String(index + 10)}`, approx_rows: 0, columns: [{ name: 'at', type: 'date', primary_key: false }], relations: [] })),
+});
+
+test('ready questions that read the same are one, which counts across the tables', async () => {
+  const id = { name: 'id', type: 'integer', primary_key: true };
+  const schema: Schema = {
+    tables: [
+      { name: 'customers', approx_rows: null, columns: [id, { name: 'name', type: 'text', primary_key: false }], relations: [] },
+      { name: 'orders', approx_rows: null, columns: [id, { name: 'customer_id', type: 'integer', primary_key: false }], relations: [{ column: 'customer_id', ref_table: 'customers', ref_column: 'id' }] },
+    ],
+  };
+  const picked: BuilderDef[] = [];
+  const ready = <TableStart query={schemaQuery('ready', schema)} head={null} onSql={undefined} database={null} />;
+  const page = await mount('', {}, () => inBuilder(emptyDef(), ready, { dialect: DIALECTS.sqlite, labels: new Map(), onDef: (def) => picked.push(def) }, schema));
+  await page.press(`${t('builder.fn.count')} ${t('desk.name_by').replace('{column}', 'name')}`);
+  expect(picked.map((def) => [def.table, def.joins.length])).toEqual([['orders', 1]]);
 });
 
 test('a long list of unnamed tables opens on eight with a named way to the rest', () => {

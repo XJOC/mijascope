@@ -87,9 +87,9 @@ export function nameSearch(text: string): (...names: (string | null)[]) => boole
   return (...names) => names.some((name) => name !== null && words.every((word) => foldName(name).includes(word)));
 }
 
-/** How much a table holds. The database only estimates a long one, and does not count a view. */
+/** How much a table holds, which the database only estimates for a long one. Of a table it did not count, nothing. */
 export function rowsHeld(rows: number | null): string {
-  if (rows === null) return t('builder.view');
+  if (rows === null) return '';
   const words = plural('table.rows', rows, formatNumber(rows));
   return rows > 2 ? t('shelf.about_rows').replace('{rows}', words) : words;
 }

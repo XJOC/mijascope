@@ -1120,7 +1120,6 @@
   "builder.values_label": "Valeurs, appuyez sur Entrée pour en ajouter une autre",
   "builder.values_none": "Cette colonne n'a aucune valeur.",
   "builder.values_placeholder": "Saisissez une valeur, puis Entrée",
-  "builder.view": "vue",
   "builder.wait_large": "Les tables de la question sont volumineuses (plus d'un million de lignes environ), l'aperçu ne s'exécute donc pas automatiquement. Cliquez sur Exécuter quand la question est prête.",
   "builder.wait_view": "La taille de ces tables n'est pas connue, l'aperçu ne s'exécute donc pas automatiquement. Cliquez sur Exécuter quand la question est prête.",
   "builder.week_starts": "La semaine commence le dimanche.",

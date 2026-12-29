@@ -1756,7 +1756,6 @@
   "builder.values_label": "Values, press Enter to add another",
   "builder.values_none": "This column has no values.",
   "builder.values_placeholder": "Type a value",
-  "builder.view": "view",
   "builder.wait_large": "The tables in this question are large, so the answer does not come by itself. Finish the question, then press Run.",
   "builder.wait_view": "The size of these tables is not known, so the answer does not come by itself. Finish the question, then press Run.",
   "builder.week_starts": "The week starts on Sunday.",

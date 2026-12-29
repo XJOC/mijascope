@@ -1872,7 +1872,6 @@
   "builder.values_label": "القيم، اضغط Enter لإضافة قيمة أخرى",
   "builder.values_none": "لا قيم في هذا العمود.",
   "builder.values_placeholder": "اكتب قيمة",
-  "builder.view": "view",
   "builder.wait_large": "جداول هذا السؤال كبيرة، فلا يظهر الجواب وحده. أكمل السؤال ثم اضغط «تشغيل».",
   "builder.wait_view": "عدد صفوف هذه الجداول غير معروف، فلا يظهر الجواب وحده. أكمل السؤال ثم اضغط «تشغيل».",
   "builder.week_starts": "الأسبوع يبدأ يوم الأحد.",

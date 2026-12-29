@@ -1120,7 +1120,6 @@
   "builder.values_label": "Valores, pulse Intro para añadir otro",
   "builder.values_none": "Esta columna no tiene valores.",
   "builder.values_placeholder": "Escriba un valor y pulse Intro",
-  "builder.view": "vista",
   "builder.wait_large": "Las tablas de la pregunta son grandes (más de un millón de filas aproximadamente), por lo que la previsualización no se ejecuta de forma automática. Pulse Ejecutar cuando la pregunta esté lista.",
   "builder.wait_view": "No se conoce el tamaño de estas tablas, por lo que la previsualización no se ejecuta de forma automática. Pulse Ejecutar cuando la pregunta esté lista.",
   "builder.week_starts": "La semana empieza el domingo.",

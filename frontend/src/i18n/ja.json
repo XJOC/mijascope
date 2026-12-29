@@ -1070,7 +1070,6 @@
   "builder.values_label": "値（Enterでもう1つ追加）",
   "builder.values_none": "この列には値がありません。",
   "builder.values_placeholder": "値を入力してEnterを押します",
-  "builder.view": "ビュー",
   "builder.wait_large": "質問内のテーブルが大きい（約100万行超）ため、プレビューは自動では実行されません。質問が整ったら「実行」を押してください。",
   "builder.wait_view": "これらのテーブルの行数が不明なため、プレビューは自動では実行されません。質問が整ったら「実行」を押してください。",
   "builder.week_starts": "週は日曜日から始まります。",

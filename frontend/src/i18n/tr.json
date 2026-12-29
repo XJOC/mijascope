@@ -1095,7 +1095,6 @@
   "builder.values_label": "Değerler, bir tane daha eklemek için Enter'a basın",
   "builder.values_none": "Bu sütunda değer yok.",
   "builder.values_placeholder": "Bir değer yazıp Enter'a basın",
-  "builder.view": "görünüm",
   "builder.wait_large": "Sorudaki tablolar büyük (yaklaşık bir milyon satırdan fazla), bu nedenle önizleme kendiliğinden çalışmaz. Soru hazır olduğunda Çalıştır'a basın.",
   "builder.wait_view": "Bu tabloların boyutu bilinmiyor, bu nedenle önizleme kendiliğinden çalışmaz. Soru hazır olduğunda Çalıştır'a basın.",
   "builder.week_starts": "Hafta pazar günü başlar.",

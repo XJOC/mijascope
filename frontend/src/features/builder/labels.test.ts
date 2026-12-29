@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ProjectLabels } from '../../api/builder';
-import { buildLabelIndex, columnLabel, displayName, tableLabel } from './labels';
+import { buildLabelIndex, columnLabel, displayName, rowsHeld, tableLabel } from './labels';
 import { shopSchema } from './testSchema';
 
 const labels: ProjectLabels = {
@@ -11,6 +11,11 @@ const labels: ProjectLabels = {
     { name: 'dropped', label: 'جدول محذوف', columns: [] },
   ],
 };
+
+it('says how much a table holds, and nothing of one the database did not count', () => {
+  expect(rowsHeld(90_000)).toContain('90,000');
+  expect(rowsHeld(null)).toBe('');
+});
 
 describe('displayName', () => {
   it('shows the name with the original beside it', () => {

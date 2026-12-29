@@ -1095,7 +1095,6 @@
   "builder.values_label": "Werte (mit der Eingabetaste einen weiteren hinzufügen)",
   "builder.values_none": "Diese Spalte enthält keine Werte.",
   "builder.values_placeholder": "Wert eingeben, dann Eingabetaste",
-  "builder.view": "View",
   "builder.wait_large": "Die Tabellen in der Frage sind groß (über rund eine Million Zeilen), daher wird die Vorschau nicht automatisch ausgeführt. Klicken Sie auf „Ausführen“, sobald die Frage bereit ist.",
   "builder.wait_view": "Die Größe dieser Tabellen ist nicht bekannt, daher wird die Vorschau nicht automatisch ausgeführt. Klicken Sie auf „Ausführen“, sobald die Frage bereit ist.",
   "builder.week_starts": "Die Woche beginnt am Sonntag.",
