@@ -14,7 +14,7 @@ function opened(def: BuilderDef, drawn: string[], name: string, value: string) {
 }
 
 // points.json is shared with the live suite, which asks both questions of every kind of server: the number at the
-// point has to be the number of rows it opens.
+// point has to be the number of rows it opens, and their ids the same.
 test.each(points)('$name opens the rows it counts', ({ question, value, rows }) => {
   const def = { ...bareDef(), ...question } as BuilderDef;
   expect(opened(def, ['n'], 'part', value)).toEqual({ ...bareDef(), ...rows });
@@ -73,6 +73,14 @@ test('beside a running total an average still counts its own month, and a drawin
   expect(opened(def, ['mean'], 'month', '2024-02-01')?.conditions).toEqual([{ column, op: 'between', values: ['2024-02-01', '2024-02-29'] }]);
   expect(opened(def, ['n'], 'month', '2024-02-01')?.conditions).toEqual([{ column, op: 'before', values: ['2024-03-01'] }, { column, op: 'null' }]);
   expect(opened(def, ['n', 'mean'], 'month', '2024-02-01')).toBeNull();
+});
+
+test('a group drawn as its own height opens itself, beside a running total too', () => {
+  const total = { table: 'orders', name: 'total' };
+  const def: BuilderDef = { ...bareDef(), measures: [{ fn: 'count', as: 'n' }], breakdowns: [{ column: total, bucket: null, as: 'part' }], running: true };
+  expect(opened(def, ['part'], 'part', '5')?.conditions).toEqual([{ column: total, op: 'eq', values: ['5'] }]);
+  expect(opened(def, ['part', 'n'], 'part', '5')).toBeNull();
+  expect(opened(def, [], 'part', '5')).toBeNull();
 });
 
 test('a total opens nothing where no condition could name its rows', () => {

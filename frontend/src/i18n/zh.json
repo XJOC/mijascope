@@ -1054,6 +1054,7 @@
   "builder.view_sql": "显示 SQL",
   "builder.drill_back": "返回汇总",
   "builder.rows_up_to": "截至 {value}",
+  "builder.rows_under": "小于 {value}",
   "builder.rows_from": "{value} 起",
   "builder.drill_condition": "按此值筛选",
   "builder.table_restart": "选择其他数据表将重新创建问题。",

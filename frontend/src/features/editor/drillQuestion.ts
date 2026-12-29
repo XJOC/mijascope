@@ -5,9 +5,11 @@ import { addsUp, groupDir, hasSummary, saveBreakdown, saveMeasure, uniqueName } 
 import { rowsOf } from '../builder/starters';
 import { validateBuilderDef } from '../builder/validate';
 
+/** The last day of the period that starts on this one. */
 function endOfBucket(value: string, bucket: Bucket): string | null {
   const end = new Date(value + 'T00:00:00Z');
   if (!Number.isFinite(end.valueOf())) return null;
+  if (bucket === 'day') return value;
   if (bucket === 'week') end.setUTCDate(end.getUTCDate() + 7);
   else end.setUTCMonth(end.getUTCMonth() + (bucket === 'year' ? 12 : bucket === 'quarter' ? 3 : 1));
   end.setUTCDate(end.getUTCDate() - 1);
@@ -29,9 +31,16 @@ export type Reach = 'own' | 'asc' | 'desc';
  */
 export function reachOf(def: BuilderDef, drawn: readonly string[]): Reach | null {
   const [group] = def.breakdowns;
-  const totals = new Set(def.measures.filter(({ as }) => drawn.includes(as)).map((measure) => def.running === true && addsUp(measure)));
-  if (!group || totals.size !== 1) return null;
-  return totals.has(true) ? groupDir(def, group) : 'own';
+  const totals = def.running ? def.measures.filter(addsUp).map(({ as }) => as) : [];
+  const adds = new Set(drawn.map((name) => totals.includes(name)));
+  if (!group || adds.size !== 1) return null;
+  return adds.has(true) ? groupDir(def, group) : 'own';
+}
+
+/** Where the group of a mark ends: on the last day of its period, or short of this figure for a band. */
+export function groupEnd({ breakdowns: [group], bin_width: width }: BuilderDef, value: string): string {
+  if (width) return String(Number(value) + width);
+  return (group?.bucket ? endOfBucket(value.slice(0, 10), group.bucket) : null) ?? value;
 }
 
 function conditions(def: BuilderDef, schema: Schema, group: BuilderBreakdown, value: string, reach: Reach): BuilderCondition[] {
@@ -41,7 +50,7 @@ function conditions(def: BuilderDef, schema: Schema, group: BuilderBreakdown, va
     // Split by the time itself, a mark is of one moment, and a condition names no less than a day.
     if (bucket === null && value.length > 10) return [];
     const start = value.slice(0, 10);
-    const end = bucket && bucket !== 'day' ? endOfBucket(start, bucket) : start;
+    const end = bucket ? endOfBucket(start, bucket) : start;
     if (!end) return [];
     if (reach === 'asc') return [{ column, op: 'before', values: [shiftDay(end, 1)] }];
     if (reach === 'desc') return [{ column, op: 'after', values: [shiftDay(start, -1)] }];

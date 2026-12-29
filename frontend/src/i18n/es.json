@@ -1104,6 +1104,7 @@
   "builder.view_sql": "Mostrar SQL",
   "builder.drill_back": "Volver al resumen",
   "builder.rows_up_to": "hasta {value}",
+  "builder.rows_under": "menos de {value}",
   "builder.rows_from": "desde {value}",
   "builder.drill_condition": "Filtrar por este valor",
   "builder.table_restart": "Elegir otra tabla inicia una nueva pregunta.",

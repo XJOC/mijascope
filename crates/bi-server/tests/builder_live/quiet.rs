@@ -45,8 +45,9 @@ async fn two_days_where_one_is_read_are_an_error() {
 }
 
 /// A point of a drawing, in the file the browser's test of `drillQuestion.ts`
-/// reads too: the question it is drawn from, split by `part` and counted as
-/// `n`, where the point stands, and the question its rows are opened with.
+/// reads too: the question it is drawn from, split by `part`, counted as `n`
+/// and with its ids added up as `ids`, where the point stands, and the
+/// question its rows are opened with.
 #[derive(Deserialize)]
 struct Point {
     name: String,
@@ -62,7 +63,7 @@ async fn answer(asked: &Asked<'_>, value: &Value) -> Outcome<Vec<Vec<Option<Stri
 }
 
 #[tokio::test]
-async fn a_point_opens_as_many_rows_as_it_counts() {
+async fn a_point_opens_the_rows_it_counts() {
     let points: Vec<Point> = read("../editor/points.json").unwrap();
     for asked in open().await.unwrap() {
         for point in &points {
@@ -71,9 +72,13 @@ async fn a_point_opens_as_many_rows_as_it_counts() {
             // The rows with no value are what a count going up starts from.
             assert!(counts.iter().any(|row| row[0].is_none()), "{of}");
             let at = &plain(&[json!([point.value])])[0][0];
-            let counted = counts.iter().find(|row| row[0] == *at).unwrap();
+            let counted = counts.iter().find(|row| row[0] == *at).expect(&of);
+            // As many others would not be the same rows: their ids say so.
             let rows = answer(&asked, &point.rows).await.unwrap();
-            assert_eq!(counted[1], plain(&[json!([rows.len()])])[0][0], "{of}");
+            let ids = rows.iter().filter_map(|row| row[0].as_ref());
+            let ids: f64 = ids.map(|id| id.parse::<f64>().unwrap()).sum();
+            let opened = &plain(&[json!([rows.len(), ids])])[0];
+            assert_eq!(counted[1..], opened[..], "{of}");
         }
     }
 }

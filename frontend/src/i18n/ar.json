@@ -1856,6 +1856,7 @@
   "builder.view_sql": "عرض SQL",
   "builder.drill_back": "رجوع إلى الرسم",
   "builder.rows_up_to": "حتى {value}",
+  "builder.rows_under": "أقل من {value}",
   "builder.rows_from": "من {value} فصاعدًا",
   "builder.drill_condition": "تصفية بهذه القيمة",
   "builder.table_restart": "اختيار جدول آخر يبدأ سؤالاً جديداً.",
