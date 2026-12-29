@@ -1,0 +1,32 @@
+# Tries the published server on databases that speak the protocol of MySQL or
+# PostgreSQL. It lives on this branch only and never reaches main.
+name: other databases
+
+on:
+  push:
+    branches: ["qa/engines"]
+
+permissions:
+  contents: read
+
+jobs:
+  read:
+    name: ${{ matrix.engine }}
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [tidb, dolt, percona, databend, greptime, starrocks, risingwave, materialize, cockroach, crate, greptimepg, timescale, paradedb, yugabyte]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the published server and check it
+        run: |
+          base=https://github.com/XJOC/mijhar/releases/download/v2.20.2
+          curl -fsSLO "$base/mijhar-v2.20.2-linux-amd64.tar.gz"
+          curl -fsSLO "$base/SHA256SUMS"
+          sha256sum --ignore-missing --check SHA256SUMS
+          tar -xzf mijhar-v2.20.2-linux-amd64.tar.gz
+          find . -maxdepth 2 -type f -name mijhar -exec cp {} ./server \;
+          test -x server
+      - run: node qa/engines.mjs ./server ${{ matrix.engine }}
