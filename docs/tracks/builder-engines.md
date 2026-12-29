@@ -38,9 +38,9 @@
 
 **المنشئ في المتصفح:** `frontend/src/features/builder/` (`dialect.ts` و`dialects.json` و`cases.*.json` جديدة، والكاتب والتحقق وأنواع الأعمدة والاقتراحات واللوحات واختباراتها).
 
-**المحرر:** `frontend/src/features/editor/` (`useBuilderCard.ts` و`useBuilderPreview.ts` و`usePreview.ts` و`useCardRuns.ts` و`useCardDraft.ts` و`editorStatus.ts` و`cardAccess.ts` و`previewParts.ts` و`AnswerLine.tsx` و`BuilderSide.tsx` و`CardEditor.tsx` و`QuestionEditor.tsx` و`WidgetEditor.tsx` و`WidgetEditorPage.tsx` و`QuestionEditorPage.tsx` و`NewCardFromTablePage.tsx` واختباراتها).
+**المحرر:** `frontend/src/features/editor/` (`useBuilderCard.ts` و`useBuilderPreview.ts` و`usePreview.ts` و`useCardRuns.ts` و`useCardDraft.ts` و`editorStatus.ts` و`cardAccess.ts` و`previewParts.ts` و`AnswerLine.tsx` و`BuilderSide.tsx` و`CardEditor.tsx` و`QuestionEditor.tsx` و`WidgetEditor.tsx` و`WidgetEditorPage.tsx` و`QuestionEditorPage.tsx` و`NewCardFromTablePage.tsx` واختبارات المجلد).
 
-**المداخل والصلاحيات والنصوص:** `frontend/src/features/create/`، و`explorer/TableAdminActions.tsx`، و`catalog/CatalogEntry.test.tsx`، و`admin/querylog/DetailParts.tsx`، و`admin/roles/SideColumn.tsx`، و`admin/roles/RoleEditor.tsx`، و`admin/users/PersonAccess.tsx` واختباراتها، و`frontend/src/api/types.ts`، و`frontend/src/i18n/*.json`، و`site/demo/results.ts` و`site/demo/sql.ts` واختبارهما `site/demo/mirror.test.ts`.
+**المداخل والصلاحيات والنصوص:** `frontend/src/features/create/`، و`explorer/TableAdminActions.tsx`، و`catalog/CatalogEntry.test.tsx`، و`admin/querylog/DetailParts.tsx`، و`admin/roles/SideColumn.tsx`، و`admin/roles/RoleEditor.tsx`، و`admin/users/PersonAccess.tsx`، و`find/ResultRow.tsx` (كان يقول «view» عن جدول SQLite) واختباراتها، و`frontend/src/api/types.ts`، و`frontend/src/i18n/*.json`، و`site/demo/results.ts` و`site/demo/sql.ts` واختبارهما `site/demo/mirror.test.ts`.
 
 **الوثائق:** `PROJECT_PLAN.md` (الإصدار 2.38 وأسطر المنشئ)، و`README.md` و`README.ar.md`، و`DESIGN.md`، و`docs/deploy/install.md`، و`docs/metabase-inventory.md`، و`docs/progress.md`، وهذا الملف، و`docs/reports/builder-engines.md`.
 
