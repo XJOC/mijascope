@@ -25,11 +25,20 @@ The identifier and the limits of a result (rows, size and time) are on the line 
 
 Inside the container, `localhost` refers to Mijhar itself. On Linux without Docker Desktop, add `--add-host=host.docker.internal:host-gateway` to the command and let the database listen on an address the container can reach.
 
-`-p 127.0.0.1:8080:8080` opens the port to this computer only. To use Mijhar from another device on your private network, run the command with `-p 8080:8080` instead and open the computer's address there, such as `http://192.168.1.20:8080`. Create the admin account right away: until then, anyone who can reach the page can take it. Everything Mijhar keeps is in the `mijhar-data` volume: the database `mijhar.db` and the key file `secret.key`, which Mijhar makes on its first start. Both survive restarting, removing the container and updating the image (section 10).
+Everything Mijhar keeps is in the `mijhar-data` volume: the database `mijhar.db` and the key file `secret.key`, which Mijhar makes on its first start. Both survive restarting, removing the container and updating the image (section 10).
 
 * The log: `docker logs mijhar`. Its first lines name the key file.
 * Stop and start: `docker stop mijhar`, `docker start mijhar`. With `--restart unless-stopped` it also starts again with Docker.
 * Check that it runs: `curl http://localhost:8080/api/v1/health` answers `{"status":"ok"}`.
+
+**From other devices on your private network.** `-p 127.0.0.1:8080:8080` opens the port to this computer only. To open it to your network as well:
+
+1. Create the admin account on this computer first. Until it exists, anyone who can reach the page can take it.
+2. Run `docker rm -f mijhar`. Your data stays in the volume.
+3. Run the command again with one more port option that names this computer's address on that network, such as `-p 192.168.1.20:8080:8080`. The address must be a fixed one: Docker cannot start the container while the computer has another.
+4. On the other device, open that address: `http://192.168.1.20:8080`.
+
+Do not leave the address out of the option. `-p 8080:8080` opens the port on every network the computer is on, the internet included.
 
 The image is built for `linux/amd64` and `linux/arm64`. Replace `latest` with a version such as `v2.0.0` to pin it. `latest` is the newest stable release; pre-releases such as `v2.0.0-beta.1` never take it and are pulled only by their version.
 
@@ -108,7 +117,7 @@ For customer data, require TLS on the database server and configure a URL with c
 
 The MySQL connection form uses the driver's preferred mode. Use the URL option for enforced verification. Confirm encrypted connections on the database side before enabling reports. Use TLS for SMTP as well. Store the environment file and credentials with restricted access, outside source control and support bundles. Keep a record of credential owners and rotation dates. Plan a separate recovery procedure for the encryption key in section 9.
 
-After any change to the settings file, restart the server.
+After any change to the settings file, restart the server with `sudo systemctl restart mijhar`. A Docker container reads the file only when it is made, so `docker restart` changes nothing: run `docker rm -f mijhar`, then the command of section 2 again. Your data stays in the volume.
 
 The file holds secrets: only root and the `mijhar` group should be able to read it.
 

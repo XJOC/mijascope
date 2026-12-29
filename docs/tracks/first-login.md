@@ -29,6 +29,8 @@
 - `frontend/src/i18n/*.json` نص الرمزين في اللغات العشر.
 - `frontend/src/features/auth/LoginAlert.tsx` و`LoginAlert.test.tsx` و`LoginPage.tsx` و`SetupPage.tsx` نص الرفض والسطر المطلوب في الصفحتين من مكان واحد.
 - `frontend/src/api/errors.test.ts` الرفض ليس صلاحية ضائعة.
+- `frontend/vite.config.ts` وضع التطوير يمرّر عنوان الصفحة إلى الخادم، فيعمل بلا `PUBLIC_URL`.
+- `crates/bi-server/src/routes/me/password/tests.rs` الرمز المتوقع لطلب بلا `Origin`.
 - `DESIGN.md` سطر هذه الحالة في بطاقة الدخول.
 - `docs/deploy/install.md` و`docs/deploy/https.md` القاعدة الجديدة، وطريقة التجربة السريعة على خادم بعيد.
 - `.env.example` لا يضبط شيئًا حتى يُطلب، وشرحه بالإنجليزية. كان ينسخه المثبّت فيثبّت العنوان على `localhost`.
