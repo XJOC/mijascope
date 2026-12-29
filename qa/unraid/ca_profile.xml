@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<CommunityApplications>
+  <Profile>Unraid template for MijaScope, a light, open-source dashboard tool for MySQL, MariaDB, PostgreSQL and SQLite. Maintained by the project itself.</Profile>
+  <Icon>https://raw.githubusercontent.com/XJOC/unraid-templates/main/icon.png</Icon>
+  <WebPage>https://mijascope.pages.dev</WebPage>
+</CommunityApplications>

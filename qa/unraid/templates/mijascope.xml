@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>MijaScope</Name>
+  <Repository>ghcr.io/xjoc/mijhar:latest</Repository>
+  <Registry>https://github.com/XJOC/mijhar/pkgs/container/mijhar</Registry>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/XJOC/mijhar/issues</Support>
+  <Project>https://mijascope.pages.dev</Project>
+  <Overview>MijaScope builds dashboards from MySQL, MariaDB, PostgreSQL and SQLite. It is a light, open-source alternative to Metabase that runs in one small container and only reads your databases.
+
+The first account you create is the administrator. MySQL and MariaDB are added in the app. The app's own screens say Mijhar, its original name.</Overview>
+  <Category>Productivity: Tools:Utilities</Category>
+  <WebUI>http://[IP]:[PORT:8080]</WebUI>
+  <Icon>https://raw.githubusercontent.com/XJOC/unraid-templates/main/icon.png</Icon>
+  <ExtraParams>--user 99:100</ExtraParams>
+  <License>MIT</License>
+  <Config Name="WebUI Port" Target="8080" Default="8080" Mode="tcp" Description="Port for the web interface." Type="Port" Display="always" Required="true" Mask="false"/>
+  <Config Name="Appdata" Target="/var/lib/mijhar" Default="/mnt/user/appdata/mijascope" Mode="rw" Description="Users, dashboards and the key that encrypts saved database passwords. Back it up." Type="Path" Display="advanced" Required="true" Mask="false"/>
+  <Config Name="Public URL" Target="PUBLIC_URL" Default="" Mode="" Description="Leave empty to open MijaScope at the server's IP address or .local name. With a domain name or HTTPS, the exact address people open, such as https://bi.example.com. Sign-in then works at that address only." Type="Variable" Display="always" Required="false" Mask="false"/>
+</Container>

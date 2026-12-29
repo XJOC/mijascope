@@ -1,0 +1,174 @@
+name: install platforms with the published version
+
+on:
+  push:
+    branches: [qa/platforms]
+
+permissions:
+  contents: read
+
+jobs:
+  latest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: |
+          digest() { docker buildx imagetools inspect "ghcr.io/xjoc/mijhar:$1" --format '{{.Manifest.Digest}}'; }
+          echo "v2.20.1 $(digest v2.20.1)"; echo "latest  $(digest latest)"
+          test "$(digest v2.20.1)" = "$(digest latest)"
+
+  dokploy:
+    uses: ./.github/workflows/dokploy-once.yml
+    with:
+      version: v2.20.1
+      load: false
+
+  truenas:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Put the app in their catalog
+        run: |
+          git clone --quiet --depth 1 https://github.com/truenas/apps.git "$RUNNER_TEMP/apps"
+          cd "$RUNNER_TEMP/apps"
+          pip install --quiet bcrypt pyyaml docker typing-extensions playwright
+          echo "before:"; python3 .github/scripts/port_validation.py
+          cp -R "$GITHUB_WORKSPACE/qa/truenas/mijascope" ix-dev/community/
+          echo "with ours:"; python3 .github/scripts/port_validation.py
+      - name: Their test
+        run: |
+          cd "$RUNNER_TEMP/apps"
+          sudo touch /var/run/utmp
+          python3 .github/scripts/ci.py --train community --app mijascope --test-file basic-values.yaml > ci.log 2>&1 && echo "their test passed" || { tail -80 ci.log; exit 1; }
+          python3 .github/scripts/check_metadata.py --train community --app mijascope && echo "metadata is current"
+          git status --short; git diff --no-index "$GITHUB_WORKSPACE/qa/truenas/mijascope/app.yaml" ix-dev/community/mijascope/app.yaml || true
+          cat ix-dev/community/mijascope/item.yaml
+      - name: Their validator
+        run: |
+          cd "$RUNNER_TEMP/apps"
+          git config user.name test && git config user.email test@example.com
+          git checkout -q -b add-mijascope && git add ix-dev/community/mijascope && git commit -q -m "Add MijaScope" && git show --stat --format= HEAD
+          docker run --rm -e FAKE_ENV=1 -v "$PWD:$PWD" -w "$PWD" ghcr.io/truenas/apps_validation:slim \
+            bash -c "git config --global --add safe.directory $PWD && /usr/local/bin/apps_dev_charts_validate validate --path $PWD"
+      - name: Open it as a person does
+        run: |
+          catalog="$RUNNER_TEMP/apps"; address="$(hostname -I | cut -d' ' -f1)"
+          echo "127.0.0.1 truenas.local bi.test" | sudo tee -a /etc/hosts
+          start() {
+            # The container of the run before wrote the copied library as root.
+            sudo chown -R "$(id -u)" "$catalog/ix-dev/community/mijascope"
+            (cd "$catalog" && exec python3 .github/scripts/ci.py --train community --app mijascope --test-file "$1" --skip-metadata --wait=true) > "$1.log" 2>&1 &
+            for _ in $(seq 60); do curl -fsS -o /dev/null http://127.0.0.1:8082/api/v1/health 2> /dev/null && return; sleep 1; done
+            tail -60 "$1.log"; return 1
+          }
+          stop() { docker ps -q --filter label=com.docker.compose.service=mijascope | xargs -r docker rm -f > /dev/null; pkill -INT -f ci.py || true; sleep 4; }
+          start basic-values.yaml
+          python3 -u qa/visit.py "http://$address:8082" http://truenas.local:8082
+          docker ps --format '{{.Names}} {{.Image}} {{.Status}}'
+          sudo ls -ln /opt/tests/mnt/mijascope/data
+          docker inspect "$(docker ps -q --filter label=com.docker.compose.service=mijascope)" --format 'user {{.Config.User}} dropped {{.HostConfig.CapDrop}} {{.HostConfig.SecurityOpt}}'
+          stop
+          # The same with a domain name, another user and a slash too many.
+          sed -e 's#public_url: ""#public_url: http://bi.test:8082/#' -e 's/: 568/: 1000/' -e 's#mnt/mijascope#mnt/mijascope-named#' \
+            "$catalog/ix-dev/community/mijascope/templates/test_values/basic-values.yaml" > "$catalog/ix-dev/community/mijascope/templates/test_values/named-values.yaml"
+          start named-values.yaml
+          python3 -u qa/visit.py http://bi.test:8082
+          sudo ls -ln /opt/tests/mnt/mijascope-named/data
+          stop
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: truenas
+          path: shots
+
+  # Their checks need no image.
+  arcane-lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git clone --quiet --depth 1 https://github.com/getarcaneapp/templates.git "$RUNNER_TEMP/templates"
+          cp -R qa/arcane/mijascope "$RUNNER_TEMP/templates/templates/"
+          cp -R "$RUNNER_TEMP/templates" templates-copy
+      - uses: voidzero-dev/setup-vp@f73b5bad028718b08aaee25279c97aecd73644b3 # v1.23.2
+        with:
+          node-version: "26"
+          working-directory: templates-copy
+      - working-directory: templates-copy
+        run: |
+          vp install
+          vp run lint:templates mijascope
+          vp fmt templates/mijascope --check
+          vp run type-check && vp run generate && vp run validate
+          vp run test
+          git status --short
+
+  arcane:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start Arcane as its guide does
+        run: |
+          pip install --quiet playwright
+          echo "127.0.0.1 server.local" | sudo tee -a /etc/hosts
+          password="$(openssl rand -hex 16)Aa1!"; echo "::add-mask::$password"; echo "ARCANE_PASSWORD=$password" >> "$GITHUB_ENV"
+          sudo install -d -o 65532 -g 65532 /srv/projects # Arcane runs as this user
+          docker pull --quiet getarcaneapp/manager:latest
+          docker run -d --name arcane --cgroupns host -p 3552:3552 -v /var/run/docker.sock:/var/run/docker.sock \
+            -v arcane-data:/app/data -v /srv/projects:/srv/projects \
+            -e ARCANE_ENCRYPTION_KEY="$(openssl rand -hex 16)" -e ARCANE_PROJECTS_DIRECTORY=/srv/projects \
+            -e ARCANE_DEFAULT_ADMIN_PASSWORD="$password" getarcaneapp/manager:latest
+          for _ in $(seq 60); do curl -fsS -o /dev/null http://localhost:3552/ 2> /dev/null && break; sleep 1; done
+          docker ps --format '{{.Names}} {{.Image}} {{.Status}}'
+      - name: Create the project in it and use the app
+        run: |
+          address="$(hostname -I | cut -d' ' -f1)"
+          ready() { for _ in $(seq 40); do curl -fsS -o /dev/null http://localhost:8080/api/v1/health 2> /dev/null && return; sleep 0.5; done; docker ps -a; return 1; }
+          python3 -u qa/arcane/arcane.py create qa/arcane/mijascope
+          ready
+          python3 -u qa/visit.py "http://$address:8080" http://server.local:8080
+          docker ps --format '{{.Names}} {{.Image}} {{.Status}}'
+          docker logs "$(docker ps -q --filter label=com.docker.compose.service=mijascope)" 2>&1 | head -3
+          python3 -u qa/arcane/arcane.py again
+          ready
+          python3 -u qa/visit.py --signed-up "http://$address:8080"
+      - if: failure()
+        run: docker logs arcane 2>&1 | tail -40; docker ps -a
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: arcane
+          path: shots
+
+  # Unraid itself is no test machine, so this is the command its template turns into.
+  unraid:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install --quiet playwright
+          python3 - <<'E' > run.sh
+          import shlex, xml.etree.ElementTree as xml
+          app = xml.parse("qa/unraid/templates/mijascope.xml").getroot()
+          words = ["docker", "run", "-d", "--name", app.findtext("Name"), "--net", app.findtext("Network"), "-e", "HOST_OS=Unraid"]
+          for item in app.iter("Config"):
+              kind, target, value = item.get("Type"), item.get("Target"), item.get("Default")
+              words += {"Port": ["-p", f"{value}:{target}/{item.get('Mode')}"],
+                        "Path": ["-v", f"{value}:{target}:{item.get('Mode')}"],
+                        "Variable": ["-e", f"{target}={value}"]}[kind]
+          words += shlex.split(app.findtext("ExtraParams")) + [app.findtext("Repository")]
+          print(shlex.join(words))
+          E
+          cat run.sh
+          # Unraid makes the folder for its own nobody:users.
+          sudo install -d -o 99 -g 100 -m 777 /mnt/user/appdata/mijascope
+          echo "127.0.0.1 tower.local" | sudo tee -a /etc/hosts
+          bash run.sh
+          for _ in $(seq 60); do curl -fsS -o /dev/null http://localhost:8080/api/v1/health 2> /dev/null && break; sleep 0.25; done
+          python3 -u qa/visit.py "http://$(hostname -I | cut -d' ' -f1):8080" http://tower.local:8080
+          sudo ls -ln /mnt/user/appdata/mijascope
+          docker exec MijaScope sh -c 'echo "the console opens"'
