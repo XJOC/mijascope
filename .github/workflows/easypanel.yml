@@ -1,0 +1,46 @@
+name: easypanel template
+
+on:
+  push:
+    branches: [qa/easypanel]
+
+permissions:
+  contents: read
+
+jobs:
+  template:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Checks of the template repository
+        run: |
+          git clone --quiet --depth 1 https://github.com/easypanel-io/templates.git "$RUNNER_TEMP/templates"
+          cp -R qa/easypanel/mijascope "$RUNNER_TEMP/templates/templates/"
+          cp qa/easypanel/print-schema.ts "$RUNNER_TEMP/templates/scripts/"
+          cd "$RUNNER_TEMP/templates"
+          npm ci --no-audit --no-fund --silent
+          npx prettier --check templates/mijascope
+          npm run build-templates --silent
+          npx tsc -p . && echo "types ok"
+          npm run build --silent | tail -3
+          npx ts-node -r tsconfig-paths/register scripts/print-schema.ts | tee "$GITHUB_WORKSPACE/schema.json"
+          npx vite preview --port 4000 --strictPort > /dev/null 2>&1 &
+          for _ in $(seq 30); do curl -fsS -o /dev/null http://localhost:4000/ 2> /dev/null && break; sleep 0.5; done
+          cd "$GITHUB_WORKSPACE"
+          pip install --quiet playwright
+          python3 -u qa/easypanel/easypanel.py playground http://localhost:4000
+      - name: The same container over HTTPS, behind Traefik
+        run: |
+          # Something on the runner holds :443 now and then.
+          for _ in $(seq 30); do held="$(sudo ss -tulnp | grep ':443 ' || true)"; [ -z "$held" ] && break; echo "held: $held"; sleep 2; done
+          bash qa/easypanel/app.sh start
+          python3 -u qa/easypanel/easypanel.py app https://analytics-mijascope.easypanel.test
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: shots
+          path: shots
