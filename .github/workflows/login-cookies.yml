@@ -1,0 +1,41 @@
+name: login cookies
+
+on:
+  push:
+    branches: [qa/login-cookies]
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Safari
+        run: |
+          sudo safaridriver --enable
+          safaridriver -p 4444 &
+          sleep 3
+          address=$(ipconfig getifaddr en0)
+          python3 -u qa/cookies.py safari localhost 127.0.0.1 "$address" | sed "s/$address/SERVER/g" | tee -a "$GITHUB_STEP_SUMMARY"
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Chrome
+        run: |
+          "$CHROMEWEBDRIVER/chromedriver" --port=4444 >/dev/null &
+          sleep 3
+          address=$(hostname -I | cut -d' ' -f1)
+          python3 -u qa/cookies.py chrome localhost 127.0.0.1 "$address" | sed "s/$address/SERVER/g" | tee -a "$GITHUB_STEP_SUMMARY"
+          kill %1
+      - name: Firefox
+        if: ${{ always() }}
+        run: |
+          "$GECKOWEBDRIVER/geckodriver" --port 4444 >/dev/null 2>&1 &
+          sleep 3
+          address=$(hostname -I | cut -d' ' -f1)
+          python3 -u qa/cookies.py firefox localhost 127.0.0.1 "$address" | sed "s/$address/SERVER/g" | tee -a "$GITHUB_STEP_SUMMARY"
