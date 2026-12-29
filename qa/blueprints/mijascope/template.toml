@@ -1,0 +1,14 @@
+[variables]
+main_domain = "${domain}"
+
+[config]
+env = [
+  "# The address people open. Sign-in works from this address only.",
+  "# After you turn on HTTPS for the domain, change http to https here and deploy again.",
+  "PUBLIC_URL=http://${main_domain}",
+]
+
+[[config.domains]]
+serviceName = "mijascope"
+port = 8080
+host = "${main_domain}"

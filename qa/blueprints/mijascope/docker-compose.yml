@@ -1,0 +1,13 @@
+services:
+  mijascope:
+    image: ghcr.io/xjoc/mijhar:v2.20.1
+    restart: unless-stopped
+    env_file:
+      - .env
+    expose:
+      - 8080
+    volumes:
+      - mijascope-data:/var/lib/mijhar
+
+volumes:
+  mijascope-data: {}
