@@ -4,10 +4,10 @@
 
 # مِجهَر (MijaScope)
 
-**استكشف ما وراء الأرقام.**
+**لوحات بياناتك في 18 ميجا.**
 
-حوّل بياناتك إلى لوحات تفاعلية على خادمك. اتصل بقواعدك بصلاحية القراءة فقط، وانتقل من الرسم إلى الصفوف التي تفسّر الرقم.<br />
-[جرّب اللوحة في المتصفح](https://mijascope.pages.dev/?lang=ar#demo) · [أنشئ لوحة من ملف SQLite](docs/try-store.ar.md) · [نزّل مِجهَر لنظام Linux](https://github.com/XJOC/mijhar/releases/latest)
+بديل خفيف مفتوح المصدر عن Metabase، بواجهة عربية كاملة. شغّله على خادمك ليقرأ MySQL وMariaDB وPostgreSQL وSQLite دون أن يغيّرها.<br />
+[جرّب اللوحة في المتصفح](https://mijascope.pages.dev/ar/#demo) · [أنشئ لوحة من ملف SQLite](docs/try-store.ar.md) · [نزّل مِجهَر لنظام Linux](https://github.com/XJOC/mijhar/releases/latest)
 
 [![الإصدار](https://img.shields.io/github/v/release/XJOC/mijhar?style=flat-square&color=4cb5d5&label=الإصدار)](https://github.com/XJOC/mijhar/releases)
 [![الرخصة](https://img.shields.io/badge/الرخصة-MIT-4cb5d5?style=flat-square)](LICENSE)
@@ -25,6 +25,20 @@
 مبيعات حسب القناة · بيانات تجريبية · نسخة التطوير · [عرض&nbsp;الجوال](docs/assets/mobile-ar-light.png)
 
 </div>
+
+## أخف من Metabase
+
+<div dir="rtl">
+
+| | مِجهَر ٢٫٢٠٫٠ | Metabase 0.66.3.5 |
+| --- | --- | --- |
+| حجم التنزيل | **18 ميجابايت** | 867 ميجابايت |
+| أول تشغيل | **0.3 ثانية** | 38 ثانية |
+| الذاكرة عند الخمول | **16 ميجابايت** | 1.8 جيجابايت |
+
+</div>
+
+وسيط خمس جولات لكل أداة بالإعدادات الافتراضية، على خوادم Linux نظيفة بأربعة معالجات وذاكرة 16 جيجابايت، قبل وصل أي قاعدة. ويعمل مِجهَر على خادم بذاكرة 1 جيجابايت. أما Metabase فنفدت ذاكرته على خادم مثله في الجولات الخمس كلها. [كيف قسنا، وما يتفوّق فيه Metabase](docs/metabase-comparison.ar.md)
 
 ## الجديد في ٢٫٢٠
 
@@ -58,6 +72,8 @@ docker run -d --name mijhar --restart unless-stopped -p 127.0.0.1:8080:8080 -v m
 5. اختر **جديد ← استعلام SQL**. سمِّ السؤال واختر القاعدة واكتب استعلام قراءة. اضغط **تشغيل** ثم **حفظ السؤال**. مع MySQL أو MariaDB يمكنك أيضًا استخدام المنشئ المرئي من **جديد ← سؤال**.
 6. من صفحة السؤال المحفوظ اختر **أضف إلى لوحة**، وحدّد اللوحة ثم اضغط **أضف إلى اللوحة**.
 
+توقفت عند خطوة؟ [أخبرنا برقمها وبما ظهر لك](https://github.com/XJOC/mijhar/issues/new?title=%D8%A7%D9%84%D8%A8%D8%AF%D8%A1%20%D8%A7%D9%84%D8%B3%D8%B1%D9%8A%D8%B9%D8%8C%20%D8%A7%D9%84%D8%AE%D8%B7%D9%88%D8%A9%20). البلاغات عامة، فلا تكتب فيها كلمات مرور ولا بياناتك.
+
 بهذه الإعدادات، لا يمكن الوصول إلى مِجهَر إلا من جهازك. تظل قاعدة مِجهَر ومفتاح التشفير محفوظين في `mijhar-data` بعد إعادة التشغيل. لمشاركة اللوحة مع فريقك، اتبع [دليل التشغيل على خادم](docs/deploy/install.md#2-on-a-server-docker-with-a-settings-file) بالإنجليزية.
 
 ## ماذا تستطيع أن تفعل بمِجهَر؟
@@ -83,7 +99,7 @@ docker run -d --name mijhar --restart unless-stopped -p 127.0.0.1:8080:8080 -v m
 
 حجم حزمة Linux المضغوطة في [الإصدار ٢٫٢٠٫٠](https://github.com/XJOC/mijhar/releases/tag/v2.20.0) هو **13.81 MB** لمعمارية arm64 و**14.51 MB** لمعمارية amd64. بلغت الذاكرة المقيمة لعملية الخادم **14.03 MiB** على جهاز Linux بمعمارية arm64 في GitHub Actions قبل تشغيل أي استعلام للّوحات. هذا وسيط خمس تشغيلات جديدة، قسنا الذاكرة في كل منها بعد ثانية من أول فحص صحة ناجح.
 
-[القياسات حسب الإصدار](docs/releases/history.md) · [اختبار حمل سابق على MySQL](docs/reports/readme-281.md) · [مقارنة سابقة مع Metabase في Docker](docs/reports/readme-launch.md)
+[القياسات حسب الإصدار](docs/releases/history.md) · [اختبار حمل سابق على MySQL](docs/reports/readme-281.md) · [المقارنة مع Metabase](docs/metabase-comparison.ar.md)
 
 ## الترقية إلى ٢٫٢٠
 

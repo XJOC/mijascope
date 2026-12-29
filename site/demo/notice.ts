@@ -14,7 +14,7 @@ export function notice() {
     if (confirm(ar ? 'حذف تعديلات التجربة واستعادة العينة؟' : 'Discard demo changes and restore the sample?')) reset();
   };
   const home = document.createElement('a');
-  home.href = ar ? '/?lang=ar' : '/?lang=en';
+  home.href = ar ? '/ar/' : '/';
   home.textContent = ar ? 'الموقع' : 'Website';
   bar.append(caption, note, button, home);
   document.body.prepend(bar);

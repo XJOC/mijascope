@@ -4,9 +4,9 @@
 
 # MijaScope
 
-**See deeper into your data.**
+**Dashboards in 18 MB.**
 
-Build interactive dashboards on your own server. Connect to your databases with read-only access and explore the rows behind a chart.<br />
+A light, open-source alternative to Metabase. Run it on your own server to read MySQL, MariaDB, PostgreSQL and SQLite without changing them.<br />
 [Try the live demo](https://mijascope.pages.dev/#demo) · [Build a SQLite dashboard](docs/try-store.md) · [Download for Linux](https://github.com/XJOC/mijhar/releases/latest)
 
 [![Release](https://img.shields.io/github/v/release/XJOC/mijhar?style=flat-square&color=4cb5d5)](https://github.com/XJOC/mijhar/releases)
@@ -25,6 +25,16 @@ Build interactive dashboards on your own server. Connect to your databases with 
 Sales by channel · Sample data · [Phone&nbsp;view](docs/assets/mobile-light.png)
 
 </div>
+
+## Lighter than Metabase
+
+| | MijaScope v2.20.0 | Metabase v0.66.3.5 |
+| --- | ---: | ---: |
+| Download | **18 MB** | 867 MB |
+| First start | **0.3 s** | 38 s |
+| Memory at rest | **16 MB** | 1.8 GB |
+
+Median of five runs each, with default settings on clean Linux servers with 4 processors and 16 GB of memory, before connecting any data. MijaScope also starts on a server with 1 GB of memory, where Metabase ran out in all five runs. [How we measured, and where Metabase does more](docs/metabase-comparison.md)
 
 ## New in v2.20
 
@@ -58,6 +68,8 @@ docker run -d --name mijhar --restart unless-stopped -p 127.0.0.1:8080:8080 -v m
 5. Choose **New → SQL query**. Name your question, select the database and enter a read-only query. Choose **Run**, then **Save question**. With MySQL or MariaDB, **New → Question** also offers a visual builder.
 6. On the saved question page, select **Add to a dashboard**, choose the dashboard and confirm with **Add to dashboard**.
 
+Stuck on a step? [Tell us which one and what you saw](https://github.com/XJOC/mijhar/issues/new?title=Quick%20start%2C%20step%20). Issues are public, so leave out passwords and your data.
+
 Only this computer can reach MijaScope with these settings. The `mijhar-data` volume keeps its SQLite database and encryption key across restarts. To share your dashboard with your team, [deploy MijaScope on a server](docs/deploy/install.md#2-on-a-server-docker-with-a-settings-file).
 
 ## What you can do
@@ -83,7 +95,7 @@ Only this computer can reach MijaScope with these settings. The `mijhar-data` vo
 
 The [v2.20.0 release](https://github.com/XJOC/mijhar/releases/tag/v2.20.0) includes compressed Linux archives of **13.81 MB** for arm64 and **14.51 MB** for amd64. On a Linux arm64 GitHub Actions runner, the server used **14.03 MiB** of resident memory before any dashboard queries. This is the median of five fresh starts, measured one second after the first successful health check.
 
-[Measurements by release](docs/releases/history.md) · [Earlier MySQL load test](docs/reports/readme-281.md) · [Historical Docker comparison with Metabase](docs/reports/readme-launch.md)
+[Measurements by release](docs/releases/history.md) · [Earlier MySQL load test](docs/reports/readme-281.md) · [Comparison with Metabase](docs/metabase-comparison.md)
 
 ## Upgrading to v2.20
 

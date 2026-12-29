@@ -2,13 +2,13 @@
 
 [العربية](try-store.ar.md) · [Back to MijaScope](../README.md)
 
-[Open the sales demo](https://mijascope.pages.dev/#demo) and look at the West region. Three orders came from just two buyers. Who ordered twice?
+Two buyers placed three orders in the West region of a small sample store. Who ordered twice?
 
 Use MijaScope to find out with two SQL queries. You'll create a local SQLite file with four sample orders, save a dashboard and reopen it. Your own database stays disconnected.
 
 ## Start a sample store
 
-Use a macOS or Linux terminal with Python 3, Docker running locally and port `18080` free. Start in a writable directory. The name `mijascope-trial` must be available for both the folder and the container. The v2.12.2 app and image still use the name **Mijhar**.
+Use a macOS or Linux terminal with Python 3, Docker running locally and port `18080` free. Start in a writable directory. The name `mijascope-trial` must be available for both the folder and the container. The app and image still use the name **Mijhar**.
 
 Paste the block once. It creates `mijascope-trial/orders.db` and mounts only that file [read-only](https://docs.docker.com/engine/storage/bind-mounts/#use-a-read-only-bind-mount). Your account and dashboard live in a separate Docker volume.
 
@@ -113,11 +113,13 @@ If you used Docker, stop the trial with `docker stop mijascope-trial`. Keep the 
 
 Reopen [Home](http://localhost:18080/) and go to **Shop → Sales**. You should see the same three numbers.
 
+Stuck on a step? [Tell us which one and what you saw](https://github.com/XJOC/mijhar/issues/new?title=SQLite%20tutorial%2C%20step%20). Issues are public, so leave out passwords and your data.
+
 ## Check net sales
 
-In the [demo](https://mijascope.pages.dev/#demo), keep **West** and **All channels** selected. Switch from **Gross** to **Net**. Sales drop from 350 to 305 SAR. Where did the 45 SAR go?
+The three orders in the West came to 350 SAR before refunds and discounts. How much did the store keep?
 
-Run the first query again in a new SQL question with `SUM(gross - refund - discount) AS net_sar` in place of `SUM(gross) AS sales_sar`. The same three orders include 30 SAR in refunds and 15 SAR in discounts. The buyer count stays at two.
+Run the first query again in a new SQL question with `SUM(gross - refund - discount) AS net_sar` in place of `SUM(gross) AS sales_sar`. Net sales come to 305 SAR, because the same three orders include 30 SAR in refunds and 15 SAR in discounts. The buyer count stays at two.
 
 ## Finish the trial
 

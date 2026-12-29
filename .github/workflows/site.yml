@@ -11,6 +11,7 @@ on:
       - 'frontend/**'
       - 'Cargo.lock'
       - 'scripts/package-site.sh'
+      - 'scripts/site-pages.mjs'
       - '.github/workflows/site.yml'
   workflow_dispatch:
 
@@ -66,7 +67,7 @@ jobs:
           worker=${engines[0]#target/site-public/}
           for attempt in {1..15}; do
             ready=true
-            for asset in index.html site.css site.js motion.js demo/index.html "${entry#/}" "$worker"; do
+            for asset in index.html ar/index.html site.css site.js motion.js demo/index.html "${entry#/}" "$worker"; do
               path=${asset%index.html}
               if ! curl --max-time 10 -fsS -D "$RUNNER_TEMP/headers" \
                 "https://mijascope.pages.dev/$path?rev=$GITHUB_SHA" -o "$RUNNER_TEMP/live" \
@@ -80,7 +81,9 @@ jobs:
                 break
               fi
             done
-            if [ "$ready" = true ]; then exit 0; fi
+            # Without its own page, an unknown address answers 200 with the home page.
+            missing=$(curl --max-time 10 -sS -o /dev/null -w '%{http_code}' "https://mijascope.pages.dev/missing-$GITHUB_SHA") || missing=
+            if [ "$ready" = true ] && [ "$missing" = 404 ]; then exit 0; fi
             sleep 5
           done
           echo 'Production files or policy did not match the release.' >&2

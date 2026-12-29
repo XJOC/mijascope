@@ -1,7 +1,9 @@
 @font-face { font-family: Plex; src: url(../frontend/src/assets/fonts/ibm-plex-sans-arabic-latin-400.woff2); font-display: swap; }
 @font-face { font-family: Plex; src: url(../frontend/src/assets/fonts/ibm-plex-sans-arabic-latin-500.woff2); font-weight: 500; font-display: swap; }
 @font-face { font-family: Plex; src: url(../frontend/src/assets/fonts/ibm-plex-sans-arabic-latin-600.woff2); font-weight: 600; font-display: swap; }
-@font-face { font-family: Alyamama; src: url(../frontend/src/assets/fonts/alyamama-arabic.woff2); font-weight: 100 900; font-display: swap; }
+/* The Arabic file also holds a few Latin letters. Without a range, one of them
+   would replace the same letter of Plex inside an English word. */
+@font-face { font-family: Alyamama; src: url(../frontend/src/assets/fonts/alyamama-arabic.woff2); font-weight: 100 900; font-display: swap; unicode-range: U+0-40, U+600-8FF, U+2000-22FF, U+FB50-FEFF; }
 @font-face { font-family: JetBrains; src: url(../frontend/src/assets/fonts/jetbrains-mono-latin.woff2); font-display: swap; }
 :root {
   color-scheme: dark;
@@ -24,7 +26,7 @@
 * { box-sizing: border-box; }
 ::selection { color: var(--on); background: var(--accent); }
 html { scrollbar-color: var(--muted) var(--bg); }
-.no-script :is(.views, #copy, #theme, #language) { display: none; }
+.no-script :is(.views, #copy, #theme) { display: none; }
 .no-script .intro { grid-column: 1/-1; }
 noscript a { color: var(--link); }
 [hidden], .moon, [data-theme="light"] .sun { display: none; }
@@ -99,10 +101,25 @@ h1:lang(ar) { font: 800 clamp(3.5rem, 6.7vw, 6rem)/1.14 var(--font); }
 section[id] { scroll-margin-block-start: var(--l); }
 .button:not(.primary), #motion { border-color: color-mix(in srgb, var(--body) 50%, var(--bg)); }
 .button:not(.primary):hover { border-color: var(--ink); }
-.tour { padding-block: clamp(36px, 4vw, 64px) var(--space); border-block-start: 1px solid var(--seam); }
+.measured, .tour { border-block-start: 1px solid var(--seam); }
+.measured { padding-block: clamp(36px, 4vw, 64px); }
+.measured ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--xl) var(--gap); padding: 0; margin-block: 32px; list-style: none; }
+.measured h2 { margin-block-end: var(--m); }
+.measured h3 { font-size: var(--copy); }
+.measured dl { display: grid; gap: var(--m); margin: var(--s) 0 0; }
+.measured dl div { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: var(--s) var(--m); color: var(--body); }
+.measured dd { margin: 0; }
+.ours dd { font-size: clamp(1.75rem, 2.6vw, 2.25rem); font-weight: 600; line-height: 1.2; color: var(--ink); }
+.bar { grid-column: 1 / -1; width: 100%; height: 6px; stroke: none; fill: var(--muted); }
+.ours .bar { fill: var(--accent); }
+[dir="rtl"] .bar { transform: scaleX(-1); }
+.method { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: var(--s) var(--gap); }
+.method p { max-width: 62ch; text-wrap: pretty; }
+.method .resources { margin: 0; }
+.tour { padding-block: clamp(36px, 4vw, 64px) var(--space); }
 #example, figcaption { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--l) var(--xl); }
 #example { scroll-margin-block-start: var(--xl); }
-.tour h2, .install h2 { font-weight: 500; font-size: clamp(2rem, 3.5vw, 3rem); line-height: 1.15; text-wrap: balance; }
+.measured h2, .tour h2, .install h2 { font-weight: 500; font-size: clamp(2rem, 3.5vw, 3rem); line-height: 1.15; text-wrap: balance; }
 h2:lang(en) { letter-spacing: -.035em; }
 h2:lang(ar) { line-height: 1.45; }
 .install h2 { margin-block-end: var(--xl); }
@@ -127,6 +144,9 @@ code { font: 400 var(--label)/1.8 var(--mono); overflow-wrap: anywhere; }
 .command button { flex: none; max-width: 100%; }
 #notice:not(:empty) { color: var(--link); margin-block-end: var(--l); }
 .resources { gap: var(--s) var(--xl); flex-wrap: wrap; }
+.missing { display: grid; gap: var(--space); padding-block: var(--space); }
+.missing p { margin-block-start: var(--m); }
+.missing .button { width: fit-content; margin-block-start: var(--xl); }
 footer { padding-block: 32px; flex-wrap: wrap; }
 footer .brand { margin-inline-end: auto; }
 [dir="rtl"] footer .brand { margin-inline: auto 0; }
@@ -149,6 +169,7 @@ footer .brand { margin-inline-end: auto; }
   figcaption { margin-block: var(--m); }
 }
 @media (max-width: 760px) {
+  .measured ul { grid-template-columns: 1fr; margin-block: var(--xl); }
   .command { padding: var(--l); }
   footer.row { gap: var(--s) var(--l); }
   footer .brand { width: 100%; }

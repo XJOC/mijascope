@@ -49,7 +49,7 @@ const site = {
     if (id === '\0site-icon') {
       return "export * from '/src/features/identity/brand.ts'; export const tabIconHref = () => '/demo/favicon.svg';";
     }
-    if (id === '\0site-exit') return "export const loginPageUrl = () => '/?lang=' + document.documentElement.lang;";
+    if (id === '\0site-exit') return "export const loginPageUrl = () => document.documentElement.lang === 'ar' ? '/ar/' : '/';";
     if (id === '\0server-exports') return 'export const ExportPanel = () => null;';
   },
   transform(code, id) {

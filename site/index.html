@@ -1,19 +1,25 @@
 <!doctype html>
-<html class="no-script" lang="en" dir="ltr" data-theme="dark">
+<html class="no-script" lang="en" data-ar-lang="ar" dir="ltr" data-ar-dir="rtl" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="dark light">
-  <title>MijaScope — Open-source, self-hosted dashboards</title>
-  <meta name="description" content="Build interactive dashboards on your own server. Explore read-only data from MySQL, MariaDB, PostgreSQL and SQLite with MijaScope. Try the demo in your browser.">
-  <meta property="og:title" content="MijaScope — See deeper into your data.">
-  <meta property="og:description" content="Explore a sample sales dashboard, then build your own. Open source, self-hosted and bilingual.">
+  <title data-ar="مِجهَر (MijaScope): بديل خفيف مفتوح المصدر عن Metabase">MijaScope: a light, open-source alternative to Metabase</title>
+  <meta name="description" content="Self-hosted dashboards in an 18 MB download. MijaScope starts in about a second and reads MySQL, MariaDB, PostgreSQL and SQLite without changing them. Try it in your browser." data-ar-content="لوحات بيانات على خادمك، حجم تنزيلها 18 ميجابايت. يعمل مِجهَر خلال ثانية تقريبًا بواجهة عربية كاملة، ويقرأ MySQL وMariaDB وPostgreSQL وSQLite دون أن يغيّرها. جرّبه في متصفحك.">
+  <link rel="canonical" href="https://mijascope.pages.dev/" data-ar-href="https://mijascope.pages.dev/ar/">
+  <link rel="alternate" hreflang="en" href="https://mijascope.pages.dev/">
+  <link rel="alternate" hreflang="ar" href="https://mijascope.pages.dev/ar/">
+  <link rel="alternate" hreflang="x-default" href="https://mijascope.pages.dev/">
+  <meta property="og:title" content="Dashboards in 18 MB. A light, open-source alternative to Metabase." data-ar-content="لوحات بياناتك في 18 ميجا. بديل خفيف مفتوح المصدر عن Metabase.">
+  <meta property="og:description" content="Self-hosted, read-only access to MySQL, MariaDB, PostgreSQL and SQLite. Try it in your browser with no sign-up." data-ar-content="على خادمك، بواجهة عربية كاملة وصلاحية قراءة فقط لقواعد MySQL وMariaDB وPostgreSQL وSQLite. جرّبه في متصفحك بلا تسجيل.">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="https://mijascope.pages.dev/previews/dashboard-dark.png">
+  <meta property="og:url" content="https://mijascope.pages.dev/" data-ar-content="https://mijascope.pages.dev/ar/">
+  <meta property="og:image" content="https://mijascope.pages.dev/previews/card.png" data-ar-content="https://mijascope.pages.dev/previews/card-ar.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="MijaScope: dashboards in 18 MB. A light, open-source alternative to Metabase." data-ar-content="مِجهَر: لوحات بياناتك في 18 ميجا. بديل خفيف مفتوح المصدر عن Metabase.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="google-site-verification" content="4GXNzRSKvP6wssdzBbZhjUkOLAq8xd_9QVaG9tla_FM">
-  <link rel="alternate" hreflang="en" href="https://mijascope.pages.dev/">
-  <link rel="alternate" hreflang="ar" href="https://mijascope.pages.dev/?lang=ar">
   <link rel="icon" href="../docs/assets/logo.svg">
   <link rel="stylesheet" href="site.css">
   <script defer src="motion.js"></script>
@@ -26,24 +32,23 @@
       <circle class="pupil" cx="13" cy="13" r="4" stroke="none"/>
     </symbol>
     <symbol id="external" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
-    <symbol id="database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></symbol>
   </svg>
   <header>
     <div class="wrap row">
       <a class="brand" href="#home" dir="ltr"><svg aria-hidden="true"><use href="#lens"/></svg>MijaScope</a>
-      <button id="menu" aria-controls="navigation" aria-expanded="false" aria-label="Menu">
+      <button id="menu" aria-controls="navigation" aria-expanded="false" aria-label="Menu" data-ar-aria-label="القائمة">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
       </button>
       <nav id="navigation" class="row">
-        <a data-demo href="demo/?lang=en" data-ar="التجربة">Demo</a>
+        <a data-demo href="demo/?lang=en" data-ar-href="../demo/?lang=ar" data-ar="التجربة">Demo</a>
         <a href="#product" data-ar="جولة">Tour</a>
         <a href="#install" data-ar="التثبيت">Install</a>
-        <a href="https://github.com/XJOC/mijhar#quick-start" data-doc="README.ar.md#البدء-السريع">
+        <a href="https://github.com/XJOC/mijhar#quick-start" data-ar-href="https://github.com/XJOC/mijhar/blob/main/README.ar.md#البدء-السريع">
           <span data-ar="الدليل">Docs</span><svg aria-hidden="true"><use href="#external"/></svg>
         </a>
       </nav>
       <div class="tools row">
-        <a id="language" href="?lang=ar" lang="ar" hreflang="ar">العربية</a>
+        <a id="language" href="ar/" data-ar-href="../" lang="ar" data-ar-lang="en" hreflang="ar" data-ar-hreflang="en" data-ar="English">العربية</a>
         <button id="theme" aria-label="Switch to light mode" title="Switch to light mode">
           <svg aria-hidden="true" viewBox="0 0 24 24" class="sun">
             <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
@@ -61,17 +66,17 @@
   <main>
     <section class="hero wrap">
       <div class="intro">
-        <h1><span data-ar="استكشف ما">See deeper</span> <span data-ar="وراء الأرقام.">into your data.</span></h1>
-        <p class="lead" data-ar="مِجهَر أداة مفتوحة المصدر لبناء لوحات تفاعلية على خادمك. تتبّع مصدر كل رقم بصلاحية القراءة فقط.">Build open-source dashboards on your own server. Explore the rows behind each chart with read-only access.</p>
+        <h1><span data-ar="لوحات بياناتك">Dashboards</span> <span data-ar="في 18 ميجا.">in 18 MB.</span></h1>
+        <p class="lead" data-ar="مِجهَر بديل خفيف مفتوح المصدر عن Metabase، بواجهة عربية كاملة. شغّله على خادمك ليقرأ MySQL وMariaDB وPostgreSQL وSQLite دون أن يغيّرها.">A light, open-source alternative to Metabase. Run it on your own server to read MySQL, MariaDB, PostgreSQL and SQLite without changing them.</p>
         <div class="actions row">
-          <a class="button primary" data-demo href="demo/?lang=en"><span data-ar="جرّب مِجهَر">Try MijaScope</span><svg aria-hidden="true"><use href="#external"/></svg></a>
-          <a class="button" data-demo="/data" href="demo/?lang=en#/data"><svg aria-hidden="true"><use href="#database"/></svg><span data-ar="تصفّح البيانات">Browse data</span></a>
+          <a class="button primary" data-demo href="demo/?lang=en" data-ar-href="../demo/?lang=ar"><span data-ar="جرّب مِجهَر">Try MijaScope</span><svg aria-hidden="true"><use href="#external"/></svg></a>
+          <a class="button" href="#install"><span data-ar="ثبّته على جهازك">Install it</span></a>
         </div>
       </div>
       <div class="scene" hidden>
         <div class="optics">
           <canvas id="terrain" aria-hidden="true" width="1680" height="1080"></canvas>
-          <div id="points" role="group" aria-label="November sales by city"></div>
+          <div id="points" role="group" aria-label="November sales by city" data-ar-aria-label="مبيعات نوفمبر حسب المدينة"></div>
           <a id="reading" hidden>
             <span id="place"></span>
             <span class="amount"><strong id="price"></strong><svg aria-hidden="true"><use href="#external"/></svg></span>
@@ -82,9 +87,44 @@
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 8-4 4 4 4m12-8 4 4-4 4M2 12h20"/></svg>
             <span data-ar="اسحب لمقارنة مبيعات المدن">Drag to compare city sales</span>
           </p>
-          <button id="motion" hidden aria-label="Pause animation">
+          <button id="motion" hidden aria-label="Pause animation" data-ar-aria-label="إيقاف الحركة">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M9 5v14m6-14v14"/><path class="play" d="m8 5 11 7-11 7Z"/></svg>
           </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap measured" id="compare" aria-labelledby="measured">
+      <h2 id="measured" data-ar="أخف من Metabase">Lighter than Metabase</h2>
+      <p data-ar="يعمل على خادم بذاكرة 1&nbsp;جيجابايت. أما Metabase فنفدت ذاكرته على خادم مثله في الجولات الخمس كلها.">It starts on a server with 1&nbsp;GB of memory, where Metabase ran out in all five runs.</p>
+      <ul>
+        <li>
+          <h3 data-ar="حجم التنزيل">Download</h3>
+          <dl>
+            <div class="ours"><dt data-ar="مِجهَر">MijaScope</dt><dd data-ar="18 ميجابايت">18 MB</dd><svg class="bar" aria-hidden="true" viewBox="0 0 867 1" preserveAspectRatio="none"><path d="M0 0h18v1H0z"/></svg></div>
+            <div><dt lang="en">Metabase</dt><dd data-ar="867 ميجابايت">867 MB</dd><svg class="bar" aria-hidden="true" viewBox="0 0 867 1" preserveAspectRatio="none"><path d="M0 0h867v1H0z"/></svg></div>
+          </dl>
+        </li>
+        <li>
+          <h3 data-ar="أول تشغيل">First start</h3>
+          <dl>
+            <div class="ours"><dt data-ar="مِجهَر">MijaScope</dt><dd data-ar="0.3 ثانية">0.3 s</dd><svg class="bar" aria-hidden="true" viewBox="0 0 380 1" preserveAspectRatio="none"><path d="M0 0h3v1H0z"/></svg></div>
+            <div><dt lang="en">Metabase</dt><dd data-ar="38 ثانية">38 s</dd><svg class="bar" aria-hidden="true" viewBox="0 0 380 1" preserveAspectRatio="none"><path d="M0 0h380v1H0z"/></svg></div>
+          </dl>
+        </li>
+        <li>
+          <h3 data-ar="الذاكرة عند الخمول">Memory at rest</h3>
+          <dl>
+            <div class="ours"><dt data-ar="مِجهَر">MijaScope</dt><dd data-ar="16 ميجابايت">16 MB</dd><svg class="bar" aria-hidden="true" viewBox="0 0 1820 1" preserveAspectRatio="none"><path d="M0 0h16v1H0z"/></svg></div>
+            <div><dt lang="en">Metabase</dt><dd data-ar="1.8 جيجابايت">1.8 GB</dd><svg class="bar" aria-hidden="true" viewBox="0 0 1820 1" preserveAspectRatio="none"><path d="M0 0h1820v1H0z"/></svg></div>
+          </dl>
+        </li>
+      </ul>
+      <div class="method">
+        <p data-ar="وسيط خمس جولات لكل أداة بالإعدادات الافتراضية، على خوادم Linux نظيفة بأربعة معالجات وذاكرة 16&nbsp;جيجابايت، قبل وصل أي قاعدة.">Median of five runs each, with default settings on clean Linux servers with 4 processors and 16&nbsp;GB of memory, before connecting any data.</p>
+        <div class="resources row">
+          <a class="link" href="https://github.com/XJOC/mijhar/blob/main/docs/metabase-comparison.md" data-ar-href="https://github.com/XJOC/mijhar/blob/main/docs/metabase-comparison.ar.md"><span data-ar="كيف قسنا">How we measured</span><svg aria-hidden="true"><use href="#external"/></svg></a>
+          <a class="link" href="https://github.com/XJOC/mijhar/blob/main/docs/deploy/metabase-en.md" data-ar-href="https://github.com/XJOC/mijhar/blob/main/docs/deploy/metabase.md"><span data-ar="النقل من Metabase">Move from Metabase</span><svg aria-hidden="true"><use href="#external"/></svg></a>
         </div>
       </div>
     </section>
@@ -92,7 +132,7 @@
     <section class="wrap tour" id="product" aria-labelledby="tour-title">
       <div id="example">
         <h2 id="tour-title" data-ar="استكشف مِجهَر">Explore MijaScope</h2>
-        <div class="views" role="group" aria-label="Product previews">
+        <div class="views" role="group" aria-label="Product previews" data-ar-aria-label="معاينات مِجهَر">
           <button data-view="dashboard" aria-pressed="true" aria-controls="screen" data-ar="اللوحات">Dashboards</button>
           <button data-view="data" aria-pressed="false" aria-controls="screen" data-ar="البيانات">Data</button>
           <button data-view="question" aria-pressed="false" aria-controls="screen" data-ar="الأسئلة">Questions</button>
@@ -100,15 +140,15 @@
       </div>
       <figure id="screen">
         <figcaption>
-          <p aria-live="polite" id="caption">Filter November sales by channel, then select a city to see the figures behind its total.</p>
-          <a class="link" id="open-screen" href="demo/?lang=en#/dashboards/1">
-            <span>Open dashboard</span><svg aria-hidden="true"><use href="#external"/></svg>
+          <p aria-live="polite" id="caption" data-ar="صفِّ مبيعات نوفمبر حسب قناة البيع، ثم اختر مدينة لتستعرض تفاصيل مبيعاتها.">Filter November sales by channel, then select a city to see the figures behind its total.</p>
+          <a class="link" id="open-screen" href="demo/?lang=en#/dashboards/1" data-ar-href="../demo/?lang=ar#/dashboards/1">
+            <span data-ar="افتح اللوحة">Open dashboard</span><svg aria-hidden="true"><use href="#external"/></svg>
           </a>
         </figcaption>
-        <a id="full" href="demo/?lang=en#/dashboards/1">
+        <a id="full" href="demo/?lang=en#/dashboards/1" data-ar-href="../demo/?lang=ar#/dashboards/1">
           <picture>
-            <source media="(max-width: 600px)" srcset="previews/mobile-dark.png" width="780" height="3246">
-            <img id="preview" src="previews/dashboard-dark.png" width="1650" height="1085" loading="lazy" alt="Sales overview in the MijaScope demo store">
+            <source media="(max-width: 600px)" srcset="previews/mobile-dark.png" data-ar-srcset="../previews/mobile-ar-dark.png" width="780" height="3246">
+            <img id="preview" src="previews/dashboard-dark.png" data-ar-src="../previews/dashboard-ar-dark.png" width="1650" height="1085" loading="lazy" alt="Sales overview in the MijaScope demo store" data-ar-alt="لوحة أداء المبيعات في متجر مِجهَر التجريبي">
           </picture>
         </a>
       </figure>
@@ -127,10 +167,10 @@
         </div>
         <div id="notice" role="status"></div>
         <p><span data-ar="افتح ">Open </span><a href="http://localhost:8080/" dir="ltr">http://localhost:8080</a><span data-ar=" وأنشئ حساب المدير. إذا كنت تستخدم PostgreSQL أو SQLite فاتّبع دليل التثبيت أولًا."> and create the admin account. For PostgreSQL or SQLite, follow the install guide first.</span></p>
+        <p data-ar="تثبّته على خادم؟ جهّز له عنوان HTTPS أولًا، فتسجيل الدخول بلا HTTPS لا يعمل إلا على جهازك نفسه.">Installing on a server? Give it an HTTPS address first. Without HTTPS, sign-in works only on the same computer.</p>
         <div class="resources row">
-          <a class="link" href="https://github.com/XJOC/mijhar/blob/main/docs/deploy/install.md" data-doc="README.ar.md#البدء-السريع"><span data-ar="دليل التثبيت">Install guide</span><svg aria-hidden="true"><use href="#external"/></svg></a>
+          <a class="link" href="https://github.com/XJOC/mijhar/blob/main/docs/deploy/install.md" data-ar-href="https://github.com/XJOC/mijhar/blob/main/README.ar.md#البدء-السريع"><span data-ar="دليل التثبيت">Install guide</span><svg aria-hidden="true"><use href="#external"/></svg></a>
           <a class="link" href="https://github.com/XJOC/mijhar/releases/latest"><span data-ar="تنزيل إصدار Linux">Download for Linux</span><svg aria-hidden="true"><use href="#external"/></svg></a>
-          <a class="link" href="https://github.com/XJOC/mijhar/blob/main/docs/deploy/metabase-en.md" data-doc="docs/deploy/metabase.md"><span data-ar="النقل من Metabase">Move from Metabase</span><svg aria-hidden="true"><use href="#external"/></svg></a>
         </div>
       </div>
     </section>

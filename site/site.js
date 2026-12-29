@@ -2,7 +2,9 @@
 
 const $ = selector => document.querySelector(selector);
 const root = document.documentElement;
-const arabic = new URLSearchParams(location.search).get("lang") === "ar";
+const arabic = root.lang === "ar";
+// Both pages load this file, and the Arabic one sits a folder deeper.
+const home = new URL(".", document.currentScript.src).pathname;
 const t = (en, ar) => arabic ? ar : en;
 const cities = [
   [t("Dammam", "الدمام"), 216179],
@@ -41,30 +43,18 @@ let view = "dashboard";
 let selected = 2;
 
 function address(route) {
-  return "demo/?lang=" + root.lang + "&theme=" + root.dataset.theme + (route ? "#" + route : "");
+  return home + "demo/?lang=" + root.lang + "&theme=" + root.dataset.theme + (route ? "#" + route : "");
 }
 
-function translate() {
-  if (arabic) {
-    root.lang = "ar";
-    root.dir = "rtl";
-    document.title = "مِجهَر (MijaScope) — لوحات تفاعلية مفتوحة المصدر على خادمك";
-    $('meta[name="description"]').content = "استكشف بياناتك من خلال لوحات مِجهَر التفاعلية على خادمك بصلاحية القراءة فقط. جرّب مثال المبيعات بالعربية في متصفحك.";
-    for (const node of document.querySelectorAll("[data-ar]")) node.textContent = node.dataset.ar;
-    for (const node of document.querySelectorAll("[data-doc]")) {
-      node.href = "https://github.com/XJOC/mijhar/blob/main/" + node.dataset.doc;
-    }
-    $(".views").setAttribute("aria-label", "معاينات مِجهَر");
-    $("#menu").setAttribute("aria-label", "القائمة");
-    $("#points").setAttribute("aria-label", "مبيعات نوفمبر حسب المدينة");
-    const link = $("#language");
-    link.lang = link.hreflang = "en";
-    link.textContent = "English";
-    link.href = "?lang=en";
-  }
-  const refreshLink = () => { $("#language").hash = location.hash; };
-  addEventListener("hashchange", refreshLink);
-  refreshLink();
+// Links shared before Arabic had its own page carry the language in the query.
+function openLanguage() {
+  if (arabic || new URLSearchParams(location.search).get("lang") !== "ar") return false;
+  location.replace(home + "ar/" + location.hash);
+  return true;
+}
+
+function keepPlace() {
+  $("#language").hash = location.hash;
 }
 
 function preview() {
@@ -79,8 +69,8 @@ function preview() {
   $("#open-screen").href = $("#full").href = address(screen.route);
   $("#preview").alt = screen.alt;
   $("source").height = screen.mobileHeight;
-  $("source").srcset = "previews/" + mobile + suffix;
-  $("#preview").src = "previews/" + view + suffix;
+  $("source").srcset = home + "previews/" + mobile + suffix;
+  $("#preview").src = home + "previews/" + view + suffix;
 }
 
 function money(amount) {
@@ -135,7 +125,6 @@ function menu(open) {
   $("#menu").setAttribute("aria-expanded", String(open));
 }
 
-translate();
 cities.forEach(([city, value], index) => {
   const point = document.createElement("button");
   point.dataset.city = index;
@@ -174,5 +163,7 @@ function openDemo() {
 }
 
 theme(initial);
+addEventListener("hashchange", keepPlace);
 addEventListener("hashchange", openDemo);
-openDemo();
+keepPlace();
+if (!openLanguage()) openDemo();
