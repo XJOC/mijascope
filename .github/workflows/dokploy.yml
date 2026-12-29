@@ -1,0 +1,16 @@
+name: dokploy template
+
+on:
+  push:
+    branches: [qa/dokploy]
+
+permissions:
+  contents: read
+
+jobs:
+  published:
+    name: template with the published v2.20.0
+    uses: ./.github/workflows/dokploy-once.yml
+    with:
+      version: v2.20.0
+      load: false
