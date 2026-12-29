@@ -54,6 +54,7 @@ pub fn config(dir: &TempDir) -> TestResult<Config> {
         bind_addr: "127.0.0.1:0".parse()?,
         database_path: dir.path().join("app.db"),
         public_url: PUBLIC_URL.parse()?,
+        public_url_is_set: true,
         oidc: None,
         allowed_email_domains: Vec::new(),
         max_concurrent_queries: 4,

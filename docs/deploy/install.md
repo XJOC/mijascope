@@ -13,7 +13,7 @@ docker run -d --name mijhar --restart unless-stopped \
   ghcr.io/xjoc/mijhar:latest
 ```
 
-1. Open <http://localhost:8080>. Type the address exactly like this: Mijhar accepts changes only from the address it was started with, which is `http://localhost:8080` unless `PUBLIC_URL` says otherwise. `127.0.0.1` is another address to the browser.
+1. Open <http://localhost:8080>.
 2. The setup page asks for your email, your name and a password (10 to 128 characters). It creates the admin and signs you in (section 6).
 3. Open [Database connections](http://localhost:8080/settings/databases) and select **Add database**. Enter a display name and select the database type.
    - For MySQL or MariaDB, enter the host, port, user, password and database name. On Docker Desktop, use `host.docker.internal` to reach a database on this computer.
@@ -25,7 +25,7 @@ The identifier and the limits of a result (rows, size and time) are on the line 
 
 Inside the container, `localhost` refers to Mijhar itself. On Linux without Docker Desktop, add `--add-host=host.docker.internal:host-gateway` to the command and let the database listen on an address the container can reach.
 
-`-p 127.0.0.1:8080:8080` opens the port to this computer only. Everything Mijhar keeps is in the `mijhar-data` volume: the database `mijhar.db` and the key file `secret.key`, which Mijhar makes on its first start. Both survive restarting, removing the container and updating the image (section 10).
+Everything Mijhar keeps is in the `mijhar-data` volume: the database `mijhar.db` and the key file `secret.key`, which Mijhar makes on its first start. Both survive restarting, removing the container and updating the image (section 10).
 
 * The log: `docker logs mijhar`. Its first lines name the key file.
 * Stop and start: `docker stop mijhar`, `docker start mijhar`. With `--restart unless-stopped` it also starts again with Docker.
@@ -35,9 +35,20 @@ The image is built for `linux/amd64` and `linux/arm64`. Replace `latest` with a 
 
 The runtime image includes Debian's glibc, time zones and the shell tools used for [backup and restore](backup.md). Run health checks from the host. The image omits the package manager and general debugging tools.
 
+### From other devices on your network
+
+`-p 127.0.0.1:8080:8080` opens the port to this computer only. To open it to your private network as well:
+
+1. Create the admin account on this computer first. Until it exists, anyone who can reach the page can take it.
+2. Run `docker rm -f mijhar`. Your data stays in the volume.
+3. Run the command again with one more port option that names this computer's address on that network, such as `-p 192.168.1.20:8080:8080`. The address must be a fixed one: Docker cannot start the container while the computer has another.
+4. On the other device, open that address: `http://192.168.1.20:8080`. The computer's `.local` name works too if it has one, such as `http://nas.local:8080`.
+
+Do not leave the address out of the option. `-p 8080:8080` opens the port on every network the computer is on, the internet included.
+
 ## 2. On a server: Docker with a settings file
 
-To share Mijhar with colleagues, run it on a server behind a reverse proxy that serves HTTPS (section 7): the session cookie is `Secure`, and browsers send it over plain HTTP only to `localhost`. Put the server's settings in a file named `mijhar.env` (section 3). At least `PUBLIC_URL`, the address your colleagues open:
+To share Mijhar with colleagues, run it on a server behind a reverse proxy that serves HTTPS (section 7). Without it, anyone between them and the server can read their passwords and your data. Put the server's settings in a file named `mijhar.env` (section 3). At least `PUBLIC_URL`, the address your colleagues open:
 
 ```sh
 PUBLIC_URL=https://bi.example.com
@@ -63,13 +74,19 @@ curl http://127.0.0.1:8080/api/v1/health
 
 The answer is `{"status":"ok"}`. The log is in `docker logs mijhar`. Then create the first admin (section 6) before you publish the address.
 
+**Only want a quick look?** Run the command of section 1 on the server, then open a tunnel from your computer. Mijhar opens at <http://localhost:8080>, and the traffic travels inside SSH:
+
+```sh
+ssh -L 8080:localhost:8080 you@server
+```
+
 ## 3. Settings file
 
 Copy `.env.example` from the repository and fill in what you need. Every variable is documented there, and every one is optional. The main ones:
 
 | Variable | Meaning |
 | --- | --- |
-| `PUBLIC_URL` | The address users open, with no path (for example `https://bi.example.com`). Default `http://localhost:8080`. Requests that change data are rejected from any other origin. |
+| `PUBLIC_URL` | The address users open, with no path (for example `https://bi.example.com`). Without it, Mijhar opens at `localhost` and on a private network, on any port: at its address (`192.168.1.20`) or at a `.local` name (`nas.local`). Any other name and an internet address need it. Once set, sign-in and changes work from this address only. Links in mail and the address Google returns to start with it, so set it before you use either. |
 | `OIDC_ISSUER_URL`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | Optional server-managed provider. A configured client overrides dashboard management. Register `<PUBLIC_URL>/api/v1/auth/oidc/callback` as the redirect URL with it. |
 | `OIDC_ONLY` | Defaults to `false`. Set to `true` for provider-only sign-in. This closes both local web sign-in and web setup. See sections 6 and 8 before changing it. |
 | `ALLOWED_EMAIL_DOMAINS` | Optional: the email domains whose people may sign in with the provider, such as `example.com,example.org`. When it is set it wins over **Settings › Sign-in** in the app, which then shows the list read-only. Leave it out to manage the list on that screen (section 8). |
@@ -102,7 +119,7 @@ For customer data, require TLS on the database server and configure a URL with c
 
 The MySQL connection form uses the driver's preferred mode. Use the URL option for enforced verification. Confirm encrypted connections on the database side before enabling reports. Use TLS for SMTP as well. Store the environment file and credentials with restricted access, outside source control and support bundles. Keep a record of credential owners and rotation dates. Plan a separate recovery procedure for the encryption key in section 9.
 
-After any change to the settings file, restart the server.
+After any change to the settings file, restart the server with `sudo systemctl restart mijhar`. A Docker container reads the file only when it is made, so `docker restart` changes nothing: run `docker rm -f mijhar`, then the command of section 2 again. Your data stays in the volume.
 
 The file holds secrets: only root and the `mijhar` group should be able to read it.
 
@@ -212,7 +229,18 @@ After signing in as admin and [testing the database connection](#1-on-your-own-c
 
 ## 7. HTTPS
 
-The reverse proxy (nginx, Caddy or another) serves HTTPS on `PUBLIC_URL` and forwards every path to `127.0.0.1:8080`, passing the `Host` header unchanged. The server sends its scripts and styles already compressed and the data as it is, so turn on gzip in the proxy for `application/json` and `text/csv`. See `docs/deploy/https.md`.
+The reverse proxy (nginx, Caddy or another) serves HTTPS on `PUBLIC_URL` and forwards every path to `127.0.0.1:8080`, passing the `Host` header unchanged. The server sends its scripts and styles already compressed and the data as it is, so turn on gzip in the proxy for `application/json` and `text/csv`.
+
+With [Caddy](https://caddyserver.com/docs/quick-starts/reverse-proxy) this is the whole `/etc/caddy/Caddyfile`. Caddy gets the certificate and renews it by itself, once the name points to the server and ports 80 and 443 are open:
+
+```
+bi.example.com {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8080
+}
+```
+
+For nginx, copy the example in [the HTTPS guide](https.md#nginx). The text around it is in Arabic.
 
 ## 8. Sign-in with OIDC
 

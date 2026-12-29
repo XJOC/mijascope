@@ -99,25 +99,26 @@ impl FromRequestParts<AppState> for AdminUser {
 }
 
 /// Stores a new session for `user_id` and returns the cookie that carries it.
-pub async fn start(pool: &SqlitePool, user_id: i64) -> Result<Cookie<'static>, AppError> {
+pub async fn start(state: &AppState, user_id: i64) -> Result<Cookie<'static>, AppError> {
     let id = new_session_id()?;
-    sessions::create(pool, &stored_id(&id), user_id, expiry()).await?;
-    cookie::build(SESSION_COOKIE, id, SESSION_PATH, SESSION_TTL)
+    sessions::create(&state.pool, &stored_id(&id), user_id, expiry()).await?;
+    cookie::build(&state.config, SESSION_COOKIE, id, SESSION_PATH, SESSION_TTL)
 }
 
 /// `start` for a password sign-in, whose check takes a while: refused when
 /// the password of `user` was replaced meanwhile or the account disabled.
 pub(super) async fn start_verified(
-    pool: &SqlitePool,
+    state: &AppState,
     user: &User,
 ) -> Result<Cookie<'static>, AppError> {
     let verified = user.password_hash.as_deref();
     let verified = verified.ok_or(AppError::InvalidCredentials)?;
     let id = new_session_id()?;
-    if !sessions::create_verified(pool, &stored_id(&id), user.id, verified, expiry()).await? {
+    if !sessions::create_verified(&state.pool, &stored_id(&id), user.id, verified, expiry()).await?
+    {
         return Err(AppError::InvalidCredentials);
     }
-    cookie::build(SESSION_COOKIE, id, SESSION_PATH, SESSION_TTL)
+    cookie::build(&state.config, SESSION_COOKIE, id, SESSION_PATH, SESSION_TTL)
 }
 
 fn expiry() -> NaiveDateTime {
@@ -127,11 +128,11 @@ fn expiry() -> NaiveDateTime {
 /// Deletes the session named by the cookie, if any, and returns the jar with
 /// the cookie removed. Without a session there is nothing to end, which is
 /// not an error.
-pub async fn end(pool: &SqlitePool, jar: CookieJar) -> Result<CookieJar, AppError> {
+pub async fn end(state: &AppState, jar: CookieJar) -> Result<CookieJar, AppError> {
     if let Some(current) = jar.get(SESSION_COOKIE) {
-        sessions::delete(pool, &stored_id(current.value())).await?;
+        sessions::delete(&state.pool, &stored_id(current.value())).await?;
     }
-    Ok(jar.add(cookie::removal(SESSION_COOKIE, SESSION_PATH)))
+    Ok(jar.add(cookie::removal(&state.config, SESSION_COOKIE, SESSION_PATH)))
 }
 
 /// The stored id of the session the request came with, if any.
@@ -191,17 +192,17 @@ mod tests {
             .unwrap()
     }
 
-    async fn started(pool: &SqlitePool) -> String {
-        let user = fixtures::user(pool, "a@x.com", "A", Role::Viewer)
+    async fn started(state: &AppState) -> String {
+        let user = fixtures::user(&state.pool, "a@x.com", "A", Role::Viewer)
             .await
             .unwrap();
-        start(pool, user.id).await.unwrap().value().to_owned()
+        start(state, user.id).await.unwrap().value().to_owned()
     }
 
     #[tokio::test]
     async fn the_database_keeps_the_hash_not_the_cookie() {
         let (_dir, state) = test_support::state().await.unwrap();
-        let cookie = started(&state.pool).await;
+        let cookie = started(&state).await;
         let stored = stored_ids(&state.pool).await;
         assert_eq!(stored, [stored_id(&cookie)]);
         assert_ne!(stored[0], cookie);
@@ -211,7 +212,7 @@ mod tests {
     #[tokio::test]
     async fn the_stored_value_is_not_a_valid_cookie() {
         let (_dir, state) = test_support::state().await.unwrap();
-        let cookie = started(&state.pool).await;
+        let cookie = started(&state).await;
         let stored = stored_ids(&state.pool).await;
         let refused = send(&state, me(&stored[0])).await.unwrap();
         assert_eq!(refused.status, StatusCode::UNAUTHORIZED);
@@ -222,7 +223,7 @@ mod tests {
     #[tokio::test]
     async fn logout_deletes_the_row() {
         let (_dir, state) = test_support::state().await.unwrap();
-        let cookie = started(&state.pool).await;
+        let cookie = started(&state).await;
         let logout = Request::builder()
             .method(Method::POST)
             .uri("/api/v1/auth/logout")

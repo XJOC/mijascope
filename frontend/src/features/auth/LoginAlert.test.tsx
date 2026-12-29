@@ -1,8 +1,10 @@
+import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 
 import { ApiError } from '../../api/client';
-import { LoginAlert, lockSeconds } from './LoginAlert';
+import { t } from '../../i18n';
+import { LoadAlert, LoginAlert, RequestAlert, lockSeconds } from './LoginAlert';
 
 const noop = () => undefined;
 
@@ -27,6 +29,41 @@ test('a lock shows a mm:ss clock hidden from readers, and minutes for readers on
   expect(markup).toContain('aria-hidden="true"');
   expect(markup).toContain('15:00');
   expect(markup).toContain('sr-only');
+});
+
+function openedAt(address: string, alert: ReactNode) {
+  const { origin, protocol } = new URL(address);
+  vi.stubGlobal('window', { location: { origin, protocol } });
+  const markup = renderToStaticMarkup(alert);
+  vi.unstubAllGlobals();
+  return markup;
+}
+
+const unset = new ApiError(403, 'public_url_not_set');
+
+test('a server without PUBLIC_URL shows the exact line to set, before the form and after a try', () => {
+  for (const alert of [<LoadAlert error={unset} />, <RequestAlert error={unset} />]) {
+    const markup = openedAt('http://nas.example:8080/login', alert);
+    expect(markup.match(/role="alert"/g)).toHaveLength(1);
+    expect(markup).toContain('>PUBLIC_URL=<wbr/>http://nas.example:8080<');
+  }
+});
+
+test('it asks for https on an open connection only', () => {
+  expect(openedAt('http://nas.example:8080/login', <LoadAlert error={unset} />)).toContain(t('auth.https_hint'));
+  expect(openedAt('https://bi.example.com/login', <LoadAlert error={unset} />)).not.toContain(t('auth.https_hint'));
+});
+
+test('any other failure to load says there was no answer', () => {
+  for (const error of [new TypeError('Failed to fetch'), new ApiError(403, 'origin_not_allowed')]) {
+    expect(renderToStaticMarkup(<LoadAlert error={error} />)).toContain(t('auth.load_error'));
+  }
+});
+
+test('a server with another PUBLIC_URL sends the reader there and offers no line to replace it', () => {
+  const markup = openedAt('http://192.168.1.20:8080/login', <RequestAlert error={new ApiError(403, 'origin_not_allowed')} />);
+  expect(markup).toContain(t('auth.origin_hint'));
+  expect(markup).not.toContain('192.168.1.20');
 });
 
 test('nothing shows before a try, and a provider error shows once', () => {

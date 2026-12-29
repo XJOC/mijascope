@@ -14,6 +14,13 @@ pub enum AppError {
     Unauthenticated,
     #[error("not allowed")]
     Forbidden,
+    /// The page was opened at an address other than `PUBLIC_URL`. Not
+    /// `forbidden`, which sends the person to ask for a permission.
+    #[error("request from another origin")]
+    OriginNotAllowed,
+    /// The same with no `PUBLIC_URL`, at an address that needs one.
+    #[error("PUBLIC_URL is not set and the address is not a private one")]
+    PublicUrlNotSet,
     /// Someone who is not an admin sent SQL, or an expression the saved card
     /// does not have.
     #[error("only an admin writes SQL")]
@@ -159,6 +166,8 @@ impl AppError {
         match self {
             Self::Unauthenticated => (StatusCode::UNAUTHORIZED, "unauthenticated"),
             Self::Forbidden => (StatusCode::FORBIDDEN, "forbidden"),
+            Self::OriginNotAllowed => (StatusCode::FORBIDDEN, "origin_not_allowed"),
+            Self::PublicUrlNotSet => (StatusCode::FORBIDDEN, "public_url_not_set"),
             Self::SqlNotAllowed => (StatusCode::FORBIDDEN, "sql_not_allowed"),
             Self::EditLocked => (StatusCode::FORBIDDEN, "edit_locked"),
             Self::BoardShared => (StatusCode::CONFLICT, "board_shared"),

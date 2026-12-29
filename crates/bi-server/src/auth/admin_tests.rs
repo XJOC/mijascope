@@ -108,12 +108,12 @@ async fn logout_invalidates_the_original_session_even_with_another_admin_login()
         .unwrap();
     let AdminAccess(access) = extract(&state, &cookie).await.unwrap();
     let stamp = access.admin_stamp().unwrap();
-    let other = session::start(pool, user.id).await.unwrap();
+    let other = session::start(&state, user.id).await.unwrap();
     let other_cookie = format!("{}={}", other.name(), other.value());
     let AdminAccess(other_access) = extract(&state, &other_cookie).await.unwrap();
     let request = api_request(Method::GET, "/", Some(&cookie), None);
     let jar = axum_extra::extract::cookie::CookieJar::from_headers(request.headers());
-    let _ = session::end(pool, jar).await.unwrap();
+    let _ = session::end(&state, jar).await.unwrap();
 
     assert!(matches!(
         check_writer(&state, &stamp).await,

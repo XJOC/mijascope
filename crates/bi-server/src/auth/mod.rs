@@ -110,7 +110,7 @@ async fn logout(
     State(state): State<AppState>,
     jar: CookieJar,
 ) -> Result<(CookieJar, StatusCode), AppError> {
-    let jar = session::end(&state.pool, jar).await?;
+    let jar = session::end(&state, jar).await?;
     Ok((jar, StatusCode::NO_CONTENT))
 }
 
@@ -267,7 +267,7 @@ mod tests {
         let user = sign_in(&state.pool, &claims, &SignInRules::default())
             .await
             .unwrap();
-        let cookie = session::start(&state.pool, user.id).await.unwrap();
+        let cookie = session::start(&state, user.id).await.unwrap();
         let header = format!("{}={}", cookie.name(), cookie.value());
         let sent = send(&state, me_request(Some(&header))).await.unwrap();
         assert_eq!(sent.status, StatusCode::OK);
@@ -313,14 +313,17 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn post_without_origin_is_forbidden() {
+    async fn post_without_origin_is_refused() {
         let (_dir, state) = test_support::state().await.unwrap();
         let (_user, cookie) = signed_in(&state.pool, "a@x.com", Role::Viewer, 3600)
             .await
             .unwrap();
         let sent = send(&state, logout_request(None, &cookie)).await.unwrap();
         assert_eq!(sent.status, StatusCode::FORBIDDEN);
-        assert_eq!(sent.body, serde_json::json!({ "code": "forbidden" }));
+        assert_eq!(
+            sent.body,
+            serde_json::json!({ "code": "origin_not_allowed" })
+        );
         assert!(
             sessions::find_active(&state.pool, &super::stored_id("test-session-1"))
                 .await
@@ -330,7 +333,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn post_with_a_foreign_origin_is_forbidden() {
+    async fn post_with_a_foreign_origin_is_refused() {
         let (_dir, state) = test_support::state().await.unwrap();
         let (_user, cookie) = signed_in(&state.pool, "a@x.com", Role::Viewer, 3600)
             .await

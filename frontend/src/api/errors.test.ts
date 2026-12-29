@@ -23,7 +23,7 @@ test('a failure that can pass on its own offers a retry', () => {
 
 test('a refusal of one change is not a lost right to read', () => {
   for (const code of ['forbidden', null]) expect(isForbidden(new ApiError(403, code))).toBe(true);
-  for (const code of ['edit_locked', 'sql_not_allowed']) expect(isForbidden(new ApiError(403, code))).toBe(false);
+  for (const code of ['edit_locked', 'sql_not_allowed', 'public_url_not_set']) expect(isForbidden(new ApiError(403, code))).toBe(false);
   expect(isForbidden(new ApiError(409, 'board_shared'))).toBe(false);
   expect(isForbidden(new TypeError('Failed to fetch'))).toBe(false);
 });

@@ -7,7 +7,7 @@ import { codeMessage } from '../../api/errors';
 import type { AuthMethods, Me, PasswordLogin } from '../../api/types';
 import { t } from '../../i18n';
 import { AlertBlock, AuthCard, AuthCardSkeleton, AuthPage, PasswordField, SuccessLine, TextField, authButtonClass, authSecondaryButtonClass } from './authUi';
-import { LoginAlert, lockSeconds } from './LoginAlert';
+import { LoadAlert, LoginAlert, lockSeconds } from './LoginAlert';
 import { oidcStartUrl, returnPath } from './loginUrls';
 import { LOCK_FALLBACK_SECONDS } from './passwordRules';
 import { useAuthMethods } from './useAuthMethods';
@@ -153,7 +153,7 @@ export function LoginPage() {
     return (
       <AuthPage>
         <AuthCard title={t('login.title')}>
-          <AlertBlock title={t('auth.load_error')} hint={t('auth.load_error_hint')} />
+          <LoadAlert error={methods.error} />
           <button type="button" onClick={() => void methods.refetch()} className={authSecondaryButtonClass}>
             {t('action.retry')}
           </button>

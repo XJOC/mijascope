@@ -13,7 +13,7 @@ sudo systemctl restart mijhar
 ```
 
 * `PUBLIC_URL` هو الرابط الذي يفتحه المستخدم في المتصفح: `https`، والنطاق نفسه، وبلا مسار.
-* **الكوكي `Secure`:** المتصفح لا يحفظ كوكي الجلسة ولا يرسلها إلا عبر HTTPS. فالموقع عبر `http://` يعيد المستخدم إلى صفحة الدخول بعد كل دخول.
+* **الكوكي `Secure`:** حين يبدأ `PUBLIC_URL` بـ`https`، لا يرسل المتصفح كوكي الجلسة إلا عبر HTTPS. من دخل قبل ذلك عبر `http` يسجّل الخروج ثم يدخل من الرابط الجديد، لأن الكوكي القديمة تظل تُرسل بلا تشفير حتى يخرج.
 * **فحص `Origin`:** كل طلب يغيّر شيئاً يُرفض بـ`403` إن لم يطابق `Origin` المتصفح `PUBLIC_URL` في المخطط والنطاق والمنفذ. فنطاق ثانٍ (مثل `www.`) أو `http://` لا يحفظ فيه شيء، ولذلك يحوّلهما الـproxy إلى الرابط الرسمي.
 * **رابط العودة من OIDC** يُبنى من `PUBLIC_URL`. سجّله عند المزود: `https://bi.example.com/api/v1/auth/oidc/callback`.
 * لا يحتاج الـproxy ترويسات خاصة: مِجهَر لا يقرأ `X-Forwarded-*`.
@@ -52,9 +52,8 @@ server {
 }
 
 server {
-    listen 443 ssl;
+    listen 443 ssl http2;
     access_log /var/log/nginx/mijhar-access.log mijhar_minimal;
-    http2 on;
     server_name bi.example.com;
 
     ssl_certificate     /etc/letsencrypt/live/bi.example.com/fullchain.pem;

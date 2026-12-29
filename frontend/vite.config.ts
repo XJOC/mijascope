@@ -64,6 +64,9 @@ function boardChunks(): Rolldown.CodeSplittingGroup {
 // side: each points its dev site at its own server port.
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', 'DEV_');
+  // As an object, not a bare address: that form rewrites `Host`, and the
+  // server turns away a page whose address is not the one it was asked at.
+  const server = { target: env.DEV_API_PROXY ?? 'http://127.0.0.1:8080' };
   return {
     plugins: [filledLanguages(), react(), tailwindcss()],
     // The entry takes precedence over any page that shares its imports.
@@ -81,9 +84,9 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       proxy: {
-        '/api': env.DEV_API_PROXY ?? 'http://127.0.0.1:8080',
+        '/api': server,
         // The tab icon of an identity without a square logo is drawn by the server.
-        '/identity-icon.svg': env.DEV_API_PROXY ?? 'http://127.0.0.1:8080',
+        '/identity-icon.svg': server,
       },
     },
   };
