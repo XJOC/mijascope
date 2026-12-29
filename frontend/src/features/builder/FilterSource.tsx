@@ -5,20 +5,20 @@ import { useSubjectText } from '../questions/words';
 import { useBuilderEnv } from './BuilderContext';
 import type { ColumnKind } from './columnKind';
 import type { Dialect } from './dialect';
-import { listKinds, usedFilters } from './filterCheck';
+import { listKinds } from './filterCheck';
 import { Field, FullSegmented, RadioRow, SELECT_CLASS } from './Options';
 import { Id } from './ui';
 
 /**
  * The dashboard filters a column of this kind can read: text and number filters for those, date filters for dates. A
- * date condition reads one day, so a filter that takes several is left out, unless it is one of those `read` already.
+ * date condition reads one day, so a filter that takes several is left out.
  */
-export function filtersFor(d: Dialect, kind: ColumnKind, filters: readonly DashboardFilter[], read: readonly string[] = []): DashboardFilter[] {
+export function filtersFor(d: Dialect, kind: ColumnKind, filters: readonly DashboardFilter[]): DashboardFilter[] {
   if (kind === 'text' || kind === 'number') {
     const kinds = listKinds(d.strict ? kind : undefined);
     return filters.filter((filter) => kinds.includes(filter.kind));
   }
-  return kind === 'date' ? filters.filter((filter) => filter.kind === 'date' && (!filter.multiple || read.includes(filter.name))) : [];
+  return kind === 'date' ? filters.filter((filter) => filter.kind === 'date' && !filter.multiple) : [];
 }
 
 interface Props {
@@ -64,6 +64,9 @@ function RangeSelect({ label, value, filters, onChange }: { label: string; value
 
 /** A date condition reads the "من" and "إلى" pair of the dashboard, or one filter that picks a month. */
 function DateSource({ filters, condition, onChange }: Omit<Props, 'kind'>) {
+  const usable = filtersFor(useBuilderEnv().dialect, 'date', filters);
+  // One of several days that is read already stays where it is read: without it that place would look empty.
+  const offered = (read: string | null | undefined) => filters.filter((one) => usable.includes(one) || (one.kind === 'date' && one.name === read));
   const month = condition.op === 'filter_month';
   const range: FilterRangeCondition =
     condition.op === 'filter_range' ? condition : { column: condition.column, op: 'filter_range', from: null, to: null };
@@ -77,17 +80,17 @@ function DateSource({ filters, condition, onChange }: Omit<Props, 'kind'>) {
           { value: 'month', label: t('builder.filter_month') },
         ]}
         onChange={(mode) =>
-          onChange(mode === 'month' ? { column: condition.column, op: 'filter_month', filter: filters[0]?.name ?? '' } : range)
+          onChange(mode === 'month' ? { column: condition.column, op: 'filter_month', filter: usable[0]?.name ?? '' } : range)
         }
       />
       {month ? (
-        filters.map((filter) => (
-          <FilterChoice key={filter.name} filter={filter} checked={condition.op === 'filter_month' && condition.filter === filter.name} onPick={() => onChange({ column: condition.column, op: 'filter_month', filter: filter.name })} />
+        offered(condition.filter).map((filter) => (
+          <FilterChoice key={filter.name} filter={filter} checked={condition.filter === filter.name} onPick={() => onChange({ column: condition.column, op: 'filter_month', filter: filter.name })} />
         ))
       ) : (
         <>
-          <RangeSelect label={t('builder.from')} value={range.from} filters={filters} onChange={(from) => onChange({ ...range, from })} />
-          <RangeSelect label={t('builder.to')} value={range.to} filters={filters} onChange={(to) => onChange({ ...range, to })} />
+          <RangeSelect label={t('builder.from')} value={range.from} filters={offered(range.from)} onChange={(from) => onChange({ ...range, from })} />
+          <RangeSelect label={t('builder.to')} value={range.to} filters={offered(range.to)} onChange={(to) => onChange({ ...range, to })} />
         </>
       )}
     </>
@@ -96,13 +99,13 @@ function DateSource({ filters, condition, onChange }: Omit<Props, 'kind'>) {
 
 /** "من فلتر اللوحة": the condition takes the viewer's pick, and is skipped when the viewer picks nothing. */
 export function FilterSource({ kind, filters, condition, onChange }: Props) {
-  const usable = filtersFor(useBuilderEnv().dialect, kind, filters, usedFilters(condition).map(({ name }) => name));
+  const { dialect } = useBuilderEnv();
   return (
     <>
       {kind === 'date' ? (
-        <DateSource filters={usable} condition={condition} onChange={onChange} />
+        <DateSource filters={filters} condition={condition} onChange={onChange} />
       ) : (
-        usable.map((filter) => (
+        filtersFor(dialect, kind, filters).map((filter) => (
           <FilterChoice
             key={filter.name}
             filter={filter}
