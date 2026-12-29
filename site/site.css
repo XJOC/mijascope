@@ -106,8 +106,8 @@ section[id] { scroll-margin-block-start: var(--l); }
 .measured ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--xl) var(--gap); padding: 0; margin-block: 32px; list-style: none; }
 .measured h2 { margin-block-end: var(--m); }
 .measured h3 { font-size: var(--copy); }
-.measured dl { display: grid; gap: var(--m); margin: var(--s) 0 0; }
-.measured dl div { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: var(--s) var(--m); color: var(--body); }
+.measured dl { display: grid; gap: var(--l); margin: var(--s) 0 0; }
+.measured dl div { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: var(--xs) var(--m); color: var(--body); }
 .measured dd { margin: 0; }
 .ours dd { font-size: clamp(1.75rem, 2.6vw, 2.25rem); font-weight: 600; line-height: 1.2; color: var(--ink); }
 .bar { grid-column: 1 / -1; width: 100%; height: 6px; stroke: none; fill: var(--muted); }

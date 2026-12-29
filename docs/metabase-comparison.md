@@ -2,7 +2,7 @@
 
 [العربية](metabase-comparison.ar.md)
 
-MijaScope is a light, open-source alternative to Metabase. Choose **MijaScope** if your data lives in MySQL, MariaDB, PostgreSQL or SQLite and you want a small server that starts at once. Its Arabic interface is laid out from right to left. Choose **Metabase** if you need any of [its other databases](https://www.metabase.com/docs/latest/databases/connecting#connecting-to-supported-databases), row-level security, or a product with years of use behind it.
+MijaScope is a light, open-source alternative to Metabase. Choose **MijaScope** if your data lives in MySQL, MariaDB, PostgreSQL or SQLite and you want a small server that starts at once. Its Arabic interface is laid out from right to left. Choose **Metabase** if you need any of [its other databases](https://www.metabase.com/docs/latest/databases/connecting#connecting-to-supported-databases), row-level security, or a product with years of use behind it. We also [measured Grafana, Superset and Redash](dashboard-tools-compared.md).
 
 ## What we measured
 

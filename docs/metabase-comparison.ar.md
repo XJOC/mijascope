@@ -2,7 +2,7 @@
 
 [English](metabase-comparison.md)
 
-مِجهَر بديل خفيف مفتوح المصدر عن Metabase. اختر **مِجهَر** إن كانت بياناتك في MySQL أو MariaDB أو PostgreSQL أو SQLite، وتريد أداة خفيفة على خادم صغير وواجهة عربية مصمّمة من اليمين إلى اليسار. واختر **Metabase** إن احتجت إلى [قاعدة أخرى يدعمها](https://www.metabase.com/docs/latest/databases/connecting#connecting-to-supported-databases)، أو إلى تحديد الصفوف التي يراها كل شخص، أو إلى أداة مجرّبة منذ سنوات.
+مِجهَر بديل خفيف مفتوح المصدر عن Metabase. اختر **مِجهَر** إن كانت بياناتك في MySQL أو MariaDB أو PostgreSQL أو SQLite، وتريد أداة خفيفة على خادم صغير وواجهة عربية مصمّمة من اليمين إلى اليسار. واختر **Metabase** إن احتجت إلى [قاعدة أخرى يدعمها](https://www.metabase.com/docs/latest/databases/connecting#connecting-to-supported-databases)، أو إلى تحديد الصفوف التي يراها كل شخص، أو إلى أداة مجرّبة منذ سنوات. وقسنا أيضًا [Grafana وSuperset وRedash](dashboard-tools-compared.ar.md).
 
 ## ماذا قسنا؟
 

@@ -19,9 +19,9 @@ copy_asset() {
 for file in 404.html site.css site.js home.js motion.js _headers robots.txt sitemap.xml indexnow.txt; do
     copy_asset "site/$file" "$file"
 done
-git ls-files --error-unmatch -- site/{index,metabase}.html scripts/site-{pages,article}.mjs docs/metabase-comparison{,.ar}.md >/dev/null
+git ls-files --error-unmatch -- site/{index,metabase,compare}.html scripts/site-{pages,article}.mjs docs/{metabase-comparison,dashboard-tools-compared}{,.ar}.md >/dev/null
 node scripts/site-pages.mjs "$out"
-for file in {dashboard,mobile,data,data-mobile,question,question-mobile}{,-ar}-{dark,light}.png card{,-ar}.png; do
+for file in {dashboard,mobile,data,data-mobile,question,question-mobile}{,-ar}-{dark,light}.png {card,compare}{,-ar}.png; do
     copy_asset "site/previews/$file" "previews/$file"
 done
 for src in docs/assets/logo.svg docs/assets/{dashboard,mobile}{,-ar}-{dark,light}.png \
@@ -60,7 +60,7 @@ node --check "$out/home.js"
 node --check "$out/motion.js"
 grep -Fq "script-src 'self'" "$out/_headers"
 grep -Fq 'src="motion.js"' "$out/index.html"
-for page in ar ar/metabase; do
+for page in ar ar/metabase ar/compare; do
     grep -Fq '<html class="no-script" lang="ar" dir="rtl"' "$out/$page/index.html"
 done
 printf 'Prepared %s files in %s\n' "$(find "$out" -type f | wc -l)" "$out"

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 204" width="460" height="204" role="img" aria-labelledby="title desc" lang="en" direction="ltr">
+  <title id="title">Memory at rest, before connecting any data</title>
+  <desc id="desc">MijaScope 17 MB, Grafana 794 MB, Superset 1,023 MB, Metabase 1,932 MB, Redash 3,068 MB</desc>
+  <style>
+    text { font: 400 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'Noto Sans Arabic', Helvetica, Arial, sans-serif; fill: #f0f6fc; }
+    .head { font-weight: 600; }
+    .ours { font-weight: 700; fill: #4ce4ee; }
+    .value { font-variant-numeric: tabular-nums; }
+  </style>
+  <text class="head" x="0" y="18" text-anchor="start">Memory at rest, before connecting any data</text>
+  <text class="ours" x="0" y="61" text-anchor="start">MijaScope</text>
+  <rect x="92" y="46" width="4" height="18" rx="3" fill="#4ce4ee"/>
+  <text class="ours value" x="106" y="61" text-anchor="start">17 MB</text>
+  <text class="other" x="0" y="95" text-anchor="start">Grafana</text>
+  <rect x="92" y="80" width="64.7" height="18" rx="3" fill="#6e7681"/>
+  <text class="other value" x="166.7" y="95" text-anchor="start">794 MB</text>
+  <text class="other" x="0" y="129" text-anchor="start">Superset</text>
+  <rect x="92" y="114" width="83.4" height="18" rx="3" fill="#6e7681"/>
+  <text class="other value" x="185.4" y="129" text-anchor="start">1,023 MB</text>
+  <text class="other" x="0" y="163" text-anchor="start">Metabase</text>
+  <rect x="92" y="148" width="157.4" height="18" rx="3" fill="#6e7681"/>
+  <text class="other value" x="259.4" y="163" text-anchor="start">1,932 MB</text>
+  <text class="other" x="0" y="197" text-anchor="start">Redash</text>
+  <rect x="92" y="182" width="250" height="18" rx="3" fill="#6e7681"/>
+  <text class="other value" x="352" y="197" text-anchor="start">3,068 MB</text>
+</svg>
