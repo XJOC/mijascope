@@ -29,8 +29,8 @@ html { scrollbar-color: var(--muted) var(--bg); }
 .no-script :is(.views, #copy, #theme) { display: none; }
 .no-script .intro { grid-column: 1/-1; }
 noscript a { color: var(--link); }
-[hidden], .moon, [data-theme="light"] .sun { display: none; }
-[data-theme="light"] .moon { display: block; }
+[hidden], .moon, .shot.light, [data-theme="light"] :is(.sun, .shot.dark) { display: none; }
+[data-theme="light"] :is(.moon, .shot.light) { display: block; }
 body, h1, h2, h3, figure, p, ul { margin: 0; }
 body { font: 400 1rem/1.6 var(--font); background: var(--bg); color: var(--ink); }
 :lang(ar) body { font-size: 1.125rem; --label: 1rem; --small: 1rem; --copy: 1.25rem; }
@@ -156,6 +156,8 @@ main.article h1:lang(ar) { line-height: 1.35; }
 .article > :is(p, ul) a { color: var(--link); text-decoration: underline; text-underline-offset: var(--xs); }
 .article > :is(p, ul) a:hover { color: var(--ink); }
 .article .measured { border: 0; padding: 0; }
+.shot { display: block; max-width: 60rem; margin-block: var(--xl); }
+.shot img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius); }
 .table { max-width: 60rem; overflow-x: auto; margin-block: var(--xl); }
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: start; vertical-align: top; font-weight: 400; color: var(--body); padding-block: var(--m); padding-inline-end: var(--l); border-block-end: 1px solid var(--seam); }

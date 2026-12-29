@@ -15,6 +15,8 @@ on:
       - 'scripts/site-article.mjs'
       - 'docs/metabase-comparison*.md'
       - 'docs/dashboard-tools-compared*.md'
+      - 'docs/dolt*.md'
+      - 'docs/assets/dolt*.png'
       - '.github/workflows/site.yml'
   workflow_dispatch:
 
@@ -70,7 +72,7 @@ jobs:
           worker=${engines[0]#target/site-public/}
           for attempt in {1..15}; do
             ready=true
-            for asset in index.html ar/index.html metabase/index.html ar/metabase/index.html compare/index.html ar/compare/index.html site.css site.js home.js motion.js demo/index.html "${entry#/}" "$worker"; do
+            for asset in index.html ar/index.html metabase/index.html ar/metabase/index.html compare/index.html ar/compare/index.html dolt/index.html ar/dolt/index.html site.css site.js home.js motion.js demo/index.html "${entry#/}" "$worker"; do
               path=${asset%index.html}
               if ! curl --max-time 10 -fsS -D "$RUNNER_TEMP/headers" \
                 "https://mijascope.pages.dev/$path?rev=$GITHUB_SHA" -o "$RUNNER_TEMP/live" \

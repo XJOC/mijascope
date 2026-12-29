@@ -3,7 +3,7 @@
 const DOCS = 'https://github.com/XJOC/mijhar/blob/main/docs/';
 
 /** The folder of each article on the site, and its document in `docs/`. */
-export const ARTICLES = { metabase: 'metabase-comparison', compare: 'dashboard-tools-compared' };
+export const ARTICLES = { metabase: 'metabase-comparison', compare: 'dashboard-tools-compared', dolt: 'dolt' };
 
 const plain = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -51,8 +51,17 @@ function bars(text) {
   return `<ul>${drawn.join('')}</ul>`;
 }
 
+// A picture in `docs/assets` comes in two files, and the page shows the one of its theme.
+function picture(alt, name) {
+  const image = theme => `<a class="shot ${theme}" href="/docs/assets/${name}-${theme}.png">`
+    + `<img src="/docs/assets/${name}-${theme}.png" width="1600" height="900" loading="lazy" alt="${plain(alt)}"></a>`;
+  return image('light') + image('dark');
+}
+
 function block(text) {
   const lines = text.split('\n');
+  const shot = /^!\[([^\]"]*)\]\(assets\/([a-z-]+)-light\.png\)$/.exec(text);
+  if (shot) return picture(shot[1], shot[2]);
   const heading = /^(#{1,3}) (.+)$/.exec(text);
   if (heading) {
     const [, { length: level }, title] = heading;
@@ -68,7 +77,10 @@ function block(text) {
   throw new Error(`The site cannot show this yet: ${text}`);
 }
 
-/** The opening, the first section up to its table, that table as bars, and the rest. */
+/**
+ * The opening, the first section up to its table, that table as bars, and the
+ * rest. A page without a table has only its opening and the rest.
+ */
 export function article(markdown) {
   const blocks = markdown.trim().split(/\n{2,}/)
     // The link to the other language and the direction are part of the site's own page.
@@ -76,5 +88,6 @@ export function article(markdown) {
   const section = blocks.findIndex(text => text.startsWith('## '));
   const numbers = blocks.findIndex(text => text.startsWith('|'));
   const html = (from, to) => blocks.slice(from, to).map(block).join('\n    ');
+  if (numbers < 0) return { opening: html(0, section), rest: html(section) };
   return { opening: html(0, section), measured: html(section, numbers), bars: bars(blocks[numbers]), rest: html(numbers) };
 }

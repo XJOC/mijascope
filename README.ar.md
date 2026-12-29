@@ -144,7 +144,7 @@ docker exec -it mijhar mijhar import-metabase --url https://metabase.example.com
     <tr><th>المجال</th><th>الحالة في فرع <span dir="ltr">main</span></th></tr>
   </thead>
   <tbody>
-    <tr><td>دعم قواعد البيانات</td><td>يشترك MySQL وMariaDB في محرك اتصال واحد، وإلى جانبه محرك لكلٍّ من PostgreSQL وSQLite. <a href="docs/deploy/install.md">دليل الاتصال</a></td></tr>
+    <tr><td>دعم قواعد البيانات</td><td>يشترك MySQL وMariaDB في محرك اتصال واحد، وإلى جانبه محرك لكلٍّ من PostgreSQL وSQLite. <a href="docs/deploy/install.md">دليل الاتصال</a> · <a href="docs/dolt.ar.md">Dolt</a></td></tr>
     <tr><td>اللوحات والتقارير</td><td>تبويبات اللوحة، ومنشئ الأسئلة، وقيم الفلاتر من القاعدة، وفتح التفاصيل من الرسم، والتنبيهات، وتصدير Excel وPDF، والروابط العامة. <a href="docs/deploy/metabase.md">نطاق النقل</a></td></tr>
     <tr><td>التثبيت والوصول</td><td>صورة Docker وحزم Linux، وإعداد من المتصفح، ودخول بكلمة مرور أو عبر Google، وصلاحيات الأدوار للمجلدات والقواعد.</td></tr>
     <tr><td>مساحة العمل في الإصدار الثاني</td><td>سحب البطاقات وتغيير حجمها، وهوية المؤسسة، والتقارير المجدولة، وسجل الاستعلامات، وبحث <span dir="ltr">⌘K</span>. يدعم الإصدار مسودات متعددة القواعد والتبويبات. <a href="docs/releases/v2.10.0.md">ملاحظات إصدار ٢٫١٠٫٠</a></td></tr>
