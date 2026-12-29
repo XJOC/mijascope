@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 
 import type { DashboardView, WorkspaceDatabase, WorkspaceTree } from '../../api/types';
-import { NotFound } from '../../components/ErrorState';
-import { Skeleton } from '../../components/Skeleton';
+import { ErrorState, NotFound } from '../../components/ErrorState';
 import { t } from '../../i18n';
 import { useMe } from '../auth/useMe';
 import { CreateDialog } from '../create/CreateDialog';
@@ -17,6 +16,7 @@ import { cardAccess, useCardDatabases } from './cardAccess';
 import { CardEditor } from './CardEditor';
 import { NoFolder } from './closedPage';
 import { DashboardPick } from './DashboardPick';
+import { Waiting } from './WidgetEditorPage';
 
 /** What the editor shows before a dashboard is picked: no cards and no filters. */
 const NO_DASHBOARD: DashboardView = { id: 0, folder_id: 0, title: '', description: '', filters: [], tabs: [], widgets: [], can_build: false, lock: null, delete_lock: null, filters_locked: false };
@@ -60,6 +60,7 @@ function CardFromTable({ projectId, table, admin, tree, databases }: CardFromTab
             <>
               <DashboardPick folders={choices.buildable} value={dashboardId} onChange={setDashboardId} creating={creating} onCreate={() => setCreating(true)} />
               {held && <LockLine className="mt-2">{t('lock.dashboard')}</LockLine>}
+              {chosen.isLoadingError && <ErrorState error={chosen.error} onRetry={() => void chosen.refetch()} />}
             </>
           ),
         }}
@@ -87,7 +88,7 @@ export function NewCardFromTablePage() {
   const projectId = parseProjectId(search.get('project') ?? undefined);
   const admin = useMe().data?.role === 'admin';
   const tree = useWorkspaceTree();
-  const { databases } = useCardDatabases(admin);
+  const { query, databases } = useCardDatabases(admin);
   if (projectId === null || (databases !== null && databases.find((item) => item.id === projectId)?.kind !== 'mysql')) {
     return (
       <PagePadding>
@@ -95,12 +96,12 @@ export function NewCardFromTablePage() {
       </PagePadding>
     );
   }
-  if (!tree.isSuccess || databases === null) {
-    return (
-      <PagePadding>
-        <Skeleton lines={10} />
-      </PagePadding>
-    );
+  // Making a dashboard reads the tree again. A refusal then must not take the question being built off the page.
+  if (tree.data === undefined) {
+    return <Waiting query={tree} />;
+  }
+  if (databases === null) {
+    return <Waiting query={query} />;
   }
   return <CardFromTable projectId={projectId} table={search.get('table')} admin={admin} tree={tree.data} databases={databases} />;
 }

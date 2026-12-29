@@ -18,10 +18,13 @@ const folder = (id: number, name: string, builds: boolean, dashboards: Workspace
   id, name, path_only: false, can_build: builds, folders: [], dashboards,
 });
 
-function render(role: Me['role'], projects: WorkspaceFolder[]): string {
+function render(role: Me['role'], projects: WorkspaceFolder[], refreshed = true): string {
   const client = new QueryClient();
   client.setQueryData(ME_QUERY_KEY, { id: 1, email: 'a@example.com', name: '', role } satisfies Me);
   client.setQueryData(WORKSPACE_TREE_KEY, { projects, databases: [shop] });
+  if (!refreshed) {
+    client.getQueryCache().find({ queryKey: WORKSPACE_TREE_KEY })?.setState({ status: 'error', error: new Error('down') });
+  }
   client.setQueryData(adminKeys.projects, [{ ...shop, slug: 'shop', env_url_key: null, connection: null, db_name: 'shop', max_connections: 3, max_rows: 100, max_bytes: 100, query_timeout_ms: 100 }]);
   client.setQueryData(schemaQueryKey(1), { tables: [{ name: 'orders', columns: [], approx_rows: null, relations: [] }] });
   client.setQueryData(['projects', 1, 'labels'], { tables: [] });
@@ -51,6 +54,12 @@ test('the list holds the dashboards of the folders they build in, with a new one
   expect(html).toContain('Sales by month');
   expect(html).not.toContain('Costs');
   expect(html).toContain(t('browse.new_dashboard'));
+});
+
+test('a list that fails to refresh leaves the question being built on the page', () => {
+  for (const role of ['admin', 'viewer'] as const) {
+    expect(render(role, [folder(1, 'Ours', true, [board])], false)).toContain(pick);
+  }
 });
 
 test('with no project to save in, an admin is led to make the first', () => {
