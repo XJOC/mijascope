@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { generateSql } from './generate';
-import { bareDef } from './testDefs';
+import { bareDef, MYSQL } from './testDefs';
 import { PRESETS, defaultCondition, presetCondition, presetOf, withOp, withTyped } from './conditionModel';
 
 const column = { table: 'orders', name: 'created_at' };
@@ -24,7 +24,7 @@ describe('the nine period buttons', () => {
 
   it('writes yesterday and the last 7 days the way the contract table says', () => {
     const sql = (id: Parameters<typeof presetCondition>[1]) =>
-      generateSql({ ...bareDef(), conditions: [presetCondition(column, id)] }).sql;
+      generateSql(MYSQL, { ...bareDef(), conditions: [presetCondition(column, id)] }).sql;
     expect(sql('yesterday')).toContain('>= CURDATE() - INTERVAL 1 DAY');
     expect(sql('yesterday')).toContain('< CURDATE()');
     expect(sql('last_7_days')).toContain('>= CURDATE() - INTERVAL 6 DAY');

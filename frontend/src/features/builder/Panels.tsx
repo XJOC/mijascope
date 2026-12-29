@@ -4,6 +4,7 @@ import type { BuilderDef, BuilderJoin, ComputedColumn } from '../../api/builder'
 import { BreakdownPanel } from './BreakdownPanel';
 import { BuilderEnvProvider, useBuilderEnv, type BuilderEnv } from './BuilderContext';
 import { applyColumnAction, countRows, type ActionResult } from './columnActions';
+import { isShortText } from './columnKind';
 import { ColumnPanel } from './ColumnPanel';
 import { ColumnsPanel } from './ColumnsPanel';
 import { ComputedPanel } from './ComputedPanel';
@@ -98,7 +99,7 @@ function addTable(env: BuilderEnv, join: BuilderJoin) {
   if (!table || !related || table.columns.length >= 200) return next;
   const base = table.columns.map(({ name }) => ({ table: table.name, name }));
   const extra = related.columns.filter((field) => !field.primary_key && /^(?:name|title|city|category|region|label|country|full_name|display_name)$/i.test(field.name) && !base.some((c) => c.name === field.name)
-    && ['varchar', 'char', 'enum'].includes(field.type.toLowerCase())).slice(0, Math.min(3, 200 - base.length));
+    && isShortText(env.dialect, field.type)).slice(0, Math.min(3, 200 - base.length));
   if (!extra.length) return next;
   const expanded = { ...next, columns: [...base, ...extra.map(({ name }) => ({ table: related.name, name }))] };
   return validateBuilderDef(expanded).length ? next : expanded;

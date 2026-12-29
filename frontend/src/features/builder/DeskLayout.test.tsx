@@ -7,12 +7,13 @@ import type { DashboardFilter } from '../../api/types';
 import { t } from '../../i18n';
 import { formula } from './ComputedPanel';
 import { emptyDef } from './defOps';
+import { DIALECTS } from './dialect';
 import { buildLabelIndex } from './labels';
 import { findMissing } from './missing';
 import DeskLayout, { type DeskLayoutProps } from './DeskLayout';
 import { shopSchema } from './testSchema';
 import { schemaQuery } from './testShelf';
-import { bareDef, contractDef } from './testDefs';
+import { bareDef, contractDef, MYSQL } from './testDefs';
 
 // The start page is its own file with its own tests.
 vi.mock('./TableStart', () => ({ TableStart: () => 'start-stub' }));
@@ -24,6 +25,7 @@ function desk(change: Partial<DeskLayoutProps>): string {
     def: contractDef(),
     onDef: () => undefined,
     projectId: 1,
+    dialect: MYSQL,
     filters,
     schema: schemaQuery('ready'),
     labels: new Map(),
@@ -189,8 +191,17 @@ test('conditions say how they hold together, and a breakdown says how it is read
 });
 
 test('quick calculations reject invalid operands and protect division', () => {
-  expect(formula('amount', 'divide', '0', true)).toBe('');
-  expect(formula('amount', 'plus', '1 + 10', true)).toBe('');
-  expect(formula('amount', 'divide', 'units', false)).toBe('amount / NULLIF(units, 0)');
-  expect(formula('amount', 'discount', '15', true)).toBe('amount * (1 - 15 / 100)');
+  expect(formula(MYSQL, 'amount', 'divide', '0', true)).toBe('');
+  expect(formula(MYSQL, 'amount', 'plus', '1 + 10', true)).toBe('');
+  expect(formula(MYSQL, 'amount', 'divide', 'units', false)).toBe('amount / NULLIF(units, 0)');
+  expect(formula(MYSQL, 'amount', 'discount', '15', true)).toBe('amount * (1 - 15 / 100)');
+});
+
+test('where whole numbers divide to a whole number, a quick calculation keeps the fraction', () => {
+  expect(formula(DIALECTS.postgres, 'amount', 'divide', 'units', false)).toBe('CAST(amount AS NUMERIC) / NULLIF(units, 0)');
+  expect(formula(DIALECTS.sqlite, 'amount', 'divide', 'units', false)).toBe('CAST(amount AS REAL) / NULLIF(units, 0)');
+  for (const kind of ['postgres', 'sqlite'] as const) {
+    expect(formula(DIALECTS[kind], 'amount', 'discount', '15', true)).toBe('amount * (1 - 15 / 100.0)');
+    expect(formula(DIALECTS[kind], 'amount', 'plus', 'units', false)).toBe('amount + units');
+  }
 });

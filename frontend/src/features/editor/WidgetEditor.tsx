@@ -5,6 +5,7 @@ import { LinkProvider } from '../builder/BuilderContext';
 import '../builder/builder.css';
 import { useSchema } from '../explorer/schema';
 import { BuilderDesk } from './BuilderSide';
+import { draftDatabases } from './cardAccess';
 import { LeaveGuard } from './EditorHeader';
 import type { PreviewFrame } from './FramedCard';
 import { DatabaseSelect, SettingsColumn, type SettingsColumnProps } from './SettingsColumn';
@@ -52,15 +53,6 @@ function Workbench({ onSubmit, children }: { onSubmit: () => void; children: Rea
   );
 }
 
-// A database change must not carry hand-written sources into a visual-only grant.
-function canUseBuilderOnly({ builder, form }: CardDraft) {
-  if (!builder.active || form.rows_sql.trim()) return false;
-  for (let stage = form.builder; stage; stage = stage.source ?? null) {
-    if (stage.computed.length) return false;
-  }
-  return true;
-}
-
 const subscribeNothing = () => () => undefined;
 
 /** The save, and what the host asks for before it. */
@@ -92,7 +84,7 @@ export function WidgetEditor({ draft, databases, directSql = false, looksReason,
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   // Completion and the table browser use the same schema request.
   const schema = useSchema(form.project_id, access !== 'looks');
-  const choices = canUseBuilderOnly(draft) ? databases : databases.filter((db) => !db.builder_only);
+  const choices = draftDatabases(form, builder.active, databases);
   const runPrimary = draft.status.primary === 'run';
   const saving = useSaving(draft, asking);
   // Leaving is a browser's matter: a page drawn to text has no history to hold.

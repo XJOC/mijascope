@@ -1,0 +1,44 @@
+import { expect, test } from 'vitest';
+
+import type { BuilderDef } from '../../api/builder';
+import type { DashboardFilter } from '../../api/types';
+import { answers, DIALECTS, fill, nameFits } from './dialect';
+import { nameProblem } from './fieldProblems';
+import { filtersFor } from './FilterSource';
+import { measureFns } from './fnWords';
+import { bareDef } from './testDefs';
+
+const { mysql, postgres, sqlite } = DIALECTS;
+
+test('what is put into a text is not read again for marks', () => {
+  expect(fill('{x} LIKE {p}', { x: '`{p}`', p: "'$&{x}%'" })).toBe("`{p}` LIKE '$&{x}%'");
+});
+
+test('PostgreSQL cuts a name at 63 bytes, so a longer one is stopped where it is written', () => {
+  const fits = 'م'.repeat(31);
+  expect([mysql, postgres, sqlite].map((d) => nameFits(d, fits))).toEqual([true, true, true]);
+  expect([mysql, postgres, sqlite].map((d) => nameFits(d, `${fits}م`))).toEqual([true, false, true]);
+  expect(nameProblem(postgres, `${fits}م`)).toBe('builder.err.name_bytes');
+  expect(nameProblem(mysql, `${fits}م`)).toBeNull();
+  // What is wrong with a name everywhere comes first.
+  expect(nameProblem(postgres, 'م'.repeat(65))).toBe('builder.err.name_long');
+});
+
+test('SQLite has no standard deviation, at any stage of a question', () => {
+  const spread: BuilderDef = { ...bareDef(), measures: [{ fn: 'stddev', column: { table: 'orders', name: 'total' }, as: 'spread' }] };
+  expect([mysql, postgres, sqlite].map((d) => answers(d, spread))).toEqual([true, true, false]);
+  expect(answers(sqlite, { ...bareDef('result'), source: spread })).toBe(false);
+  expect(measureFns(mysql)).toContain('stddev');
+  expect(measureFns(sqlite)).toEqual(measureFns(mysql).filter((fn) => fn !== 'stddev'));
+});
+
+test('a filter is offered for a column of its own type where the database compares nothing else', () => {
+  const filter = (name: string, kind: DashboardFilter['kind']): DashboardFilter => ({ name, label: name, kind, multiple: false, allowed_values: [] });
+  const filters = [filter('city', 'text'), filter('branch', 'number'), filter('from', 'date')];
+  const names = (d: typeof mysql, kind: Parameters<typeof filtersFor>[1]) => filtersFor(d, kind, filters).map((item) => item.name);
+  expect(names(mysql, 'number')).toEqual(['city', 'branch']);
+  expect(names(postgres, 'number')).toEqual(['branch']);
+  expect(names(postgres, 'text')).toEqual(['city']);
+  expect(names(postgres, 'date')).toEqual(['from']);
+  expect(names(postgres, 'other')).toEqual([]);
+});

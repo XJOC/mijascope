@@ -32,8 +32,7 @@ export function NewCardFromTablePage() {
   const { databases } = useCardDatabases(admin);
   // The editor stays mounted while the chosen dashboard loads, so a question already built is not lost.
   const chosen = useDashboard(dashboardId ?? 0, dashboardId !== null);
-  const project = databases?.find((item) => item.id === projectId);
-  if (projectId === null || (databases !== null && project?.kind !== 'mysql')) {
+  if (projectId === null || (databases !== null && !databases.some((item) => item.id === projectId))) {
     return (
       <PagePadding>
         <NotFound message={t('state.not_found')} />

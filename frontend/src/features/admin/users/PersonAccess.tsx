@@ -81,8 +81,7 @@ function databaseActions(db: Summary['databases'][number], builds: boolean) {
   if (db.field_suspended) return t('fieldLabels.suspended');
   if (db.selected) return t('fieldLabels.selected');
   if (!builds) return t('users.access_tables');
-  if (db.builder_only) return t(db.kind === 'mysql' ? 'users.access_builder' : 'users.access_tables');
-  return t(db.kind === 'mysql' ? 'users.access_mysql' : 'users.access_sql');
+  return t(db.builder_only ? 'users.access_builder' : 'users.access_sql');
 }
 
 function Databases({ databases, builds }: Pick<Summary, 'databases' | 'builds'>) {

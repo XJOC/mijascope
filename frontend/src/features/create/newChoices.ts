@@ -34,14 +34,14 @@ export interface Place {
 
 /** A general question may still be available, but only the current database can supply its table. */
 export function newSources(databases: readonly WorkspaceDatabase[], projectId: number | null, table: string | undefined) {
-  const available = databases.filter((db) => db.is_active && authorable(db) && (!db.builder_only || db.kind === 'mysql'));
+  const available = databases.filter((db) => db.is_active && authorable(db));
   const current = available.find((db) => db.id === projectId);
   const sqlDatabases = available.filter((db) => !db.builder_only);
   return {
     hasDatabase: available.length > 0,
     sqlDatabases,
     allowSql: projectId === null ? sqlDatabases.length > 0 : current !== undefined && !current.builder_only,
-    source: current && { databaseId: current.id, table: current.kind === 'mysql' ? table ?? null : null },
+    source: current && { databaseId: current.id, table: table ?? null },
   };
 }
 

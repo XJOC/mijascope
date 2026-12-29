@@ -48,7 +48,7 @@ export function CardEditor({ dashboard, widget, databaseId, databases, access, l
   const backTo = `/dashboards/${String(dashboard.id)}/edit${tabId === null ? '' : `?${TAB_PARAM}=${String(tabId)}`}`;
   const save = useSaveCard(dashboard, widget, openTab?.id ?? null, access, backTo);
   const runPath = widget === null ? null : `/widgets/${String(widget.id)}/run`;
-  const draft = useCardDraft({ saved: savedContent(widget), filters: dashboard.filters, backTo, runPath, save }, databaseId, entry, access);
+  const draft = useCardDraft({ saved: savedContent(widget), databases, filters: dashboard.filters, backTo, runPath, save }, databaseId, entry, access);
   const [tab, setTab] = useState<SourceTab>('sql');
   const first = firstCard(tabWidgets(orderWidgets(dashboard.widgets), dashboard.tabs.find((item) => item.id === tabId) ?? null));
   // The project is in the top bar already; the folder and the dashboard say where the card lives.

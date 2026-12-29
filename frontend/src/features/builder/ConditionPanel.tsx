@@ -126,7 +126,7 @@ export function ConditionPanel({ anchor, index, initial, suggestions, onSave, on
   const { draft, setDraft, setTyped, full, turn } = useDraft(initial);
   const info = columnInfo(env.def, env.schema, draft.column);
   const kind = info?.kind ?? 'other';
-  const filters = filtersFor(kind, env.filters);
+  const filters = filtersFor(env.dialect, kind, env.filters);
   const fromFilter = isFilterOp(draft.op);
   const at = index ?? env.def.conditions.length;
   const issues = validateBuilderDef(saveCondition(env.def, index, full)).filter((issue) => issue.path.startsWith(`conditions[${String(at)}]`));

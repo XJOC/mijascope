@@ -5,16 +5,16 @@ import { inputClass } from '../../components/form';
 import { t } from '../../i18n';
 import { useBuilderEnv } from './BuilderContext';
 import { isWritten, nameToSave } from './defaultNames';
-import { textProblem } from './fieldProblems';
+import { nameProblem } from './fieldProblems';
 import { Field, FieldError } from './Options';
 
 /** "الاسم في النتيجة": what the answer calls a choice. It says the choice's own words until somebody writes others. */
 export function useResultName(choice: BuilderMeasure | BuilderBreakdown, words: string, taken: readonly string[]) {
-  const { kept } = useBuilderEnv();
+  const { kept, dialect } = useBuilderEnv();
   const written = isWritten(choice) ? choice.as : null;
   const [text, setText] = useState(written);
   const typed = text?.trim() ?? '';
-  const problem = typed === '' ? null : taken.includes(typed) ? 'builder.err.duplicate' : textProblem('name', typed);
+  const problem = typed === '' ? null : taken.includes(typed) ? 'builder.err.duplicate' : nameProblem(dialect, typed);
   return {
     ready: problem === null,
     toSave: (byDefault: string) => nameToSave(typed, choice, byDefault, kept),

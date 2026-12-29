@@ -4,7 +4,7 @@ import { expect, test } from 'vitest';
 import { ApiError } from '../../api/client';
 import { t } from '../../i18n';
 import { generateSql } from '../builder/generate';
-import { contractDef } from '../builder/testDefs';
+import { contractDef, MYSQL } from '../builder/testDefs';
 import { SqlNotes, SqlToggle } from './BuilderQueryPanel';
 import { HistoryButtons } from './HistoryButtons';
 import { waitingReason } from './previewParts';
@@ -30,7 +30,7 @@ function card(change: Partial<BuilderCard> = {}): BuilderCard {
   return {
     active: true,
     def,
-    lines: generateSql(def).lines,
+    lines: generateSql(MYSQL, def).lines,
     fresh: [],
     missing: [],
     verdict: { auto: true },

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BuilderDef } from '../../api/builder';
 import { AUTO_PREVIEW_DELAY_MS } from './autoPreview';
 import { emptyDef, saveBreakdown, saveCondition, saveJoin, saveMeasure, withTable } from './defOps';
+import { MYSQL } from './testDefs';
 import { previewText } from './previewSql';
 import { PreviewScheduler } from './previewScheduler';
 
@@ -165,7 +166,7 @@ describe('building the contract example from scratch', () => {
     const db = fakeDatabase(250);
     const scheduler = new PreviewScheduler(db.send);
     for (const def of contractSteps()) {
-      const text = previewText(def).sql;
+      const text = previewText(MYSQL, def).sql;
       scheduler.schedule(text, `1|${text}`);
       // A person takes more than the quiet period for each choice, and the run is still going for some.
       await wait(AUTO_PREVIEW_DELAY_MS + 100);
@@ -184,12 +185,12 @@ describe('building the contract example from scratch', () => {
     const scheduler = new PreviewScheduler(db.send);
     const steps = contractSteps();
     for (const def of steps) {
-      const text = previewText(def).sql;
+      const text = previewText(MYSQL, def).sql;
       scheduler.schedule(text, `1|${text}`);
       await wait(120);
     }
     await wait(2000);
     expect(db.log.sent).toHaveLength(1);
-    expect(db.log.sent[0]).toBe(previewText(steps[5] ?? emptyDef()).sql);
+    expect(db.log.sent[0]).toBe(previewText(MYSQL, steps[5] ?? emptyDef()).sql);
   });
 });

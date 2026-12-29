@@ -3,12 +3,12 @@ import { expect, test } from 'vitest';
 import type { BuilderEnv } from './BuilderContext';
 import { buildLabelIndex } from './labels';
 import { quickBreakdowns, quickConditions, quickMeasures } from './quickPicks';
-import { bareDef } from './testDefs';
+import { bareDef, MYSQL } from './testDefs';
 import { shopSchema } from './testSchema';
 import { shopLabels } from './testShelf';
 import { validateBuilderDef } from './validate';
 
-const env = (table: string): BuilderEnv => ({ def: bareDef(table), schema: shopSchema(), labels: buildLabelIndex(shopLabels, shopSchema()), projectId: 1, filters: [], admin: true });
+const env = (table: string): BuilderEnv => ({ def: bareDef(table), schema: shopSchema(), labels: buildLabelIndex(shopLabels, shopSchema()), projectId: 1, dialect: MYSQL, filters: [], admin: true });
 
 test('a table with an amount, a date and a column of words has a choice of each, and a key is never one', () => {
   expect(quickMeasures(env('orders')).map(({ item }) => item)).toMatchObject([{ fn: 'count' }, { fn: 'sum', column: { table: 'orders', name: 'total' } }]);

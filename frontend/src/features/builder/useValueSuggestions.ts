@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { apiSend } from '../../api/client';
 import type { TableColumnRef } from '../../api/builder';
 import type { QueryResult } from '../../api/types';
+import type { Dialect } from './dialect';
 import { textProblem } from './fieldProblems';
 import { valueSuggestionQuestion, valueSuggestionSql } from './previewSql';
 import { rememberValues } from './valueCache';
@@ -31,7 +32,7 @@ export function valuesOf(result: QueryResult): string[] {
  * The editor keeps the lists of the last 20 columns, and `ValuePick` says when one is asked for. The admin asks with
  * SQL, anyone else with a question, which the server writes.
  */
-export function useValueSuggestions(projectId: number, admin: boolean): ValueSuggestions {
+export function useValueSuggestions(projectId: number, admin: boolean, dialect: Dialect): ValueSuggestions {
   const [cache, setCache] = useState<Map<string, string[]>>(new Map());
   const [status, setStatus] = useState<ValueSuggestions['status']>(null);
   const load = useCallback(
@@ -39,7 +40,7 @@ export function useValueSuggestions(projectId: number, admin: boolean): ValueSug
       const key = suggestionKey(projectId, column);
       setStatus({ key, state: 'loading' });
       apiSend<QueryResult>('POST', `/projects/${String(projectId)}/preview-sql`, {
-        ...(admin ? { sql: valueSuggestionSql(column) } : { builder: valueSuggestionQuestion(column) }),
+        ...(admin ? { sql: valueSuggestionSql(dialect, column) } : { builder: valueSuggestionQuestion(column) }),
         filters: [],
         values: {},
       })
@@ -49,7 +50,7 @@ export function useValueSuggestions(projectId: number, admin: boolean): ValueSug
         })
         .catch(() => setStatus({ key, state: 'failed' }));
     },
-    [projectId, admin],
+    [projectId, admin, dialect],
   );
   return { cached: (column) => cache.get(suggestionKey(projectId, column)), status, load };
 }

@@ -110,11 +110,11 @@ function Ready({ question, folder, database, sql, tree, databases, admin }: Read
       </PagePadding>
     );
   }
-  // A new question on a MySQL database starts in the builder unless SQL was asked for directly.
+  // A new question starts in the builder unless SQL was asked for directly.
   const source = databases.find((item) => item.id === databaseId);
   const directSql = sql && !source?.builder_only;
-  const builder = !directSql && source?.kind === 'mysql';
-  const table = question === null && picked !== null && builder && source.is_active ? search.get('table') : null;
+  const builder = !directSql;
+  const table = question === null && picked !== null && builder && source?.is_active ? search.get('table') : null;
   const entry = { builder, table, needsDashboard: false };
   return (
     <SubjectContext value="question">

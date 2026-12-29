@@ -1,6 +1,7 @@
 import type { BuilderBreakdown, BuilderCondition, BuilderDef, BuilderMeasure } from '../../api/builder';
 import { applyColumnAction, countRows, type ActionResult } from './columnActions';
 import type { BuilderEnv } from './BuilderContext';
+import { isShortText } from './columnKind';
 import { keysLast, pickGroups, type PickColumn } from './columnPicker';
 import { presetCondition } from './conditionModel';
 import { saveCondition } from './defOps';
@@ -32,9 +33,9 @@ export function quickMeasures(env: BuilderEnv): QuickPick<BuilderMeasure>[] {
 
 /** The first date by month, and the first column of words. Free text and keys split into as many parts as there are rows. */
 export function quickBreakdowns(env: BuilderEnv): QuickPick<BuilderBreakdown>[] {
-  const { def, schema } = env;
+  const { def, schema, dialect } = env;
   const table = schema.tables.find((item) => item.name === def.table);
-  const short = new Set(table?.columns.filter((column) => ['enum', 'varchar', 'char'].includes(column.type.toLowerCase())).map((column) => column.name));
+  const short = new Set(table?.columns.filter((column) => isShortText(dialect, column.type)).map((column) => column.name));
   const own = ownColumns(env, 'breakdown');
   const picks = [...own.filter(({ info }) => info.kind === 'date').slice(0, 1), ...own.filter(({ info, name }) => info.kind === 'text' && short.has(name)).slice(0, 1)];
   return picks

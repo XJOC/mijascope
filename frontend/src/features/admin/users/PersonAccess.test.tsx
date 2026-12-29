@@ -38,15 +38,15 @@ test('building in one subtree does not change the rest of the project', () => {
   expect(html).toContain(t('roles.level.view'));
   expect(html).toContain(t('roles.level.build'));
   expect(html).not.toContain(t('users.access_path_hint'));
-  expect(html).toContain(t('users.access_mysql'));
-  expect(html).toContain(t('users.access_sql'));
+  // Whatever the kind of the database.
+  expect(html.split(t('users.access_sql'))).toHaveLength(3);
 });
 
 test('table access alone does not imply creation and disabled sources have no actions', () => {
   const grants = { databases: [{ project_id: 1 }] };
   const html = show(grants);
   expect(html).toContain(t('users.access_tables'));
-  expect(html).not.toContain(t('users.access_mysql'));
+  expect(html).not.toContain(t('users.access_sql'));
   expect(html).not.toContain('Archive');
   const paused = show(grants, true, DATABASES.map((db) => ({ ...db, is_active: false })));
   expect(paused).toContain(t('projects.inactive'));
@@ -79,14 +79,13 @@ test('an administrator still manages an empty workspace', () => {
   expect(html).toContain(user.email);
 });
 
-test('a limited grant means visual questions for MySQL and browsing for other engines', () => {
+test('a limited grant means visual questions on every kind of database', () => {
   const html = show({
     folders: [{ folder_id: 1, can_build: true }],
     databases: [{ project_id: 1, builder_only: true }, { project_id: 2, builder_only: true }],
   });
-  expect(html).toContain(t('users.access_builder'));
-  expect(html).toContain(t('users.access_tables'));
-  expect(html).not.toContain(t('users.access_mysql'));
+  expect(html.split(t('users.access_builder'))).toHaveLength(3);
+  expect(html).not.toContain(t('users.access_tables'));
   expect(html).not.toContain(t('users.access_sql'));
 });
 
@@ -98,7 +97,7 @@ test('selected fields never grant the builder, even with folder build access', (
     const html = show({ folders: grants, databases: [selected] }, true, databases);
     expect(html).toContain('تصفّح أعمدة مختارة وتنزيلها فقط');
     expect(html).not.toContain(t('users.access_builder'));
-    expect(html).not.toContain(t('users.access_mysql'));
+    expect(html).not.toContain(t('users.access_sql'));
   }
   expect(show({ folders, databases: [{ ...selected, field_scope: 'all' }] })).toContain(t('users.access_builder'));
 });
@@ -107,7 +106,6 @@ test('suspension stops database actions even for an administrator', () => {
   const databases = DATABASES.map((db) => ({ ...db, field_suspended: true }));
   const html = show({ is_admin: true }, true, databases);
   expect(html).toContain('معلّقة الآن عن الجميع');
-  expect(html).not.toContain(t('users.access_mysql'));
   expect(html).not.toContain(t('users.access_sql'));
 });
 

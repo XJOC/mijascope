@@ -5,7 +5,7 @@ import { columnInfo } from './columnInfo';
 import { keysLast, pickGroups } from './columnPicker';
 import { defaultMeasureName } from './defaultNames';
 import { takenResultNames } from './defOps';
-import { fnWord, MEASURE_FNS, type MeasureFn } from './fnWords';
+import { fnWord, measureFns, type MeasureFn } from './fnWords';
 import { refWords } from './labels';
 import { Field, OptionRow, SELECT_CLASS } from './Options';
 import { countWords, measureWords } from './outputNames';
@@ -23,9 +23,9 @@ interface MeasureFnProps {
 
 /** "احسب": what can be worked out. All but a count go on to the column they are worked out of. */
 export function MeasureFnPanel({ anchor, onPick, onClose }: MeasureFnProps) {
-  const { def, schema, labels } = useBuilderEnv();
+  const { def, schema, labels, dialect } = useBuilderEnv();
   // A sum with no number to add up would lead to an empty list.
-  const fns = MEASURE_FNS.filter((fn) => fn === 'count' || pickGroups(def, schema, 'measure', fn).length > 0);
+  const fns = measureFns(dialect).filter((fn) => fn === 'count' || pickGroups(def, schema, 'measure', fn).length > 0);
   return (
     <Panel title={t(STEP_TITLE.measure)} anchor={anchor} onClose={onClose}>
       <PanelBody>
@@ -102,7 +102,7 @@ export function MeasurePanel({ anchor, index, measure, onChange, onRemove, onClo
   const name = useResultName(measure, measureWords(measure, env.def, env), taken);
   const current = 'column' in measure ? measure.column : undefined;
   // One that no column here fits is not offered.
-  const fns = MEASURE_FNS.filter((fn) => fn === 'count' || fn === measure.fn || columnOptions(env, fn).length > 0);
+  const fns = measureFns(env.dialect).filter((fn) => fn === 'count' || fn === measure.fn || columnOptions(env, fn).length > 0);
   const pick = (next: BuilderMeasure) => onChange({ ...next, as: name.standing(defaultMeasureName(next, taken)) });
   const changeFn = (fn: MeasureFn) => {
     const column = fn === 'count' ? undefined : keptColumn(columnOptions(env, fn), current);

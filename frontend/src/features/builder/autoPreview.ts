@@ -10,7 +10,7 @@ export const AUTO_PREVIEW_DELAY_MS = 400;
 
 export type AutoPreview =
   | { auto: true }
-  /** `large`: over the limit. `view`: a table with no estimate. `missing`: a table the schema no longer has. */
+  /** `large`: over the limit. `view`: a table with no estimate, as a view has none and SQLite gives none. `missing`: a table the schema no longer has. */
   | { auto: false; reason: 'large' | 'view' | 'missing' };
 
 /** Whether the preview may run by itself, from the schema's estimates of the question's tables. */

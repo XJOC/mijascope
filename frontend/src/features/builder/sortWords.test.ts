@@ -8,10 +8,11 @@ import { buildLabelIndex } from './labels';
 import { sortTargets, sortWords } from './sortWords';
 import { shopSchema } from './testSchema';
 import { shopLabels } from './testShelf';
+import { MYSQL } from './testDefs';
 
 const schema = shopSchema();
 const labels = buildLabelIndex(shopLabels, schema);
-const env = (def: BuilderDef): BuilderEnv => ({ def, schema, labels, projectId: 1, filters: [], admin: true });
+const env = (def: BuilderDef): BuilderEnv => ({ def, schema, labels, projectId: 1, dialect: MYSQL, filters: [], admin: true });
 const rows = withTable(emptyDef(), 'orders');
 const column = (name: string) => ({ table: 'orders', name });
 const summed = saveMeasure(rows, null, { fn: 'sum', column: column('total'), as: 'sum' });

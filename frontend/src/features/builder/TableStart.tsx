@@ -112,8 +112,8 @@ function Ways({ title, children }: { title: string; children: ReactNode }) {
 
 /** Questions the tables answer as they are, the first tables' first, each worded as it will be named. */
 function Ready({ rows }: { rows: StartRow[] }) {
-  const { schema, labels, onDef } = useBuilderEnv();
-  const choices = starters({ tables: rows.map((row) => row.table) });
+  const { schema, labels, dialect, onDef } = useBuilderEnv();
+  const choices = starters(dialect, { tables: rows.map((row) => row.table) });
   if (choices.length === 0) return null;
   return (
     <Ways title={t('builder.starters')}>

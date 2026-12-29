@@ -1,9 +1,10 @@
 import type { BuilderBreakdown, BuilderDef, BuilderJoin, ColumnRef } from '../../api/builder';
 import type { Schema } from '../../api/types';
 import { autoPreview } from './autoPreview';
-import { columnKind } from './columnKind';
+import { columnKind, isShortText } from './columnKind';
 import { defaultBreakdownName, defaultMeasureName } from './defaultNames';
 import { emptyDef, hasSummary, saveBreakdown, withTable } from './defOps';
+import type { Dialect } from './dialect';
 import { validateBuilderDef } from './validate';
 
 /**
@@ -29,7 +30,7 @@ function asked(base: BuilderDef, amount: ColumnRef | null, split: Pick<BuilderBr
 }
 
 /** Up to three whole questions the tables can answer as they are: one amount by month, and counts by a named column. */
-export function starters(schema: Schema): BuilderDef[] {
+export function starters(d: Dialect, schema: Schema): BuilderDef[] {
   const questions: BuilderDef[] = [];
   const add = (def: BuilderDef) => {
     if (!validateBuilderDef(def).length) questions.push(def);
@@ -44,7 +45,7 @@ export function starters(schema: Schema): BuilderDef[] {
     }
     for (const relation of [undefined, ...table.relations.slice(0, 3)]) {
       const target = relation ? schema.tables.find((t) => t.name === relation.ref_table) : table;
-      const dimension = target?.columns.find((c) => !c.primary_key && ['enum', 'varchar', 'char'].includes(c.type.toLowerCase()));
+      const dimension = target?.columns.find((c) => !c.primary_key && isShortText(d, c.type));
       if (!target || !dimension || questions.some((q) => !sums(q) && q.joins.length === Number(!!relation))) continue;
       const joins: BuilderJoin[] = relation ? [{ table: target.name, from: table.name, column: relation.column, ref_column: relation.ref_column, kind: 'left' }] : [];
       const counted = asked({ ...base, joins }, null, { column: { table: target.name, name: dimension.name }, bucket: null });

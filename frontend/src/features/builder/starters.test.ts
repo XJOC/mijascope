@@ -6,12 +6,13 @@ import { applyColumnAction } from './columnActions';
 import { isWritten } from './defaultNames';
 import { saveMeasure } from './defOps';
 import { inOpeningOrder, rowsOf, starters } from './starters';
+import { MYSQL } from './testDefs';
 import { shopSchema } from './testSchema';
 import { validateBuilderDef } from './validate';
 
 test('the catalog supplies valid questions, including the actual key of a related table', () => {
   const schema = shopSchema();
-  const examples = starters(schema);
+  const examples = starters(MYSQL, schema);
   expect(examples.flatMap((def) => def.measures)).toContainEqual({ fn: 'sum', column: { table: 'orders', name: 'total' }, as: 'sum_total' });
   // Named as a person's own choices are, so they follow a change the same way.
   expect(examples.flatMap((def) => [...def.measures, ...def.breakdowns]).filter(isWritten)).toEqual([]);
@@ -20,7 +21,7 @@ test('the catalog supplies valid questions, including the actual key of a relate
     expect(findMissing(def, schema, [])).toEqual([]);
     expect(validateBuilderDef(def)).toEqual([]);
   }
-  expect(starters({ tables: [] })).toEqual([]);
+  expect(starters(MYSQL, { tables: [] })).toEqual([]);
 });
 
 test('a table opens on its newest rows, unless it has no date or is too large to be read by itself', () => {

@@ -13,6 +13,7 @@ import { hasSummary, hasTable } from './defOps';
 import { DeskFrame } from './DeskFrame';
 import { DeskMore, StageLine, type MoreEntry } from './DeskMore';
 import { DeskSide, SIDE_DATABASE, useDisplaySettings, type DisplaySettings } from './DeskSide';
+import type { Dialect } from './dialect';
 import type { LabelIndex } from './labels';
 import type { Missing } from './missing';
 import { PanelRouter, type OpenState } from './Panels';
@@ -36,6 +37,7 @@ export interface DeskLayoutProps {
   def: BuilderDef;
   onDef: (def: BuilderDef) => void;
   projectId: number;
+  dialect: Dialect;
   filters: readonly DashboardFilter[];
   schema: UseQueryResult<Schema>;
   labels: LabelIndex;
@@ -69,8 +71,8 @@ export interface DeskLayoutProps {
 
 /** What every part of the desk reads, once the tables are here. */
 function builderOf(props: DeskLayoutProps): BuilderEnv | null {
-  const { def, schema, labels, kept, filters, projectId, admin, limited = false, values, onDef } = props;
-  return schema.data === undefined ? null : { def, schema: schema.data, labels, kept, filters, projectId, admin, limited, values, onDef };
+  const { def, schema, labels, kept, filters, projectId, dialect, admin, limited = false, values, onDef } = props;
+  return schema.data === undefined ? null : { def, schema: schema.data, labels, kept, filters, projectId, dialect, admin, limited, values, onDef };
 }
 
 function useOpenPanel(def: BuilderDef, root: RefObject<HTMLDivElement | null>) {
@@ -207,7 +209,7 @@ function Desk({ fromStart, moved, asking, onAsked, ...props }: DeskLayoutProps &
   const panel = useOpenPanel(def, root);
   useAnswerFocus(asking, root);
   const [column, setColumn] = useState<OpenColumn | null>(null);
-  const suggestions = useValueSuggestions(props.projectId, props.admin);
+  const suggestions = useValueSuggestions(props.projectId, props.admin, props.dialect);
   const settings = useDisplaySettings(props.display, root);
   const [retried, setRetried] = useState(false);
   const ready = props.schema.data !== undefined;

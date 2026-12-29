@@ -4,7 +4,7 @@ import type { BuilderCardState } from './PreviewBody';
 import type { BuilderCard } from './useBuilderCard';
 import type { CardDraft } from './useCardDraft';
 
-/** Why the preview does not run by itself: the tables are big, or one of them is a view with no estimate. */
+/** Why the preview does not run by itself: the tables are big, or the size of one of them is not known. */
 export function waitingReason({ active, verdict }: BuilderCard): MessageKey | null {
   if (!active || verdict === null || verdict.auto || verdict.reason === 'missing') return null;
   return verdict.reason === 'view' ? 'builder.wait_view' : 'builder.wait_large';
