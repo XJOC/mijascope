@@ -1,8 +1,6 @@
 import { Link } from 'react-router';
 
 import type { Project } from '../../../api/types';
-import { buttonClass } from '../../../components/Button';
-import { EmptyBlock } from '../../../components/EmptyState';
 import { Icon } from '../../../components/icons';
 import { QueryView } from '../../../components/QueryView';
 import { t, type MessageKey } from '../../../i18n';
@@ -12,16 +10,8 @@ import { useProjects } from '../adminQueries';
 import { revealSourceLink } from '../roles/ProtectedDatabase';
 import { RowNote } from '../RowNote';
 import { RowsLoading } from '../RowsLoading';
+import { AddDatabaseLink, FirstDatabase } from './AddDatabase';
 import { projectAddress } from './address';
-
-function AddLink() {
-  return (
-    <Link to="/settings/databases/new" className={`${buttonClass('primary')} no-underline`}>
-      <Icon name="plus" />
-      {t('projects.add')}
-    </Link>
-  );
-}
 
 /** What keeps a database from running. One that runs says nothing. */
 function projectNotes({ is_active, connection }: Project): MessageKey[] {
@@ -68,12 +58,10 @@ export function ProjectsPage() {
   // With none, the way to add one is in the middle of the page.
   const some = projects.data !== undefined && projects.data.length > 0;
   return (
-    <AdminPage title={t('admin.projects')} lede={t('projects.lede')} action={some && <AddLink />}>
+    <AdminPage title={t('admin.projects')} lede={t('projects.lede')} action={some && <AddDatabaseLink />}>
       <QueryView query={projects} loading={<RowsLoading />} failed={t('projects.failed_title')}>
         {(data) => data.length === 0 ? (
-          <EmptyBlock title={t('projects.empty')}>
-            <AddLink />
-          </EmptyBlock>
+          <FirstDatabase />
         ) : (
           <ul aria-label={t('projects.list')} className="divide-y divide-grid overflow-hidden rounded-sheet bg-panel">
             {data.map((project) => <ProjectRow key={project.id} project={project} />)}
