@@ -41,7 +41,7 @@ PY
     -p 127.0.0.1:18080:8080 \
     --mount "type=bind,src=$PWD/mijascope-trial/orders.db,dst=/orders.db,readonly" \
     -e SALES_DB_FILE=sqlite:///orders.db \
-    ghcr.io/xjoc/mijhar:v2.20.1
+    ghcr.io/xjoc/mijhar:v2.20.2
 )
 ```
 
@@ -68,14 +68,14 @@ Leave the terminal open while you use the app. Keep the trial directory private.
 ## Connect the sample
 
 1. Open [localhost:18080](http://localhost:18080/) and create the local admin account.
-2. Open [Database connections](http://localhost:18080/settings/databases). Enter **Store** for the name, `store` for the identifier and select **SQLite**.
-3. Enter `SALES_DB_FILE` in the environment variable field. The command that started the app already supplied its value. Select **Add database**.
-4. Under **All databases**, open **Store** and select **Test connection**. Wait for **Connection succeeded**.
+2. On **Home**, select **Add database**. Enter **Store** for the name and select **SQLite** as the database type.
+3. Enter `SALES_DB_FILE` as the environment variable name. The command that started the app already supplied its value. Select **Add database**.
+4. The database’s page opens and tests the connection. Wait for **Database added, and the connection works**.
 
 ## Build your first dashboard
 
-1. On **Home**, choose **New project**, enter **Shop** and select **Create**. In **Shop**, choose **New → New dashboard**. Enter **Sales** and select **Create**.
-2. From the empty dashboard, choose **New → SQL query**. Name it **West sales**, select **Store** and choose **Table** as the display type. Paste this query to focus on the western region.
+1. Choose **New → SQL query**. On a phone, **+** opens the New menu.
+2. Type **West sales** as the question name. Paste this query to focus on the western region.
 
 ```sql
 SELECT COUNT(*) AS orders,
@@ -91,11 +91,11 @@ WHERE region = 'West'
 | ---: | ---: | ---: |
 | 3 | 2 | 350 |
 
-4. Select **Save question**. On the saved question, choose **Add to a dashboard**, pick **Sales** and confirm with **Add to dashboard**. The dashboard opens on your new card. On a phone, swipe horizontally inside the table to see `sales_sar`.
+4. Select **Save question**. On the saved question, choose **Add to a dashboard**, type **Sales** as the new dashboard’s name and confirm with **Add to dashboard**. The dashboard opens on your new card. On a phone, swipe horizontally inside the table to see `sales_sar`.
 
 ## Who bought twice?
 
-Choose **New → SQL query** again. Select **Store** and **Table**, then run this query. You can leave it unsaved.
+Choose **New → SQL query** again and run this query. You can leave it unsaved.
 
 ```sql
 SELECT buyer, channel, gross
@@ -110,7 +110,7 @@ Buyer `B1` placed a 100 SAR order online and a 150 SAR order in the shop. Buyer 
 
 If you used Docker, stop the trial with `docker stop mijascope-trial`. Keep the sample file in place and run `docker start mijascope-trial`. If you used the executable, press Ctrl+C to stop the server and repeat the startup command from the same folder.
 
-Reopen [Home](http://localhost:18080/) and go to **Shop → Sales**. You should see the same three numbers.
+Reopen [Home](http://localhost:18080/) and go to **Our dashboards → Sales**. You should see the same three numbers.
 
 Stuck on a step? [Tell us which one and what you saw](https://github.com/XJOC/mijhar/issues/new?title=SQLite%20tutorial%2C%20step%20). Issues are public, so leave out passwords and your data.
 

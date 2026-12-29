@@ -15,7 +15,7 @@ docker run -d --name mijhar --restart unless-stopped \
 
 1. Open <http://localhost:8080>.
 2. The setup page asks for your email, your name and a password (10 to 128 characters). It creates the admin and signs you in (section 6).
-3. Open [Database connections](http://localhost:8080/settings/databases) and select **Add database**. Enter a display name and select the database type.
+3. **Home** asks for your database first: select **Add database**. Enter a display name and select the database type.
    - For MySQL or MariaDB, enter the host, port, user, password and database name. On Docker Desktop, use `host.docker.internal` to reach a database on this computer.
    - For PostgreSQL, enter the environment variable name (for example `SALES_DB_URL`) and schema name (for example `public`).
    - For SQLite, enter the environment variable name (for example `SALES_DB_FILE`).
@@ -221,11 +221,10 @@ Type or pipe the password on one line. The answer is `password set: you@example.
 
 ### Your first dashboard
 
-After signing in as admin and [testing the database connection](#1-on-your-own-computer-one-command), create a project to hold your work. Adding a database leaves the project list unchanged.
+Sign in as admin and [test the database connection](#1-on-your-own-computer-one-command) first. A new installation has one project, **Our dashboards**, where your work is saved. Rename it, or add projects of your own on **Home**.
 
-1. On **Home**, choose **New project** and give it a name. In that project, choose **New → New dashboard**. On mobile, tap **+** to open the New menu.
-2. Choose **New → SQL query**, name your question, select your database and enter a read-only query. Choose **Run**, then **Save question**. MySQL and MariaDB also support **New → Question** for the visual builder.
-3. Open the saved question, select **Add to a dashboard**, choose your dashboard and confirm with **Add to dashboard**.
+1. Choose **New → SQL query**, name your question and enter a read-only query. Choose **Run**, then **Save question**. MySQL and MariaDB also support **New → Question** for the visual builder. On mobile, tap **+** to open the New menu.
+2. On the saved question page, select **Add to a dashboard**. Choose a dashboard or name a new one, then confirm with **Add to dashboard**.
 
 ## 7. HTTPS
 
