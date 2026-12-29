@@ -23,10 +23,10 @@
 | ١ | رسالة واحدة في الموقع وصفحتي المشروع، وصفحة عربية تقرؤها محركات البحث | ٢٩ ديسمبر |
 | ٢ | أول دخول ناجح لمن يفتح مِجهَر بعنوان خادمه بلا HTTPS | ٢٩ ديسمبر، في [٢٫٢٠٫١](releases/v2.20.1.md) |
 | ٣ | صفحة «مِجهَر أم Metabase؟» في الموقع بلغتين، لمن يبحث عن بديل خفيف أو عن تشغيل Metabase على خادم صغير. لا يجد اليوم إلا شكاوى وصفحات استضافة | ٢٩ ديسمبر |
-| ٤ | [قياس خمس أدوات لوحات](dashboard-tools-compared.md) على الخوادم نفسها، بسكربت يستطيع أي شخص تشغيله. بهذا عرّف ripgrep نفسه، ولم نجد مقارنة منشورة تقيس هذه الأدوات. الإنجليزية أولًا | ٣٠ ديسمبر |
+| ٤ | [قياس خمس أدوات لوحات](dashboard-tools-compared.md) على الخوادم نفسها، بسكربت يستطيع أي شخص تشغيله. بهذا عرّف ripgrep نفسه، ولم نجد مقارنة منشورة تقيس هذه الأدوات. الإنجليزية أولًا | ٣٠ ديسمبر، في [الموقع](https://mijascope.pages.dev/compare/) |
 | ٥ | طريق بلا توقف من أول دخول إلى أول لوحة على بيانات الزائر، فهو الهدف نفسه. كان ينقطع في [أربعة مواضع](tracks/first-dashboard.md) | ٢٩ ديسمبر، في [٢٫٢٠٫٢](releases/v2.20.2.md) |
 | ٦ | المجتمعات التقنية العربية، فالواجهة العربية أوضح ما نتميز به فيها | بعد الخطوة ٥ |
-| ٧ | أدلة التثبيت بضغطة، والتفصيل أدناه | أُرسلت خمسة طلبات في ٢٩ ديسمبر. قبلت TrueNAS طلبها في اليوم نفسه، وننتظر الأربعة |
+| ٧ | أدلة التثبيت بضغطة، والتفصيل أدناه | أُرسلت خمسة طلبات في ٢٩ ديسمبر. قُبل اثنان في اليوم نفسه: TrueNAS ومتجر okxlin، وننتظر الثلاثة |
 | ٨ | Show HN بكلمات المالك وحسابه، ثم مجتمعات الاستضافة الذاتية بشروطها أدناه | يوم يتفرغ فيه للرد |
 
 ## أدلة التثبيت بضغطة
@@ -40,7 +40,7 @@
 | TrueNAS | [دُمج](https://github.com/truenas/apps/pull/7181) في ٢٩ ديسمبر، وهو في فهرسها بالإصدار ٢٫٢٠٫٢. روبوتها يرفع الإصدار وحده. ننبّه مراجعها حين يصدر الأمر [`mijhar healthcheck`](tracks/healthcheck.md) الذي طلبه |
 | Arcane | [أُرسل](https://github.com/getarcaneapp/templates/pull/222) بعد تجربته داخل Arcane 3.5.1. تدمج خلال ثلاثة أيام. القالب يستعمل وسم `latest`، فكل إصدار يصل مستخدميه وحده |
 | Unraid | الإعداد جاهز، وجُرّب أمره بالصورة المنشورة لا على Unraid نفسه. يقدّم صاحب التطبيق تطبيقه من [موقعهم](https://ca.unraid.net/submit) بحساب عندهم وموافقة على شروطهم، فيحتاج إلى المالك |
-| متجر okxlin للوحة 1Panel | [أُرسل](https://github.com/okxlin/appstore/pull/10964) بعد تثبيته من شاشات 1Panel 2.6.2. يدمج من خارج فريقه خلال ساعات، وروبوته يرفع الإصدار وحده |
+| متجر okxlin للوحة 1Panel | [دُمج](https://github.com/okxlin/appstore/pull/10964) في ٢٩ ديسمبر بعد تثبيته من شاشات 1Panel 2.6.2. متجر غير رسمي يستعمله كثير من مستخدمي اللوحة في الصين، وروبوته يرفع الإصدار وحده |
 | Runtipi | متجرها الرسمي لا يستقبل تطبيقات جديدة، وتحيل المطورين إلى متاجر المجتمع |
 | CasaOS وCosmos وUmbrel | لا تدمج من خارج فريقها إلا نادرًا، أو تطلب انتشارًا سابقًا، فنؤجلها |
 | Coolify وCapRover وPortainer | تشترط نجومًا أو عمرًا لم نبلغهما |
@@ -54,6 +54,8 @@
 | [data-engineer-handbook](https://github.com/DataExpert-io/data-engineer-handbook) | [أُرسل](https://github.com/DataExpert-io/data-engineer-handbook/pull/448) في ٢٩ ديسمبر بجانب Metabase وSuperset. ٤٥ ألف نجمة، ويدمج من الخارج خلال أسبوع إلى ثلاثة غالبًا |
 | [awesome-bigdata](https://github.com/oxnr/awesome-bigdata) | [أُرسل](https://github.com/oxnr/awesome-bigdata/pull/440) في ٢٩ ديسمبر. يدمج خلال تسعة أيام غالبًا |
 | [awesome-selfhost-docker](https://github.com/hotheadhacker/awesome-selfhost-docker) و[awesome-data-analysis](https://github.com/PavelGrigoryevDS/awesome-data-analysis) | أُرسل [الأول](https://github.com/hotheadhacker/awesome-selfhost-docker/pull/131) و[الثاني](https://github.com/PavelGrigoryevDS/awesome-data-analysis/pull/185) في ٢٩ ديسمبر. يدمجان على دفعات متباعدة |
+| awesome-mlops وawesome-nocode-lowcode وawesome-rust-apps | أُرسل [الأول](https://github.com/kelvins/awesome-mlops/pull/407) و[الثاني](https://github.com/kairichard/awesome-nocode-lowcode/pull/467) و[الثالث](https://github.com/jaywcjlove/awesome-rust-apps/pull/130) في ٣٠ ديسمبر |
+| نشرات صينية: OpenGithubs وruanyf وHelloGitHub | أُرسلت [الأولى](https://github.com/OpenGithubs/weekly/pull/564) و[الثانية](https://github.com/ruanyf/weekly/issues/16520) و[الثالثة](https://github.com/521xueweihan/HelloGitHub/issues/5545) في ٣٠ ديسمبر. نعطي قرّاءها رابط GitHub، لأن عنوان موقعنا يتعثر كثيرًا في الصين |
 | [awesome-postgres](https://github.com/dhamaniasad/awesome-postgres) | يشترط أداة معروفة ومستعملة، فنؤجله |
 | [OpenAlternative](https://openalternative.co/submit) | يظهر في بحث من يريد بديلًا عن Metabase. يحتاج إلى دخول المالك بحسابه، ولا تظهر شروطه قبل الدخول |
 | [awesome-selfhosted](https://github.com/awesome-selfhosted/awesome-selfhosted-data) | يقبل مشروعًا مضت أربعة أشهر على أول إصدار له، ويقدّمه شخص لا وكيل ذكاء اصطناعي. موعدنا من ٨ أبريل ٢٠٢٧ بيد المالك |
@@ -64,10 +66,24 @@
 | [awesome-datascience](https://github.com/academic/awesome-datascience) | يطلب مقابلًا ماليًا من كل مشروع يسوّق لنفسه، فلا نرسل إليه |
 | Awesome Analytics وAwesome Dashboard وAlternativeTo وOpenSourceAlternative.to وselfh.st | أُرسل إليها، وننتظر الرد دون إعادة الإرسال |
 
+## أصحاب قواعد البيانات
+
+من يقرأ توثيق قاعدته أو مدونتها يبحث عن أداة تعمل معها، وعنده البيانات. لذلك نجرّب مِجهَر على القاعدة نفسها قبل أن نكتب إلى أصحابها، ونذكر ما لم يعمل.
+
+| الجهة | الحال |
+| --- | --- |
+| DoltHub | [عرضت](https://github.com/dolthub/docs-2/pull/310) في ٣٠ ديسمبر أن تكتب عنا مقالًا في مدونتها ثم تربطه من توثيقها، ودعت المالك إلى Discord ليعرّف بنفسه. أرسلنا لوحة على تاريخ قاعدة Dolt بصورتها واستعلاماتها وسكربتها |
+| Percona | مقال جاهز لمدونة مجتمعهم: كم تأخذ أداة اللوحات من ذاكرة خادم MySQL. يحتاج إلى موافقة المالك على رخصة النص CC BY 4.0 وقواعد السلوك |
+| توثيق MariaDB وتوثيق YugabyteDB | صفحة جاهزة لكل منهما بعد تجربة الإصدار المنشور. تشترط كل منهما أن يوقّع المالك اتفاقية المساهمين |
+
+## حساب X
+
+قرار المالك في ٣٠ ديسمبر: يكون الحساب حاضرًا بين أصحاب قواعد البيانات. نتابع من يكتب فيها، ونرد حين يكون عندنا ما يفيد السائل، ونقول في كل رد يذكر MijaScope إنه مشروعنا. لا نكرر ردًا، ولا نتابع أو نرد آليًا.
+
 ## ما نتوقف عنه
 
 - النشر في مجتمعات لا تختار أدوات لوحات البيانات، مثل نقاشات Chart.js وTailwind.
-- الاعتماد على حساب X بلا متابعين، ومقالات Gist المتكررة، والأدلة الصغيرة التي لا يزورها أحد.
+- مقالات Gist المتكررة، والأدلة الصغيرة التي لا يزورها أحد.
 - الإعلان في This Week in Rust. لا يستقبل تحديثات المشاريع ولا المقالات المكتوبة بالذكاء الاصطناعي.
 
 ## قواعد النشر
