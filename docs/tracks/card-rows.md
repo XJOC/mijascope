@@ -8,16 +8,17 @@
 
 | القاعدة | ما يحدث اليوم |
 |---|---|
-| MySQL وMariaDB | الضغط على `true` يفتح صفوف `false`، لأن الكلمة عند عمود الأرقام صفر. وكسر من نوع `FLOAT` ونص `JSON` لا يفتحان شيئًا |
+| MySQL وMariaDB | الضغط على `true` يفتح صفوف `false`، لأن الكلمة عند عمود الأرقام صفر. وكسر من نوع `FLOAT` لا يفتح شيئًا، وكذلك وثيقة `JSON` على MySQL |
 | SQLite | `true` و`false` والوقت والعدد الكسري الصحيح القيمة (80.0) لا تفتح شيئًا |
-| PostgreSQL | الوقت وعنوان الشبكة و`char(n)` الأقصر من طوله لا تفتح شيئًا |
+| PostgreSQL | الوقت وعنوان الشبكة و`char(n)` الأقصر من طوله ورقم `real` من مليون فما فوق لا تفتح شيئًا |
 
 والفلترة بالضغط على `true` ترسل الكلمة إلى الفلتر، فتعرض اللوحة على MySQL صفوف `false` كلها.
 
 ## الإصلاح
 
 1. **الصفوف: في الخادم وحده.** شرط الصفوف يقارن القيمة بالكتابتين: كتابة الصفحة وكتابة القاعدة. لكل قاعدة دالة قصيرة في `crates/bi-engine/src/drill/condition.rs`. القيمة العادية تبقى على نص SQL نفسه، فيبقى الفهرس يخدمها على MySQL. طلب الصفوف ورابطها لا يتغيران، فالروابط القديمة تصح أيضًا.
-2. **الفلتر: في المتصفح.** قيمة «نعم أو لا» تذهب إلى الفلتر `1` أو `0` حين تحفظها القاعدة رقمًا (MySQL وMariaDB وSQLite)، وتبقى كلمة على PostgreSQL، لأن بطاقاته القائمة تقارن بالكلمة. وإن كانت للفلتر قائمة ثابتة بالكلمات أُرسلت الكلمة. القائمة والعناوين وصفحة الصفوف تقول ما تقوله البطاقة.
+2. **الفلتر: في المتصفح.** قيمة «نعم أو لا» تذهب إلى الفلتر `1` أو `0` حين تحفظها القاعدة رقمًا (MySQL وMariaDB وSQLite)، وتبقى كلمة على PostgreSQL، لأن بطاقاته القائمة تقارن بالكلمة. وإن كانت للفلتر قائمة ثابتة بالكلمات أُرسلت الكلمة. القائمة والعناوين وسطر «صُفّيت اللوحة» وصفحة الصفوف تقول ما تقوله البطاقة.
+   * **الانتقال إلى لوحة أخرى** يعطي فلترها القيمة نفسها، أو الكلمة إن كانت قائمته الثابتة بالكلمات. والخادم يقبل أيًّا منهما إثباتًا للخلية المضغوطة.
 3. **كيف يعرف المتصفح ذلك:** رد اللوحة يحمل لكل بطاقة `numeric_bool`، بلا اسم القاعدة ولا نوعها.
 4. **«المجموع» تحت الأشرطة والدائرة:** لا يُكتب لعمود يقول اسمه إنه تراكمي، لأن جمع المتراكم لا معنى له.
 
@@ -32,9 +33,9 @@
 
 **المحرك:** `crates/bi-engine/src/drill.rs` و`drill/condition.rs` (جديد) و`source.rs` و`sqlite/types.rs`، والاختبارات `crates/bi-engine/tests/pressing.rs` (جديد) و`live_explorer.rs`، و`scripts/test-db.sh`.
 
-**المخزن والخادم:** `crates/bi-store/src/models/widget.rs` و`repos/widgets/mod.rs` و`repos/questions/write.rs`، و`crates/bi-server/src/routes/admin/widgets/body.rs`، والاختبارات في `routes/admin/widgets/tests.rs` و`routes/catalog/placement/page_tests.rs` و`routes/dashboards.rs` و`routes/rows_source_tests.rs`.
+**المخزن والخادم:** `crates/bi-store/src/models/widget.rs` و`repos/widgets/mod.rs` و`repos/questions/write.rs`، و`crates/bi-server/src/routes/admin/widgets/body.rs` و`routes/board_links/open/membership.rs` واختباراه `tests.rs` و`route_tests.rs`، والاختبارات في `routes/admin/widgets/tests.rs` و`routes/catalog/placement/page_tests.rs` و`routes/dashboards.rs` و`routes/rows_source_tests.rs`.
 
-**المتصفح:** `frontend/src/api/types.ts`، و`frontend/src/features/dashboards/` (`drill.ts` و`drillContext.ts` و`valueList.ts` و`MarkMenu.tsx` و`MarkTable.tsx` و`WidgetCard.tsx` و`useShowRows.ts` و`charts/addsUp.ts` واختباراتها).
+**المتصفح:** `frontend/src/api/types.ts`، و`frontend/src/features/dashboards/` (`drill.ts` و`drillContext.ts` و`valueList.ts` و`MarkMenu.tsx` و`MarkTable.tsx` و`WidgetCard.tsx` و`useShowRows.ts` و`useFilterNote.ts` و`DrillNote.tsx` و`boardLink.ts` و`boardJump.ts` و`useBoardLink.ts` و`charts/addsUp.ts`، واختباراتها ومنها `DashboardPage.test.tsx`).
 
 **الوثائق:** `PROJECT_PLAN.md` (عقد الصفوف ورد اللوحة)، و`docs/progress.md`، وهذا الملف، و`docs/reports/card-rows.md`.
 
@@ -42,7 +43,7 @@
 
 1. اختبار يضغط كل خلية في كل نوع على MySQL 8.4 وMariaDB 11.4 وPostgreSQL 17 وSQLite، ويقارن الصفوف المفتوحة بالصفوف التي تحمل الخلية نفسها: كلها، ولا غيرها. يفشل قبل الإصلاح وينجح بعده.
 2. حارس SQL يقبل كل شرط جديد.
-3. فحوص GitHub الستة ناجحة، ومراجعة كود من Codex.
+3. فحوص GitHub الستة ناجحة، ومراجعة كود من مراجع مستقل لم يكتبه. كان المقرر Codex، وحصته منتهية حتى 5 يناير 2027.
 4. تقرير بالعربية يذكر ما لم يُشغَّل وما بقي.
 
 لا مكتبة جديدة، ولا إصدار جديد.

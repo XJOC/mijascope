@@ -2902,7 +2902,7 @@ ORDER BY `month` ASC
 | `POST /catalog/metrics/preview` ثم `/apply` | المدير المدمج | أثر التعديل على كل بطاقة (قبل وبعد والفرق)، ثم النشر |
 | `POST /catalog/discard` | المدير المدمج، لمراجعته وحدها | إلغاء مراجعة معلّقة |
 | `POST /catalog/place` | المؤلف، ويبني في مجلد اللوحة | بطاقة مقياس على لوحة |
-| `POST /widgets/:id/board-link` | من يرى اللوحتين | `{column, value, filters}` ويرد `{dashboard_id, filters}` |
+| `POST /widgets/:id/board-link` | من يرى اللوحتين | `{column, value, filters}` ويرد `{dashboard_id, filters}`. و`value` ما يُعطى لفلتر اللوحة الأخرى، ولا يُقبل إلا وفي البطاقة خلية تقابله: نصها، أو 1 و0 لخلية «نعم أو لا» حيث `numeric_bool` |
 
 تشغيل بطاقات المقياس والمقارنة بمسار `POST /widgets/:id/run` نفسه، وملف الجدول المحوري بمسارات تصدير البطاقة.
 
