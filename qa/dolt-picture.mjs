@@ -110,24 +110,20 @@ mkdirSync('picture', { recursive: true });
 const browser = await chromium.launch();
 const [name, value] = cookie.split(/=(.*)/);
 const slugs = ['average-price', 'price-changes', 'biggest-changes', 'commits-by-author'];
-// The whole dashboard at two window sizes, then each card on its own.
+// The whole dashboard, then each card on its own.
 for (const theme of ['light', 'dark']) {
-  for (const [width, height] of [[1600, 900], [1440, 810]]) {
-    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, locale: 'en-US', colorScheme: theme });
-    await context.addCookies([{ name, value, url: ORIGIN }]);
-    const page = await context.newPage();
-    await page.goto(`${ORIGIN}/dashboards/${board.id}`, { waitUntil: 'networkidle' });
-    await sleep(3000);
-    await page.screenshot({ path: `picture/dashboard-${width}-${theme}.png` });
-    if (width === 1440) {
-      for (const [i, card] of cards.entries()) {
-        const cell = page.locator('section[data-card]').filter({ hasText: card.title });
-        await cell.screenshot({ path: `picture/card-${slugs[i]}-${theme}.png` });
-      }
-      console.log(theme, (await page.innerText('body')).replace(/\n+/g, ' | '));
-    }
-    await context.close();
+  const context = await browser.newContext({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 2, locale: 'en-US', colorScheme: theme });
+  await context.addCookies([{ name, value, url: ORIGIN }]);
+  const page = await context.newPage();
+  await page.goto(`${ORIGIN}/dashboards/${board.id}`, { waitUntil: 'networkidle' });
+  await sleep(3000);
+  await page.screenshot({ path: `picture/dashboard-${theme}.png` });
+  for (const [i, card] of cards.entries()) {
+    const cell = page.locator('section[data-card]').filter({ hasText: card.title });
+    await cell.screenshot({ path: `picture/card-${slugs[i]}-${theme}.png` });
   }
+  console.log(theme, (await page.innerText('body')).replace(/\n+/g, ' | '));
+  await context.close();
 }
 await browser.close();
 if (env.KEEP) console.log(`Open ${ORIGIN} and sign in as ${ADMIN.email} with ${ADMIN.password}`);
