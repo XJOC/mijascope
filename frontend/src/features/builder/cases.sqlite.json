@@ -99,6 +99,7 @@
     "a month filter on a day without a time": "SELECT `orders`.`id`,\n       `orders`.`delivered_on`\nFROM `orders`\nWHERE 1 = 1\n  [[AND `orders`.`delivered_on` >= DATE({{month}}, 'start of month') AND `orders`.`delivered_on` < DATE(DATE({{month}}, 'start of month'), '+1 month')]]",
     "whole numbers that divide with a fraction": "SELECT SUM(CAST(`orders`.`id` AS REAL) / NULLIF(`orders`.`customer_id`, 0)) AS `s`,\n       MAX(CAST(`orders`.`id` AS REAL) / NULLIF(`orders`.`customer_id`, 0)) AS `most`\nFROM `orders`",
     "a price less a percentage": "SELECT `orders`.`id`,\n       (`orders`.`total` * (1 - 15 / 100.0)) AS `reduced`\nFROM `orders`",
-    "how many rows found their pair": "SELECT COUNT(*) AS `n`,\n       SUM(`customers`.`id` IS NOT NULL) AS `found`\nFROM `orders`\nLEFT JOIN `customers` ON `customers`.`id` = `orders`.`customer_id`"
+    "how many rows found their pair": "SELECT COUNT(*) AS `n`,\n       SUM(`customers`.`id` IS NOT NULL) AS `found`\nFROM `orders`\nLEFT JOIN `customers` ON `customers`.`id` = `orders`.`customer_id`",
+    "a text of two lines in an earlier question": "SELECT COUNT(*) AS `n`\nFROM (\n  SELECT `words`.*\n  FROM `words`\n  WHERE `words`.`word` = 'two\nlines'\n) AS `step_1`"
   }
 }

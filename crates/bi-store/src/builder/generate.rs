@@ -29,15 +29,18 @@ pub fn generate_sql(def: &BuilderDef) -> Result<String, BuilderIssue> {
 pub fn generate_sql_for(d: &Dialect, def: &BuilderDef) -> Result<String, BuilderIssue> {
     validate(def)?;
     d.check(def)?;
+    Ok(clauses(d, def).join("\n"))
+}
+
+/// The clauses one by one, each item of a list on its own. An earlier stage's
+/// are indented as whole texts: a line break inside one is part of a value,
+/// and spaces after it would ask for another value.
+fn clauses(d: &Dialect, def: &BuilderDef) -> Vec<String> {
     let mut lines = list_lines("SELECT", &select_items(d, def));
     let table = quote_name(d, &def.table);
     if let Some(source) = def.source.as_deref() {
         lines.push("FROM (".into());
-        lines.extend(
-            generate_sql_for(d, source)?
-                .lines()
-                .map(|line| format!("  {line}")),
-        );
+        lines.extend(clauses(d, source).iter().map(|line| format!("  {line}")));
         lines.push(format!(") AS {table}"));
     } else {
         lines.push(format!("FROM {table}"));
@@ -54,7 +57,7 @@ pub fn generate_sql_for(d: &Dialect, def: &BuilderDef) -> Result<String, Builder
     if let Some(limit) = def.limit {
         lines.push(format!("LIMIT {limit}"));
     }
-    Ok(lines.join("\n"))
+    lines
 }
 
 /// A list of items under a keyword, one per line, the later ones aligned

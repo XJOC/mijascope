@@ -178,7 +178,7 @@ impl Shop {
              CREATE TABLE days (day DATE NOT NULL, moment {stamp} NOT NULL);
              INSERT INTO days VALUES {days};
              CREATE TABLE words (id INTEGER PRIMARY KEY, word VARCHAR(20) NOT NULL);
-             INSERT INTO words VALUES (1, 'pending'), (2, 'PENDING'), (3, 'أحمد'), (4, 'احمد'), (5, 'Café'), (6, 'cafe'), (7, 'apple');"
+             INSERT INTO words VALUES (1, 'pending'), (2, 'PENDING'), (3, 'أحمد'), (4, 'احمد'), (5, 'Café'), (6, 'cafe'), (7, 'apple'), (8, 'two\nlines');"
         )
     }
 }
