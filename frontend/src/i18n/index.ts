@@ -94,9 +94,9 @@ export function inside(words: string): string {
   return words.charAt(0).toLocaleLowerCase(language.code) + words.slice(1);
 }
 
-// Latin digits in every language, as the plan writes counts. Arabic keeps
-// 'en-US' because its own locales wrap signs in direction marks.
-const latin = language.code === 'ar' || language.code === 'en';
+// Latin digits in every language, as the plan writes counts. Arabic and Persian
+// keep 'en-US' because their own locales wrap signs in direction marks.
+const latin = language.dir === 'rtl' || language.code === 'en';
 
 /** For number formatting and chart axes. */
 export const NUMBER_LOCALE = latin ? 'en-US' : `${language.code}-u-nu-latn`;
