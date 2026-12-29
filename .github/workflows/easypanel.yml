@@ -1,0 +1,66 @@
+name: easypanel template
+
+on:
+  push:
+    branches: [qa/easypanel]
+
+permissions:
+  contents: read
+
+jobs:
+  template:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Checks of the template repository
+        run: |
+          git clone --quiet --depth 1 https://github.com/easypanel-io/templates.git "$RUNNER_TEMP/templates"
+          cp -R qa/easypanel/mijascope "$RUNNER_TEMP/templates/templates/"
+          cp qa/easypanel/print-schema.ts "$RUNNER_TEMP/templates/scripts/"
+          cd "$RUNNER_TEMP/templates"
+          npm ci --no-audit --no-fund --silent
+          npx prettier --check templates/mijascope
+          npm run build-templates --silent
+          npx tsc -p . && echo "types ok"
+          npm run build --silent | tail -3
+          npx ts-node -r tsconfig-paths/register scripts/print-schema.ts | tee "$GITHUB_WORKSPACE/schema.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: schema
+          path: schema.json
+
+  panel:
+    needs: template
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: schema
+      - name: Install Easypanel with its own installer
+        run: |
+          curl -sSL https://get.easypanel.io -o "$RUNNER_TEMP/install.sh"
+          # Something on the runner holds :443 now and then; the installer refuses to go on.
+          for _ in $(seq 30); do held="$(sudo ss -tulnp | grep -E ':(80|443) ' || true)"; [ -z "$held" ] && break; echo "held: $held"; sleep 2; done
+          sudo sh "$RUNNER_TEMP/install.sh"
+          for _ in $(seq 90); do curl -fsS -o /dev/null http://localhost:3000/ 2> /dev/null && break; sleep 1; done
+          docker ps -a --format '{{.Names}} {{.Image}} {{.Status}}'
+          docker image inspect easypanel/easypanel:latest --format '{{json .Config.Labels}} {{json .RepoDigests}}'
+      - name: Install the template as a person does
+        run: |
+          pip install --quiet playwright
+          status=0
+          python3 -u qa/easypanel/easypanel.py schema.json > result.txt 2>&1 || status=$?
+          cat result.txt
+          docker ps -a --format '{{.Names}} {{.Image}} {{.Status}}'
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: shots
+          path: shots
