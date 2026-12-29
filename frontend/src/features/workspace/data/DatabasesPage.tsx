@@ -1,12 +1,12 @@
 import { Link, Navigate } from 'react-router';
 
 import type { WorkspaceDatabase } from '../../../api/types';
-import { buttonClass } from '../../../components/Button';
 import { ErrorState } from '../../../components/ErrorState';
 import { ShowColumnButton } from '../../../components/ShowColumnButton';
 import { SkeletonBar } from '../../../components/Skeleton';
 import { Icon } from '../../../components/icons';
 import { plural, t } from '../../../i18n';
+import { FirstDatabase } from '../../admin/projects/AddDatabase';
 import { useMe } from '../../auth/useMe';
 import { MapHead } from '../../browse/MapParts';
 import { LINE_ACTION } from '../../dashboards/cardTools';
@@ -79,20 +79,6 @@ function CellSkeletons() {
   );
 }
 
-/** Only an admin gets here with none: anyone else is sent home. */
-function NoDatabases() {
-  return (
-    <div className="rounded-sheet bg-panel px-4.5 py-5.5 text-control text-ink-2">
-      <p>{t('data.none')}</p>
-      <p className="mt-1 text-label text-muted">{t('data.none_hint')}</p>
-      <Link to="/settings/databases/new" className={`${buttonClass('primary')} mt-3 no-underline`}>
-        <Icon name="plus" />
-        {t('projects.add')}
-      </Link>
-    </div>
-  );
-}
-
 /**
  * `/data`: the databases the person may browse. It reads the workspace tree
  * alone, so listing them asks no database for its tables.
@@ -113,7 +99,8 @@ export function DatabasesPage() {
       {tree.isPending && <CellSkeletons />}
       {/* A later reload that fails keeps the list already shown. */}
       {tree.isError && databases === undefined && <ErrorState error={tree.error} onRetry={() => void tree.refetch()} />}
-      {databases !== undefined && (count === 0 ? <NoDatabases /> : <Cells databases={databases} />)}
+      {/* Only an admin gets here with none: anyone else is sent home. */}
+      {databases !== undefined && (count === 0 ? <FirstDatabase /> : <Cells databases={databases} />)}
     </div>
   );
 }
