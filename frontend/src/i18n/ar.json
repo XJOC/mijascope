@@ -1666,7 +1666,7 @@
   "builder.measure_fn": "الحساب",
   "builder.missing_column": "العمود {column} لم يعد في {table}، فلا يعمل السؤال.",
   "builder.missing_filter": "الفلتر {filter} لم يعد في هذه اللوحة، فلا يعمل السؤال.",
-  "builder.missing_filter_kind": "الفلتر {filter} صار من نوع لا يقرؤه هذا الشرط، فلا يعمل السؤال.",
+  "builder.missing_filter_kind": "الفلتر {filter} من نوع لا يقرؤه هذا الشرط، فلا يعمل السؤال.",
   "builder.missing_table": "الجدول {table} لم يعد في قاعدة البيانات، فلا يعمل السؤال.",
   "builder.no_matches": "لا شيء بهذا الاسم.",
   "builder.no_summary": "بلا تلخيص تعرض البطاقة الصفوف كما هي.",

@@ -1554,7 +1554,7 @@
   "builder.measure_fn": "Calculation",
   "builder.missing_column": "The column {column} is no longer in {table}, so the question cannot run.",
   "builder.missing_filter": "The filter {filter} is no longer in this dashboard, so the question cannot run.",
-  "builder.missing_filter_kind": "The filter {filter} became a kind this condition cannot read, so the question cannot run.",
+  "builder.missing_filter_kind": "The filter {filter} is of a kind this condition cannot read, so the question cannot run.",
   "builder.missing_table": "The table {table} is no longer in the database, so the question cannot run.",
   "builder.no_matches": "Nothing has that name.",
   "builder.no_summary": "With no summary the card shows the rows as they are.",

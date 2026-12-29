@@ -35,13 +35,15 @@ test('SQLite has no standard deviation, at any stage of a question', () => {
   expect(generateSql(sqlite, spread).sql).toContain('STDDEV(');
 });
 
-test('a filter is offered for a column of its own type where the database compares nothing else', () => {
+test('a filter is offered for a column of its own type alone, but on MySQL', () => {
   const filter = (name: string, kind: DashboardFilter['kind']): DashboardFilter => ({ name, label: name, kind, multiple: false, allowed_values: [] });
   const filters = [filter('city', 'text'), filter('branch', 'number'), filter('from', 'date')];
   const names = (d: typeof mysql, kind: Parameters<typeof filtersFor>[1]) => filtersFor(d, kind, filters).map((item) => item.name);
   expect(names(mysql, 'number')).toEqual(['city', 'branch']);
-  expect(names(postgres, 'number')).toEqual(['branch']);
-  expect(names(postgres, 'text')).toEqual(['city']);
-  expect(names(postgres, 'date')).toEqual(['from']);
-  expect(names(postgres, 'other')).toEqual([]);
+  for (const strict of [postgres, sqlite]) {
+    expect(names(strict, 'number')).toEqual(['branch']);
+    expect(names(strict, 'text')).toEqual(['city']);
+    expect(names(strict, 'date')).toEqual(['from']);
+    expect(names(strict, 'other')).toEqual([]);
+  }
 });

@@ -963,7 +963,7 @@
   "builder.measure_fn": "Hesaplama",
   "builder.missing_column": "{column} sütunu artık {table} tablosunda yok, bu nedenle soru çalıştırılamıyor.",
   "builder.missing_filter": "{filter} filtresi artık bu panoda yok, bu nedenle soru çalıştırılamıyor.",
-  "builder.missing_filter_kind": "{filter} filtresi bu koşulun okuyamayacağı bir türe dönüştü, bu nedenle soru çalıştırılamıyor.",
+  "builder.missing_filter_kind": "{filter} filtresi bu koşulun okuyamayacağı bir türde, bu nedenle soru çalıştırılamıyor.",
   "builder.missing_table": "{table} tablosu artık veritabanında yok, bu nedenle soru çalıştırılamıyor.",
   "builder.no_matches": "Bu ada sahip hiçbir şey yok.",
   "builder.no_summary": "Özet olmadığında kart satırları olduğu gibi gösterir.",

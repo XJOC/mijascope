@@ -938,7 +938,7 @@
   "builder.measure_fn": "計算",
   "builder.missing_column": "列{column}が{table}内に存在しないため、質問を実行できません。",
   "builder.missing_filter": "フィルター{filter}がこのダッシュボードに存在しないため、質問を実行できません。",
-  "builder.missing_filter_kind": "フィルター{filter}の種類が、この条件では扱えないものに変わったため、質問を実行できません。",
+  "builder.missing_filter_kind": "フィルター{filter}の種類は、この条件では扱えないため、質問を実行できません。",
   "builder.missing_table": "テーブル{table}がデータベース内に存在しないため、質問を実行できません。",
   "builder.no_matches": "該当するものがありません。",
   "builder.no_summary": "集計がない場合、カードは行をそのまま表示します。",

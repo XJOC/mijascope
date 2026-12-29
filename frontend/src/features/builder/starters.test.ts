@@ -18,7 +18,7 @@ test('the catalog supplies valid questions, including the actual key of a relate
   expect(examples.flatMap((def) => [...def.measures, ...def.breakdowns]).filter(isWritten)).toEqual([]);
   expect(examples.some((def) => def.joins[0]?.column === 'customer_id')).toBe(true);
   for (const def of examples) {
-    expect(findMissing(def, schema, [])).toEqual([]);
+    expect(findMissing(MYSQL, def, schema, [])).toEqual([]);
     expect(validateBuilderDef(def)).toEqual([]);
   }
   expect(starters(MYSQL, { tables: [] })).toEqual([]);

@@ -1,5 +1,6 @@
-import type { BuilderCondition, BuilderDef } from '../../api/builder';
+import type { BuilderCondition, BuilderDef, ColumnRef } from '../../api/builder';
 import type { DashboardFilter, FilterKind } from '../../api/types';
+import type { ColumnKind } from './columnKind';
 
 export interface FilterProblem {
   /** Index in `conditions`. */
@@ -10,11 +11,17 @@ export interface FilterProblem {
   problem: 'missing' | 'wrong_kind';
 }
 
+/** The kinds of filter a list of values comes from. `own` is the column's kind, where the database reads no other. */
+export function listKinds(own?: ColumnKind): FilterKind[] {
+  const kinds: FilterKind[] = ['text', 'number'];
+  return own === undefined ? kinds : kinds.filter((kind) => kind === own);
+}
+
 /** The filter names a condition uses, with the kinds it can read them as. */
-function usedFilters(condition: BuilderCondition): { name: string; kinds: FilterKind[] }[] {
+function usedFilters(condition: BuilderCondition, own?: ColumnKind): { name: string; kinds: FilterKind[] }[] {
   switch (condition.op) {
     case 'filter':
-      return [{ name: condition.filter, kinds: ['text', 'number'] }];
+      return [{ name: condition.filter, kinds: listKinds(own) }];
     case 'filter_month':
       return [{ name: condition.filter, kinds: ['date'] }];
     case 'filter_range':
@@ -28,12 +35,17 @@ function usedFilters(condition: BuilderCondition): { name: string; kinds: Filter
 
 /**
  * Filters the saved question needs that the dashboard does not have, or has as another kind. The server
- * does not check this, since filters change after saving: the editor marks the condition instead.
+ * does not check this, since filters change after saving: the editor marks the condition instead. `ownKind` answers
+ * for a column on a database that reads a filter of the column's own kind alone.
  */
-export function filterProblems(def: BuilderDef, filters: Pick<DashboardFilter, 'name' | 'kind'>[]): FilterProblem[] {
+export function filterProblems(
+  def: BuilderDef,
+  filters: Pick<DashboardFilter, 'name' | 'kind'>[],
+  ownKind: (column: ColumnRef) => ColumnKind | undefined = () => undefined,
+): FilterProblem[] {
   const problems: FilterProblem[] = [];
   def.conditions.forEach((condition, index) => {
-    for (const { name, kinds } of usedFilters(condition)) {
+    for (const { name, kinds } of usedFilters(condition, ownKind(condition.column))) {
       const found = filters.find((f) => f.name === name);
       if (found === undefined) {
         problems.push({ condition: index, name, problem: 'missing' });

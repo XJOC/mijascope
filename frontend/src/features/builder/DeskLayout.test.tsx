@@ -52,7 +52,7 @@ function desk(change: Partial<DeskLayoutProps>): string {
 }
 
 function render(def: BuilderDef, state: 'ready' | 'loading' | 'failed' = 'ready', labels = buildLabelIndex(undefined, shopSchema())): string {
-  return desk({ def, schema: schemaQuery(state), labels, missing: findMissing(def, shopSchema(), filters) });
+  return desk({ def, schema: schemaQuery(state), labels, missing: findMissing(MYSQL, def, shopSchema(), filters) });
 }
 
 const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');

@@ -938,7 +938,7 @@
   "builder.measure_fn": "计算方式",
   "builder.missing_column": "列 {column} 已不在 {table} 中，因此问题无法运行。",
   "builder.missing_filter": "筛选器 {filter} 已不在该仪表板中，因此问题无法运行。",
-  "builder.missing_filter_kind": "筛选器 {filter} 的类型已更改为此条件无法读取的类型，因此问题无法运行。",
+  "builder.missing_filter_kind": "此条件无法读取筛选器 {filter} 的类型，因此问题无法运行。",
   "builder.missing_table": "数据表 {table} 已不在数据库中，因此问题无法运行。",
   "builder.no_matches": "没有与该名称匹配的内容。",
   "builder.no_summary": "若无汇总，卡片将按原样显示各行。",

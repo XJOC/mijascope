@@ -988,7 +988,7 @@
   "builder.measure_fn": "Cálculo",
   "builder.missing_column": "La columna {column} ya no está en {table}, por lo que la pregunta no se puede ejecutar.",
   "builder.missing_filter": "El filtro {filter} ya no está en este panel, por lo que la pregunta no se puede ejecutar.",
-  "builder.missing_filter_kind": "El filtro {filter} cambió a un tipo que esta condición no puede leer, por lo que la pregunta no se puede ejecutar.",
+  "builder.missing_filter_kind": "El filtro {filter} es de un tipo que esta condición no puede leer, por lo que la pregunta no se puede ejecutar.",
   "builder.missing_table": "La tabla {table} ya no está en la base de datos, por lo que la pregunta no se puede ejecutar.",
   "builder.no_matches": "No hay nada con ese nombre.",
   "builder.no_summary": "Sin resumen, la tarjeta muestra las filas tal cual están.",

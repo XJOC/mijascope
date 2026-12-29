@@ -246,7 +246,7 @@ function useQuestionTables(project: number, def: BuilderDef | null) {
 
 /** What the preview runs, and when. */
 function useQuestionPreview({ form, dialect, preview, filters, values, access }: BuilderCardInput, def: BuilderDef | null, schema: Schema | undefined) {
-  const missing = useMemo(() => (def === null || schema === undefined ? [] : findMissing(def, schema, filters)), [def, schema, filters]);
+  const missing = useMemo(() => (def === null || schema === undefined ? [] : findMissing(dialect, def, schema, filters)), [dialect, def, schema, filters]);
   const verdict = def === null || schema === undefined ? null : autoPreview(def, schema);
   const text = def === null || dialect === null || !hasTable(def) ? null : previewText(dialect, def);
   const runnable = text !== null && schema !== undefined && missing.length === 0;

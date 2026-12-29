@@ -1,6 +1,8 @@
 import { stageSchema } from './stages';
 import type { BuilderDef, ColumnRef } from '../../api/builder';
 import type { DashboardFilter, Schema } from '../../api/types';
+import { columnInfo } from './columnInfo';
+import type { Dialect } from './dialect';
 import { filterProblems } from './filterCheck';
 import type { SqlSource } from './generate';
 import { isComputedRef, isResultRef } from './refs';
@@ -66,19 +68,20 @@ function columnMissing(def: BuilderDef, schema: Schema): Missing[] {
 
 /**
  * What stopped working in the saved question: a table or column the schema no longer has, and a dashboard
- * filter that is gone or became a kind the condition cannot read. The server checks neither, since both
+ * filter that is gone or of a kind the condition cannot read. The server checks neither, since both
  * change after saving (PROJECT_PLAN 2.23), so the editor marks them and holds back the run and the save.
+ * A filter with no value leaves its condition out, so no run before the save would show the last of these.
  */
-export function findMissing(def: BuilderDef, schema: Schema, filters: readonly Pick<DashboardFilter, 'name' | 'kind'>[]): Missing[] {
+export function findMissing(d: Dialect | null, def: BuilderDef, schema: Schema, filters: readonly Pick<DashboardFilter, 'name' | 'kind'>[]): Missing[] {
   if (def.table === '') {
     return [];
   }
-  const fromFilters = filterProblems(def, [...filters]).map(
+  const fromFilters = filterProblems(def, [...filters], (column) => (d?.strict ? columnInfo(def, schema, column)?.kind : undefined)).map(
     (p): Missing => ({ source: { kind: 'condition', index: p.condition }, what: p.problem === 'missing' ? 'filter' : 'filter_kind', filter: p.name }),
   );
   const inner = def.source;
   const base = inner ? { tables: schema.tables.filter((table) => table.name !== def.table) } : schema;
-  const prior = inner ? findMissing(inner, stageSchema(inner, base), filters) : [];
+  const prior = inner ? findMissing(d, inner, stageSchema(inner, base), filters) : [];
   return [...columnMissing(def, schema), ...fromFilters, ...prior.map((issue): Missing => ({ ...issue, source: { kind: 'table' } }))];
 }
 

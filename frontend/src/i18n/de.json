@@ -963,7 +963,7 @@
   "builder.measure_fn": "Berechnung",
   "builder.missing_column": "Die Spalte {column} ist nicht mehr in {table} vorhanden, daher kann die Frage nicht ausgeführt werden.",
   "builder.missing_filter": "Der Filter {filter} ist in diesem Dashboard nicht mehr vorhanden, daher kann die Frage nicht ausgeführt werden.",
-  "builder.missing_filter_kind": "Der Filter {filter} wurde zu einem Typ geändert, den diese Bedingung nicht lesen kann, daher kann die Frage nicht ausgeführt werden.",
+  "builder.missing_filter_kind": "Der Filter {filter} hat einen Typ, den diese Bedingung nicht lesen kann, daher kann die Frage nicht ausgeführt werden.",
   "builder.missing_table": "Die Tabelle {table} ist nicht mehr in der Datenbank vorhanden, daher kann die Frage nicht ausgeführt werden.",
   "builder.no_matches": "Keine Treffer mit diesem Namen.",
   "builder.no_summary": "Ohne Zusammenfassung zeigt die Karte die Zeilen so an, wie sie sind.",

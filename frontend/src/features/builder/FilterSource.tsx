@@ -5,13 +5,15 @@ import { useSubjectText } from '../questions/words';
 import { useBuilderEnv } from './BuilderContext';
 import type { ColumnKind } from './columnKind';
 import type { Dialect } from './dialect';
+import { listKinds } from './filterCheck';
 import { Field, FullSegmented, RadioRow, SELECT_CLASS } from './Options';
 import { Id } from './ui';
 
 /** The dashboard filters a column of this kind can read: text and number filters for those, date filters for dates. */
 export function filtersFor(d: Dialect, kind: ColumnKind, filters: readonly DashboardFilter[]): DashboardFilter[] {
   if (kind === 'text' || kind === 'number') {
-    return filters.filter((filter) => (d.strict ? filter.kind === kind : filter.kind === 'text' || filter.kind === 'number'));
+    const kinds = listKinds(d.strict ? kind : undefined);
+    return filters.filter((filter) => kinds.includes(filter.kind));
   }
   return kind === 'date' ? filters.filter((filter) => filter.kind === 'date') : [];
 }
