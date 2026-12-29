@@ -110,6 +110,8 @@ Give the `reader` user `SELECT` on the project's database only.
 
 **PostgreSQL projects** use a URL that starts with `postgres://` and names the database: `SALES_DB_URL=postgres://reader:password@db.internal:5432/sales`. Choose "PostgreSQL" as the project's type, and type the **schema** in the "schema name" field (for example `public`). Queries read only that schema, and the session is read-only. Give the user `CONNECT` on the database, `USAGE` on the schema and `SELECT` on its tables (`GRANT USAGE ON SCHEMA public TO reader; GRANT SELECT ON ALL TABLES IN SCHEMA public TO reader;`). A table the user cannot select does not appear in the table browser.
 
+**ClickHouse projects**, from the next release, are entered in the admin screen or with a URL here: see [section 13](#13-clickhouse-databases).
+
 For customer data, require TLS on the database server and configure a URL with certificate and host name verification. Use the host name on the certificate. Supply the CA file where the service can read it, including inside a container if used. These are SQLx query options to append to a database URL, with example CA paths.
 
 | Remote source | URL options |
@@ -401,3 +403,32 @@ docker exec -it mijhar mijhar import-metabase --url https://metabase.example.com
 The command asks for a Metabase API key from the Administrators group. Only `--apply` saves imported content in Mijhar. Database passwords are not moved: type them in the admin screen afterwards. The full steps are in [metabase.md](metabase.md) (Arabic).
 
 Before importing again, run the command without `--apply` and review the saved questions section (مطابقة الأسئلة الموجودة). It distinguishes matching query text from a unique title match in the same folder and database that preserves different local query text. It gives the source and local question IDs and the number of new dashboards that will use each question, with details for up to 30 matches. The preview compares text without executing queries. Check the separate card entries for filter bindings that prevent sharing a question, and the skipped dashboard entries for titles already in the destination folder or repeated in the same import.
+
+## 13. ClickHouse databases
+
+From the next release a project can read a ClickHouse database, through ClickHouse's own HTTP port. The 2.20 releases do not have it.
+
+1. Make an account that reads one database:
+
+   ```sql
+   CREATE USER reader IDENTIFIED BY 'a long password';
+   GRANT SELECT ON sales.* TO reader;
+   ```
+
+2. In **Settings → Database connections**, select **Add database**. Enter a display name, select **ClickHouse**, then fill in the host, the port, the account and the name of the database (`sales`). Port **8443**, which ClickHouse Cloud uses, and port **443** connect over HTTPS. Every other port, such as 8123, connects without encryption, so keep it to a network you trust.
+3. The database's page opens and tests the connection. Wait for **Database added, and the connection works**, then [create your first dashboard](#your-first-dashboard).
+
+For HTTPS on another port, or to keep the password out of the screen, choose the environment variable and put the address in the settings file (section 3): `SALES_DB_URL=https://reader:password@db.example.com:8443`. It names the account, and a `?` with options is refused.
+
+What works as for the other databases: cards and their filters, the question builder, the table explorer and its search, the rows behind a click, CSV and Excel export, public links, alerts and scheduled reports. ClickHouse has no foreign keys, so the explorer has no jumps between tables, and in the builder you choose the two columns of a join yourself.
+
+What to know about it:
+
+* **The account.** Mijhar sends `readonly` with every query, so ClickHouse itself refuses to write whatever the account may do. It also sends a time limit, and ClickHouse stops a query when the person who asked has left. An account whose own setting is `readonly = 1` accepts no setting at all, so it cannot be used, and the screen says so: give it `readonly = 2`, which cannot write either, or leave the setting out.
+* **What a query may do.** One `SELECT` from the project's database. Other databases, `system` among them, are refused, and so are the functions that read a file, another server or a dictionary (`file`, `url`, `s3`, `remote`, `dictGet`, `joinGet`...) or tell about the server and the account. `SETTINGS` and `FORMAT` are refused too, except `SETTINGS join_use_nulls = 1` at the end of the query.
+* **SQL that ClickHouse reads and Mijhar refuses.** Its SQL check does not know every form ClickHouse has. Write `if(a, b, c)` for `a ? b : c`, `intDiv(a, b)` for `a DIV b`, and `map('a', 1)` for `{'a': 1}`. Put quotes around a column named after a word of SQL, such as `"table"` or `"interval"`, and brackets around a `SELECT` that has its own `ORDER BY` or `LIMIT` before a `UNION`.
+* **Names in Arabic.** ClickHouse reads them in quotes only: `SELECT "المبلغ" FROM orders`. The question builder writes the quotes itself.
+* **Joins.** Where a left join finds no row, ClickHouse answers with zeros and empty texts, not with NULL, and an average counts those zeros. A question from the builder ends with `SETTINGS join_use_nulls = 1`, which gives NULL as other databases do. Add the same line to your own SQL if you want it.
+* **Certificates.** An HTTPS server needs a certificate that a public authority signed. Mijhar takes no certificate file for ClickHouse yet, and does not connect through a proxy.
+* **Types.** Whole numbers of up to 64 bits are numbers. Larger ones and decimals keep every digit. An array, a map, a tuple and a JSON document are shown as JSON text. A column of type `AggregateFunction` cannot be read, so it is not listed.
+* **Versions.** Every change is tested on ClickHouse 24.8, 25.8 and 26.12. A join in the builder that compares with `<` or `>` needs the newest of them.
