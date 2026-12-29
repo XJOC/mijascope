@@ -59,21 +59,31 @@ const MONTHLY: BuilderDef = {
   measures: [{ fn: 'count', as: 'orders' }],
 };
 
-function Moving() {
-  const draft = useCardDraft(hostOf({ ...SAVED, builder: MONTHLY }), 1, ENTRY, 'admin');
+function Moving({ def }: { def: BuilderDef }) {
+  const draft = useCardDraft(hostOf({ ...SAVED, builder: def }), 1, ENTRY, 'admin');
   return (
     <>
       <button onClick={() => draft.setDatabase(3)}>To SQLite</button>
+      <button onClick={draft.builder.detach}>Write SQL</button>
+      <button onClick={draft.builder.reattach}>Back to the question</button>
+      <code>{draft.form.project_id}</code>
       <pre>{draft.form.sql_query}</pre>
       <output>{draft.preview.result === null ? 'no answer' : 'answered'}</output>
     </>
   );
 }
 
+async function opened(def: BuilderDef) {
+  const page = await mount('', {}, () => <Moving def={def} />);
+  return {
+    page,
+    shown: (tag: string) => page.host.find((node) => node.tagName === tag)[0]?.textContent,
+    asked: (url: string) => page.requests.lastIndexOf(url),
+  };
+}
+
 test('a question moved to another kind of database is written anew, and the old answer does not stand for the new one', async () => {
-  const page = await mount('', {}, () => <Moving />);
-  const shown = (tag: string) => page.host.find((node) => node.tagName === tag)[0]?.textContent;
-  const asked = (url: string) => page.requests.lastIndexOf(url);
+  const { page, shown, asked } = await opened(MONTHLY);
   const quiet = () => act(async () => { await vi.advanceTimersByTimeAsync(1_000); });
   expect(shown('PRE')).toBe(generateSql(DIALECTS.mysql, MONTHLY).sql);
 
@@ -91,5 +101,21 @@ test('a question moved to another kind of database is written anew, and the old 
   await page.reply(asked('/api/v1/projects/3/schema'), Response.json({ tables }));
   await quiet();
   expect(page.requests.filter((url) => typeof url === 'string' && url.startsWith('POST'))).toHaveLength(1);
+  expect(shown('OUTPUT')).toBe('no answer');
+});
+
+test('a question left for SQL comes back on the database it was written for', async () => {
+  // SQLite has no standard deviation: brought back there, the question would have no answer.
+  const spread: BuilderDef = { ...MONTHLY, measures: [{ fn: 'stddev', column: { table: 'orders', name: 'total' }, as: 'spread' }] };
+  const { page, shown, asked } = await opened(spread);
+  await page.press('Write SQL');
+  await page.press('To SQLite');
+  expect(shown('CODE')).toBe('3');
+  await page.reply(asked('POST /api/v1/projects/3/preview-sql'), Response.json({ columns: ['spread'], rows: [[8]], truncated: false }));
+  expect(shown('OUTPUT')).toBe('answered');
+
+  await page.press('Back to the question');
+  expect(shown('CODE')).toBe('1');
+  expect(shown('PRE')).toBe(generateSql(DIALECTS.mysql, spread).sql);
   expect(shown('OUTPUT')).toBe('no answer');
 });

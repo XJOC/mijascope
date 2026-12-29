@@ -66,8 +66,8 @@ function aggregateSql(d: Dialect, def: BuilderDef, measure: BuilderMeasure): str
   }
   const column = measureColumnSql(d, def, measure.column);
   if (measure.fn === 'distinct') return `COUNT(DISTINCT ${column})`;
-  // Where there is none the question is refused before it is sent.
-  const name = measure.fn === 'stddev' ? (d.stddev ?? '') : measure.fn.toUpperCase();
+  // Where the database has no such function its plain name stays, so that a text sent anyway is refused.
+  const name = (measure.fn === 'stddev' ? d.stddev : null) ?? measure.fn.toUpperCase();
   return `${name}(${column})`;
 }
 

@@ -6,6 +6,7 @@ import { answers, DIALECTS, fill, nameFits } from './dialect';
 import { nameProblem } from './fieldProblems';
 import { filtersFor } from './FilterSource';
 import { measureFns } from './fnWords';
+import { generateSql } from './generate';
 import { bareDef } from './testDefs';
 
 const { mysql, postgres, sqlite } = DIALECTS;
@@ -30,6 +31,8 @@ test('SQLite has no standard deviation, at any stage of a question', () => {
   expect(answers(sqlite, { ...bareDef('result'), source: spread })).toBe(false);
   expect(measureFns(mysql)).toContain('stddev');
   expect(measureFns(sqlite)).toEqual(measureFns(mysql).filter((fn) => fn !== 'stddev'));
+  // Without a function's name around it the column alone would be read, which is one row's value and no error.
+  expect(generateSql(sqlite, spread).sql).toContain('STDDEV(');
 });
 
 test('a filter is offered for a column of its own type where the database compares nothing else', () => {

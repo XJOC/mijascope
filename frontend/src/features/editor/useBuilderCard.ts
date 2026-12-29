@@ -100,25 +100,28 @@ function useFreshLines(text: string): number[] {
 }
 
 /** The way out to hand-written SQL and back (docs/design/builder.md, "Moving to SQL"). */
-function useDetach(d: Dialect | null, def: BuilderDef | null, setForm: BuilderCardInput['setForm']) {
+function useDetach({ form, setForm, preview }: BuilderCardInput) {
   const [warning, setWarning] = useState(false);
-  const [detachedFrom, setDetachedFrom] = useState<BuilderDef | null>(null);
+  /** The question with its database: SQL may move on to one that has no answer for it. */
+  const [left, setLeft] = useState<Pick<WidgetForm, 'builder' | 'sql_query' | 'project_id'> | null>(null);
   return {
     warning,
     askDetach: () => setWarning(true),
     stay: () => setWarning(false),
     /** "فصل وتحرير SQL": the card becomes SQL, and the question waits in case the person goes back before saving. */
     detach: () => {
-      setDetachedFrom(def);
+      const { builder, sql_query, project_id } = form;
+      setLeft({ builder, sql_query, project_id });
       setWarning(false);
       setForm((current) => ({ ...current, builder: null }));
     },
-    canReattach: detachedFrom !== null,
+    canReattach: left !== null,
     /** "رجوع إلى المنشئ": the hand edits are thrown away and the question comes back. */
     reattach: () => {
-      if (detachedFrom !== null) {
-        setForm((current) => ({ ...current, builder: detachedFrom, sql_query: builderSql(d, detachedFrom) }));
-        setDetachedFrom(null);
+      if (left !== null) {
+        if (left.project_id !== form.project_id) preview.reset();
+        setForm((current) => ({ ...current, ...left }));
+        setLeft(null);
       }
     },
     /** "اكتب SQL بنفسك" from an empty question: nothing to lose, so nothing is asked. */
@@ -275,7 +278,7 @@ function useQuestionPreview({ form, dialect, preview, filters, values, access }:
  * the question suggests, and the way out to hand-written SQL and back (PROJECT_PLAN section 8, "المحرر والمنشئ").
  */
 export function useBuilderCard(input: BuilderCardInput) {
-  const { form, setForm, isNew, dialect, preview, values, access } = input;
+  const { form, isNew, dialect, preview, values, access } = input;
   // A card whose looks alone are theirs keeps its question as saved, and the builder stays shut.
   const tree = useWorkspaceTree();
   const limited = access !== 'admin' && tree.data?.databases.some((db) => db.id === form.project_id && db.builder_only) === true;
@@ -296,7 +299,7 @@ export function useBuilderCard(input: BuilderCardInput) {
   const untouched = history.undo === undefined && history.redo === undefined;
   const late = isNew && settled && def !== null && hasTable(def) && !hasSummary(def) && form.visual_config.table_columns === undefined;
   return {
-    ...useDetach(dialect, def, setForm),
+    ...useDetach(input),
     ...question,
     limited,
     /** The admin suggests values with SQL; anyone else with a question, as the contract has it. */

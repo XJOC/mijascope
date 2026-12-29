@@ -110,7 +110,7 @@ fn aggregate_sql(d: &Dialect, def: &BuilderDef, measure: &Measure) -> String {
         MeasureFn::Sum => "SUM",
         MeasureFn::Avg => "AVG",
         // `Dialect::check` refuses it where there is none.
-        MeasureFn::Stddev => d.stddev.unwrap_or_default(),
+        MeasureFn::Stddev => d.stddev.unwrap_or("STDDEV"),
         MeasureFn::Min => "MIN",
         MeasureFn::Max => "MAX",
     };
