@@ -19,8 +19,10 @@
 - `scripts/compare-table.mjs` يعرض الأعمدة التي سجلها السكربت فقط.
 - `.github/workflows/compare-tools.yml` خمس جولات لكل خادم: كامل، و2 GB، و1 GB.
 - `docs/dashboard-tools-compared.md` و`docs/dashboard-tools-compared.csv` المصدر الوحيد لأرقام هذه المقارنة، بالإنجليزية أولًا.
-- `site/`، و`scripts/site-pages.mjs`، و`scripts/package-site.sh`، و`.github/workflows/site.yml` للصفحة المنشورة وخريطة الموقع.
-- `README.md` و`README.ar.md` رابط المقارنة، وسطر لمن عنده Metabase.
+- `docs/assets/memory-*.svg` رسم الذاكرة لصفحتي المشروع، بلغتين ووضعين.
+- `docs/metabase-comparison*.md` جملة تحيل إلى المقارنة الجديدة.
+- `site/` ومنه صورتا المشاركة `site/previews/compare*.png`، و`scripts/site-pages.mjs`، و`scripts/site-article.mjs`، و`scripts/package-site.sh`، و`.github/workflows/site.yml` للصفحة المنشورة وخريطة الموقع.
+- `README.md` و`README.ar.md` الرسم وفقرة واحدة مكان جدول Metabase.
 - `docs/launch-plan.md`، و`docs/progress.md`، و`docs/tracks/weigh-in.md`، و`docs/reports/weigh-in.md`.
 
 ## الفحص
