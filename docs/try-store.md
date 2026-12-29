@@ -41,7 +41,7 @@ PY
     -p 127.0.0.1:18080:8080 \
     --mount "type=bind,src=$PWD/mijascope-trial/orders.db,dst=/orders.db,readonly" \
     -e SALES_DB_FILE=sqlite:///orders.db \
-    ghcr.io/xjoc/mijhar:v2.20.2
+    ghcr.io/xjoc/mijhar:v2.21.0
 )
 ```
 

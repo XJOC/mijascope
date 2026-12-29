@@ -33,7 +33,7 @@ Everything Mijhar keeps is in the `mijhar-data` volume: the database `mijhar.db`
 
 The image is built for `linux/amd64` and `linux/arm64`. Replace `latest` with a version such as `v2.0.0` to pin it. `latest` is the newest stable release; pre-releases such as `v2.0.0-beta.1` never take it and are pulled only by their version.
 
-The runtime image includes Debian's glibc, time zones and the shell tools used for [backup and restore](backup.md). The image omits the package manager and general debugging tools, `curl` included. To check its health from inside the container, run `mijhar healthcheck` (from the next release): it exits with 0 only if the server answers. Docker’s own check is `--health-cmd "mijhar healthcheck"`.
+The runtime image includes Debian's glibc, time zones and the shell tools used for [backup and restore](backup.md). The image omits the package manager and general debugging tools, `curl` included. To check its health from inside the container, run `mijhar healthcheck`: it exits with 0 only if the server answers. Docker’s own check is `--health-cmd "mijhar healthcheck"`.
 
 ### From other devices on your network
 
@@ -223,7 +223,7 @@ Type or pipe the password on one line. The answer is `password set: you@example.
 
 Sign in as admin and [test the database connection](#1-on-your-own-computer-one-command) first. A new installation has one project, **Our dashboards**, where your work is saved. Rename it, or add projects of your own on **Home**.
 
-1. Choose **New → SQL query**, enter a read-only query and choose **Run**. Then select **Save question**, give it a name and choose **Save**. MySQL and MariaDB also support **New → Question** for the visual builder, and from the next release every database does. On mobile, tap **+** to open the New menu.
+1. Choose **New → Question** and pick a table. Choose what to calculate and what to group it by, then press **Show the answer**. To write SQL instead, choose **New → SQL query**, enter a read-only query and choose **Run**. Then select **Save question**, give it a name and choose **Save**. On mobile, tap **+** to open the New menu.
 2. On the saved question page, select **Add to a dashboard**. Choose a dashboard or name a new one, then confirm with **Add to dashboard**.
 
 ## 7. HTTPS
@@ -378,7 +378,7 @@ docker run -d --name mijhar --restart unless-stopped \
 * mount the **folder** that holds the three files, read-only, while the application runs: `-v /srv/app/db:/data:ro` and `sqlite:///data/sales.db`; or
 * for a file nothing writes to any more, make it self-contained once, then mount it as a single file: `sqlite3 sales.db "PRAGMA wal_checkpoint(TRUNCATE); PRAGMA journal_mode = DELETE;"`.
 
-What works as for the other databases: cards and their filters, the table explorer and its search and jumps along foreign keys, the rows behind a click, CSV and Excel export, public links, alerts and scheduled reports. **In the 2.20 releases the question builder is for MySQL and MariaDB only**, and a card on a SQLite database starts with SQL. From the next release the builder writes questions for SQLite and PostgreSQL too: it counts days in UTC on both, leaves the standard deviation out on SQLite, and reads a SQLite date that starts with `YYYY-MM-DD`.
+What works as for the other databases: the question builder, cards and their filters, the table explorer and its search and jumps along foreign keys, the rows behind a click, CSV and Excel export, public links, alerts and scheduled reports. On SQLite and PostgreSQL the builder counts days in UTC. On SQLite its answer appears when you press **Run**, it has no standard deviation, and it reads a date that starts with `YYYY-MM-DD`. Data models, shared metrics, period comparison and multi-level pivot tables need MySQL or MariaDB.
 
 What to know about it:
 

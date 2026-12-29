@@ -36,9 +36,13 @@ Sales by channel · Sample data · [Phone&nbsp;view](docs/assets/mobile-light.pn
 
 Median of five runs each, with default settings on clean Linux servers with 4 processors and 16 GB of memory, before connecting any data. MijaScope also starts on a server with 1 GB of memory, where Metabase ran out in all five runs. [How we measured, and where Metabase does more](docs/metabase-comparison.md)
 
-## New in v2.20
+## New in v2.21
 
-Every screen has a new look. A question’s answer fills its page, text and buttons are larger, and the visual builder starts with a few large steps.
+**Questions without SQL, now on PostgreSQL and SQLite too.** Pick a table, choose what to calculate and how to group it, and press **Show the answer**. The steps are the same as on MySQL and MariaDB. This version also fixes answers and rows that came out wrong without a warning.
+
+[What changed, and which roles to check](docs/releases/v2.21.0.md#mijhar-v2210)
+
+Version 2.20 brought a new look: a question’s answer fills its page, and text and buttons are larger.
 
 - **Charts:** draw a series for each value of a second column, stack the parts or show their shares, and add a goal line. Click one part to open its rows or filter the dashboard.
 - **Dashboards:** copy one, let it refresh itself, or fill a wall screen with it. Anyone can order a card’s table by its column heads.
@@ -55,16 +59,16 @@ Every screen has a new look. A question’s answer fills its page, text and butt
 
 MijaScope is [open source](LICENSE) with **no per-user fees**. The app and installation guides still say **Mijhar**. The executable and Docker image keep the name `mijhar`.
 
-To install [v2.20.2](https://github.com/XJOC/mijhar/releases/tag/v2.20.2) locally, start [Docker Desktop](https://www.docker.com/products/docker-desktop/). For **MySQL or MariaDB**, run the command below. For [SQLite](docs/deploy/install.md#11-sqlite-databases), use the guide’s command to mount your file and pass its location at startup. For [PostgreSQL](docs/deploy/install.md#3-settings-file), set the connection URL in `SALES_DB_URL` and add `-e SALES_DB_URL` before the image name.
+To install [v2.21.0](https://github.com/XJOC/mijhar/releases/tag/v2.21.0) locally, start [Docker Desktop](https://www.docker.com/products/docker-desktop/). For **MySQL or MariaDB**, run the command below. For [SQLite](docs/deploy/install.md#11-sqlite-databases), use the guide’s command to mount your file and pass its location at startup. For [PostgreSQL](docs/deploy/install.md#3-settings-file), set the connection URL in `SALES_DB_URL` and add `-e SALES_DB_URL` before the image name.
 
 ```sh
-docker run -d --name mijhar --restart unless-stopped -p 127.0.0.1:8080:8080 -v mijhar-data:/var/lib/mijhar ghcr.io/xjoc/mijhar:v2.20.2
+docker run -d --name mijhar --restart unless-stopped -p 127.0.0.1:8080:8080 -v mijhar-data:/var/lib/mijhar ghcr.io/xjoc/mijhar:v2.21.0
 ```
 
 1. Open <http://localhost:8080>. Create the admin account with your name, email and a password of 10 to 128 characters.
 2. **Home** asks for your database first: select **Add database**. Enter a display name, choose the database type and fill in the connection fields, then select **Add database**. For MySQL or MariaDB on this computer, use `host.docker.internal` as the host. For SQLite or PostgreSQL, enter the environment variable’s name.
 3. The database’s page opens and tests the connection. Wait for **Database added, and the connection works**. If it fails, correct the fields and save: every save tests again.
-4. Choose **New → SQL query**, enter a read-only query and choose **Run**. Then select **Save question**, give it a name and choose **Save**. With MySQL or MariaDB, **New → Question** also offers a visual builder. On mobile, **+** opens the New menu.
+4. Choose **New → Question** and pick a table. Choose what to calculate and what to group it by, then press **Show the answer**. If you prefer to write SQL, choose **New → SQL query**, enter a read-only query and choose **Run**. Then select **Save question**, give it a name and choose **Save**. On mobile, **+** opens the New menu.
 5. On the saved question page, select **Add to a dashboard**. Type a name for your first dashboard and confirm with **Add to dashboard**.
 
 Stuck on a step? [Tell us which one and what you saw](https://github.com/XJOC/mijhar/issues/new?title=Quick%20start%2C%20step%20). Issues are public, so leave out passwords and your data.
@@ -73,12 +77,12 @@ Only this computer can reach MijaScope with these settings. The `mijhar-data` vo
 
 ## What you can do
 
-- **Build one dashboard from several databases.** Write SQL for any supported database, or use the visual builder: with MySQL and MariaDB today, and with PostgreSQL and SQLite from the next release. Save questions, choose from 15 visualizations and arrange cards across tabs.
+- **Build one dashboard from several databases.** Use the visual builder or write SQL, on any supported database. Save questions, choose from 15 visualizations and arrange cards across tabs.
 - **Explore a number.** Click a chart to filter the dashboard or inspect its rows. Follow relationships in the table explorer, then send a link with your filters intact.
 - **Work in your language.** The interface ships complete in English and Arabic, with machine translations in German, Spanish, French, Portuguese, Turkish, Russian, Japanese and Simplified Chinese. A new language is one translation file. Right-to-left layouts are first class, and dates follow the chosen language. Amounts carry your organization’s currency, chosen from twenty, with the drawn Saudi riyal symbol as the default. SQL stays left to right.
 - **Keep the team informed.** Eligible dashboards support email alerts, scheduled reports, public links and exports to Excel, PDF and CSV. [Check sharing limits](docs/analytics.md#sharing-and-revocation)
 - **Run a single executable.** MijaScope stores settings in SQLite. Customize your name, logo and colors, then use the query log to investigate slow dashboards.
-- **Control access.** Each person has one role with folder and database permissions. Select **Builds** for a folder and **Builder** for a MySQL or MariaDB database to let people save visual questions without writing SQL. Choose **With SQL** to allow handwritten queries. The middle level on PostgreSQL and SQLite allows browsing. MijaScope opens read-only sessions, checks queries and limits rows, bytes, runtime and concurrency.
+- **Control access.** Each person has one role with folder and database permissions. Select **Builds** for a folder and **Builder** for a database to let people save visual questions without writing SQL. Choose **With SQL** to allow handwritten queries. MijaScope opens read-only sessions, checks queries and limits rows, bytes, runtime and concurrency.
 
 <details>
 <summary>See the dashboard on a phone</summary>
@@ -96,7 +100,9 @@ The [v2.20.1 release](https://github.com/XJOC/mijhar/releases/tag/v2.20.1) inclu
 
 [Measurements by release](docs/releases/history.md) · [Earlier MySQL load test](docs/reports/readme-281.md) · [Comparison with Metabase](docs/metabase-comparison.md)
 
-## Upgrading to v2.20
+## Upgrading to v2.21
+
+[2.21](docs/releases/v2.21.0.md#mijhar-v2210) needs no migration from any 2.20 or 2.12 version. **Check your roles first:** the level that only browsed a PostgreSQL or SQLite database now builds questions on it too, for people who build in a folder.
 
 [2.20.2](docs/releases/v2.20.2.md#mijhar-v2202) takes a new installation from the first account to its first dashboard without a stop. [2.20.1](docs/releases/v2.20.1.md#mijhar-v2201) opens at the server’s address on a private network, without `PUBLIC_URL` or HTTPS. Neither needs a migration.
 

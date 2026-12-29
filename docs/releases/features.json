@@ -107,5 +107,9 @@
     ["Full-screen dashboards", "عرض اللوحة بملء الشاشة"],
     ["Password change by its owner", "تغيير المستخدم لكلمة مروره"],
     ["Organization currency", "عملة المؤسسة"]
+  ],
+  "v2.21.0": [
+    ["Question builder on PostgreSQL and SQLite", "منشئ الأسئلة على PostgreSQL وSQLite"],
+    ["Health check from inside the container", "فحص السلامة من داخل الحاوية"]
   ]
 }

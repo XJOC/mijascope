@@ -39,7 +39,7 @@
 ## ما يتفوّق فيه Metabase
 
 - **القواعد.** يدعم Metabase رسميًا [18 قاعدة](https://www.metabase.com/docs/latest/databases/connecting#connecting-to-supported-databases)، منها BigQuery وSnowflake وSQL Server وMongoDB. ويقرأ مِجهَر أربعًا.
-- **الأسئلة بلا SQL.** منشئ الأسئلة في مِجهَر يعمل مع MySQL وMariaDB فقط. ومع PostgreSQL وSQLite تكتب SQL بنفسك.
+- **الأسئلة بلا SQL.** منشئ الأسئلة في مِجهَر يعمل مع قواعده الأربع. أما النماذج والمقاييس المشتركة ومقارنة الفترات والجدول المحوري متعدد المستويات فمع MySQL وMariaDB فقط.
 - **صلاحيات الصفوف.** يتيح Metabase [تحديد الصفوف والأعمدة](https://www.metabase.com/docs/latest/permissions/row-and-column-security) لكل مجموعة في خطتيه Pro وEnterprise. أما مِجهَر فيحدّد الجداول والأعمدة دون الصفوف.
 - **التجربة.** مِجهَر جديد، وصدر أول إصدار منه في ديسمبر 2026.
 

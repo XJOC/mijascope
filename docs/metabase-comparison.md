@@ -31,7 +31,7 @@ On 1 GB, Metabase stopped before it was ready in all five runs, and its log says
 ## Where Metabase does more
 
 - **Databases.** Metabase maintains drivers for [18 databases](https://www.metabase.com/docs/latest/databases/connecting#connecting-to-supported-databases), among them BigQuery, Snowflake, SQL Server and MongoDB. MijaScope reads four.
-- **Questions without SQL.** MijaScope's visual builder works with MySQL and MariaDB only. On PostgreSQL and SQLite you write SQL.
+- **Questions without SQL.** MijaScope's visual builder works with all four of its databases. Its saved models, shared metrics, period comparison and multi-level pivot tables work with MySQL and MariaDB only.
 - **Row-level security.** Metabase offers [row and column security](https://www.metabase.com/docs/latest/permissions/row-and-column-security) on its Pro and Enterprise plans. MijaScope limits tables and columns, never rows.
 - **Track record.** MijaScope is new. Its first release came out in December 2026.
 
