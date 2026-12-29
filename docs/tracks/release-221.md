@@ -22,6 +22,7 @@
 - `README.md` و`README.ar.md`: الجديد، والبدء السريع، والمزايا، والترقية. ثم الحجم والذاكرة بعد النشر.
 - `docs/deploy/install.md` و`docs/metabase-comparison.md` و`docs/metabase-comparison.ar.md` و`docs/metabase-inventory.md`: المواضع التي كانت تصف 2.20. وفي دليل التثبيت ملف Compose يقابل أمر التشغيل، لأن أغلب من يستضيف بنفسه يبدأ منه.
 - `docs/try-store.md` و`docs/try-store.ar.md`: رقم الصورة.
+- `docs/launch-plan.md`: متجران نظرنا فيهما ولا يقبلاننا.
 - `docs/progress.md` وهذا الملف و`docs/reports/release-221.md`.
 - بعد النشر: `docs/releases/history.json` و`docs/releases/history.md`، من الملف المرفق بالإصدار.
 

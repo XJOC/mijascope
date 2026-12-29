@@ -57,7 +57,7 @@ volumes:
 
 * Save it as `compose.yaml` and run `docker compose up -d` next to it. To update, run `docker compose pull`, then `docker compose up -d`.
 * For PostgreSQL, add the connection URL under `environment` as `SALES_DB_URL`. If the database runs in another Compose project, join its network, and use its container name as the host.
-* The volume has the name the command above gives it. If you started with that command, remove the container (`docker rm -f mijhar`) and run Compose: it opens the same data.
+* The volume has the name the command above gives it. If you started with that command, remove the container (`docker rm -f mijhar`) and run Compose: it opens the same data, and warns that it did not create the volume.
 
 ### From other devices on your network
 
