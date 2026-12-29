@@ -71,6 +71,9 @@ fn guarded_statement(
     if kind == SourceKind::Postgres && tokens.iter().any(names_catalog_type) {
         return Err(EngineError::SqlForbiddenFunction);
     }
+    if kind == SourceKind::ClickHouse && tokens.iter().any(clickhouse::joins_functions) {
+        return Err(EngineError::SqlUnsupported);
+    }
     let tokens = settle(tokens, kind);
     let mut parser = Parser::new(dialect(kind))
         .with_recursion_limit(nesting::levels(&tokens)?)

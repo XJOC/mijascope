@@ -271,6 +271,16 @@ fn refuses_functions_that_reach_past_the_query() {
             "SELECT * REPLACE (hostName() AS name) FROM t",
         ],
     );
+    // Two functions made one, and neither is written as a call.
+    rejects(
+        &SqlUnsupported,
+        &[
+            "SELECT arrayMap(identity | file, ['/etc/hosts'])",
+            "SELECT arrayMap(file|identity, ['/etc/hosts'])",
+            "WITH identity | file AS f SELECT arrayMap(f, ['/etc/hosts'])",
+            "SELECT 5 | 3",
+        ],
+    );
     refused(&[
         "SELECT * APPLY(file) FROM t",
         "SELECT * APPLY file FROM t",
@@ -280,6 +290,7 @@ fn refuses_functions_that_reach_past_the_query() {
     accepts(&[
         "SELECT file, user FROM uploads",
         "SELECT length(file) FROM t",
+        "SELECT a || '|' || b, bitOr(5, 3), 6 / 3 FROM t",
     ]);
 }
 
@@ -319,6 +330,13 @@ fn refuses_what_the_server_reads_and_the_parser_does_not() {
             "SELECT $tag$a$tag$",
             "SELECT a$b FROM t",
             "SELECT 1 # a comment",
+            // A comment that the parser takes for the start of another, and all
+            // that the server runs after it for a part of that one.
+            "SELECT 1 // a comment",
+            "SELECT 1 //*\nFROM system.users -- */ 2",
+            "SELECT 1//*\nUNION ALL SELECT 2 FROM other.secret -- */ 2",
+            "SELECT a //* '\n, currentUser() -- ' */ FROM t",
+            "SELECT 1 /* why *///*\n, file('/etc/hosts') -- */ 2",
             "SELECT @@version",
             "SELECT * FROM “other”.secret",
             "SELECT ‘a’",

@@ -8,6 +8,7 @@ use sqlparser::ast::{
     Expr, Function, FunctionArg, FunctionArgExpr, FunctionArguments, InTarget, JoinOperator,
     ObjectName, ObjectNamePart, Query, Select, Setting, TableFactor, Value,
 };
+use sqlparser::tokenizer::{Token, TokenWithSpan};
 
 use super::Guard;
 use crate::EngineError;
@@ -22,14 +23,15 @@ pub(super) use settle::settle;
 
 /// Outside quotes and comments the server knows ASCII letters, digits and some
 /// signs, and more than the parser does: `“a”` is a name to it and `−` a minus,
-/// `$$` begins a text and `#` a comment. `{a:Identifier}` is the name of a
-/// table that the request gives.
+/// `$$` begins a text, and both `#` and `//` a comment. `{a:Identifier}` is the
+/// name of a table that the request gives.
 pub(super) fn check_code(rest: &str) -> Result<(), EngineError> {
     let is_in_word = |byte: &u8| byte.is_ascii_alphanumeric() || *byte == b'_';
     let word = rest.bytes().take_while(|byte| is_in_word(byte)).count();
     let is_read_alike = match rest.as_bytes().get(word) {
         Some(b'{') if word == 0 => marker_length(rest).is_some(),
         Some(b'$' | b'#' | b'@') => false,
+        Some(b'/') => rest.as_bytes().get(word + 1) != Some(&b'/'),
         Some(byte) => byte.is_ascii(),
         None => true,
     };
@@ -38,6 +40,13 @@ pub(super) fn check_code(rest: &str) -> Result<(), EngineError> {
     } else {
         Err(EngineError::SqlUnsupported)
     }
+}
+
+/// `identity | file` is a function to the newest servers, which calls the two in
+/// turn, and neither name is read as a call. The sign means nothing else to any
+/// of them.
+pub(super) fn joins_functions(token: &TokenWithSpan) -> bool {
+    token.token == Token::Pipe
 }
 
 /// A backslash escapes in a name too, so `"sys\x74em"` is `system`, and the
