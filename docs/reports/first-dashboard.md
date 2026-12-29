@@ -103,7 +103,7 @@
 | فحص GitHub الكامل على `414a1ce1` من `track/first-dashboard`، قبل إصلاحات المراجعتين | نجحت المهام الست: https://github.com/XJOC/mijhar/actions/runs/52485698640 |
 | `just check` كاملًا على الجهاز | لم يُشغَّل، ويكفي عنه فحص GitHub |
 
-لا يُدمج `track/first-dashboard` في `main` إلا بعد فحص كامل جديد على رأسه.
+فحص GitHub الكامل على `c25df470`، وفيه هذا العمل و`main` وفرع الإصدار معًا، نجحت مهامه الست: https://github.com/XJOC/mijhar/actions/runs/52519004365. وما بعده وثائق فقط.
 
 ## الافتراضات
 
