@@ -39,6 +39,7 @@ async fn create_update_and_delete_a_widget() {
     expected["body"] = Value::Null;
     expected["rows_sql"] = Value::Null;
     expected["rows"] = json!(false);
+    expected["numeric_bool"] = json!(true);
     expected["builder"] = Value::Null;
     expected["question"] = Value::Null;
     expected["col"] = Value::Null;

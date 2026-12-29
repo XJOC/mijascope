@@ -1,5 +1,6 @@
 //! A card as the routes answer it.
 
+use bi_engine::source::SourceKind;
 use bi_store::builder::BuilderDef;
 use bi_store::json_fields::{BoardLink, VisualConfig};
 use bi_store::models::{ChartType, Widget};
@@ -35,6 +36,10 @@ pub struct WidgetBody {
     /// card's click setting is not `off`. Everyone who opens the board gets
     /// it, so the browser decides what is clickable without the SQL.
     rows: bool,
+    /// Whether the card's database keeps a yes or no as 1 or 0, which is then
+    /// what a click gives a filter. For everyone too: the kind itself is not
+    /// sent.
+    numeric_bool: bool,
     position: i64,
     width: i64,
     height: i64,
@@ -84,6 +89,14 @@ impl From<bi_store::repos::alerts::CardAlerts> for CardAlerts {
     }
 }
 
+/// A text or heading card has no database, and one of a kind that cannot be
+/// asked has no marks.
+fn numeric_bool(source_kind: Option<&str>) -> bool {
+    source_kind
+        .and_then(|kind| SourceKind::from_name(kind).ok())
+        .is_some_and(SourceKind::numeric_bool)
+}
+
 impl WidgetBody {
     /// The builder definition is for whoever builds on its dashboard; the SQL
     /// only for those `reads_sql` says read it (`rbac::reads_sql`). `sees`
@@ -113,6 +126,7 @@ impl WidgetBody {
             sql_query: reads_sql.then_some(widget.sql_query),
             body: widget.body,
             rows,
+            numeric_bool: numeric_bool(widget.source_kind.as_deref()),
             rows_sql: reads_sql.then_some(widget.rows_sql),
             visual_config: widget.visual_config,
             position: widget.position,

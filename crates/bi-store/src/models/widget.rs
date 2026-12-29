@@ -33,6 +33,8 @@ pub struct Widget {
     /// The database it reads from. `None` only on a text or heading card,
     /// which reads none.
     pub project_id: Option<i64>,
+    /// `projects.kind` of that database.
+    pub source_kind: Option<String>,
     /// The question the card was built from, kept beside its SQL. Only the
     /// `*_with_builder` reads fill it: every other read leaves the column
     /// unread and this `None`, since only an admin sees the definition.
@@ -62,6 +64,7 @@ pub(crate) struct WidgetRow {
     grid_col: Option<i64>,
     grid_row: Option<i64>,
     project_id: Option<i64>,
+    source_kind: Option<String>,
     builder_json: Option<String>,
     saved_question_id: Option<i64>,
     saved_folder_id: Option<i64>,
@@ -91,6 +94,7 @@ impl TryFrom<WidgetRow> for Widget {
                 .zip(row.grid_row)
                 .map(|(col, row)| Place { col, row }),
             project_id: row.project_id,
+            source_kind: row.source_kind,
             builder: row
                 .builder_json
                 .as_deref()
