@@ -40,3 +40,23 @@ jobs:
         with:
           name: dolt-guide-screens
           path: ${{ runner.temp }}/e2e/shots/
+
+  site:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install the pinned WebAssembly compiler for the website
+        run: |
+          echo 'ziglang==0.13.0 --hash=sha256:3ce0c9f16547e5d61b32e0d226926e9a2552ef4b91fccf7ab5ea1a623a77824b' > "$RUNNER_TEMP/compiler.txt"
+          python3 -m pip install --only-binary=:all: --no-deps --require-hashes --target "$RUNNER_TEMP/tools" -r "$RUNNER_TEMP/compiler.txt"
+          echo "$RUNNER_TEMP/tools/ziglang" >> "$GITHUB_PATH"
+      - name: Package only the public site and verify read-only inputs
+        run: |
+          scripts/package-site.sh
+          test -z "$(git status --short --ignored -- frontend crates Cargo.toml Cargo.lock)"
