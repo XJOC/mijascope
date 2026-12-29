@@ -32,9 +32,8 @@ export interface DrillApi {
 export const DrillContext = createContext<DrillApi>({ filters: [], applied: {}, pick: () => undefined });
 
 /** The filter a click set, for the note under the filter bar. */
-export interface DrillNoteState {
+export interface DrillNoteState extends Pick<MarkTarget, 'value' | 'shown'> {
   filter: DashboardFilter;
-  value: string;
   /** The card whose mark was clicked. */
   source: string;
   /** What the filter held before the click: one level of undo. */

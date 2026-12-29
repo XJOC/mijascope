@@ -9,6 +9,7 @@ import { t } from '../../i18n';
 import { ME_QUERY_KEY } from '../auth/useMe';
 import { boardEntry, rememberBoardJump } from './boardReturn';
 import { DashboardPage } from './DashboardPage';
+import { fill } from './drill';
 import { BoardReturnContext, CardContext, DrillContext, NoteContext } from './drillContext';
 import { DrillNote } from './DrillNote';
 import { DrillProvider } from './DrillProvider';
@@ -182,6 +183,18 @@ test('Back keeps the filtered board in place with a current clear action, never 
   expect(after).toContain(title);
   expect(after).toContain('جدة');
   expect(after.match(/class="[^"]+"/g)).toEqual(before.match(/class="[^"]+"/g));
+});
+
+test('the note says a yes or no as its card does, not the digit the filter is given', () => {
+  const html = renderToStaticMarkup(
+    <NoteContext value={{
+      note: { filter: city, value: '1', shown: 'true', source: title, before: [] },
+      undo: () => undefined, close: () => undefined, announcement: '',
+    }}>
+      <DrillNote />
+    </NoteContext>,
+  );
+  expect(html).toContain(fill(t('drill.note'), { filter: city.label, value: 'true', card: title }));
 });
 
 test('the current clear action removes just the city and never replays earlier values', () => {

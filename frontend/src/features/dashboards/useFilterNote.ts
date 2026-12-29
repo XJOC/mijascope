@@ -72,7 +72,8 @@ export function useFilterNote(props: NoteProps) {
         setNote(null);
         setAnnouncement(fill(t('drill.removed'), { filter: target.filter.label }));
       } else {
-        setNote({ cardId, filter: target.filter, value: target.value, source, before: applied[target.filter.name] ?? [] });
+        const { filter, value, shown } = target;
+        setNote({ cardId, filter, value, shown, source, before: applied[filter.name] ?? [] });
         setAnnouncement('');
       }
     },
