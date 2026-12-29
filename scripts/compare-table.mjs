@@ -1,0 +1,31 @@
+// Turns the rounds of `compare-start.mjs` into one table of medians, with the
+// lowest and highest reading beside each.
+import { readFileSync } from 'node:fs';
+
+const COLUMNS = [
+  ['readySeconds', 'First start, s'], ['restartSeconds', 'Restart, s'],
+  ['quietMiB', 'Memory at rest, MiB'], ['peakMiB', 'Highest memory, MiB'],
+];
+
+function cell(rounds, key) {
+  const values = rounds.map(result => result[key]).filter(value => value != null).sort((a, b) => a - b);
+  if (!values.length) return 'not ready';
+  const missing = rounds.length - values.length;
+  const spread = `${values[0]}–${values.at(-1)}`;
+  return `**${values[Math.floor(values.length / 2)]}** (${spread})${missing ? `, ${missing} not ready` : ''}`;
+}
+
+const groups = new Map();
+for (const file of process.argv.slice(2)) {
+  const { server, results } = JSON.parse(readFileSync(file, 'utf8'));
+  for (const result of results) {
+    const key = [server, result.architecture, result.name, result.image].join(' | ');
+    groups.set(key, [...groups.get(key) ?? [], result]);
+  }
+}
+
+console.log(`| Server | Architecture | Product | Image | Rounds | ${COLUMNS.map(([, title]) => title).join(' | ')} |`);
+console.log(`| --- | --- | --- | --- | ---: |${' ---: |'.repeat(COLUMNS.length)}`);
+for (const [key, rounds] of [...groups].sort(([a], [b]) => a.localeCompare(b))) {
+  console.log(`| ${key} | ${rounds.length} | ${COLUMNS.map(([name]) => cell(rounds, name)).join(' | ')} |`);
+}
