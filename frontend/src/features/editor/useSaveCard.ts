@@ -12,7 +12,7 @@ import type { DraftSave } from './useCardDraft';
 import { sentCard, toNewWidget, toWidgetBody, type WidgetForm } from './widgetInput';
 
 /** POST for a new card, PUT for a saved one, then the page `next` names for it. */
-export function useSaveCard(dashboard: DashboardView, widget: Widget | null, newCardTab: number | null, access: CardAccess, next: (saved: Widget) => string): DraftSave {
+export function useSaveCard(dashboard: DashboardView, widget: Widget | null, newCardTab: number | null, access: CardAccess, next: (saved: Widget | null) => string): DraftSave {
   const navigate = useNavigate();
   const sent = <T extends WidgetUpdate>(body: T) => sentCard(body, access);
   const save = useAdminMutation(
