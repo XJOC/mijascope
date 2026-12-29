@@ -102,6 +102,10 @@
     "a price less a percentage": "SELECT `orders`.`id`,\n       (`orders`.`total` * (1 - 15 / 100.0)) AS `reduced`\nFROM `orders`",
     "how many rows found their pair": "SELECT COUNT(*) AS `n`,\n       SUM(`customers`.`id` IS NOT NULL) AS `found`\nFROM `orders`\nLEFT JOIN `customers` ON `customers`.`id` = `orders`.`customer_id`",
     "a text of two lines in an earlier question": "SELECT COUNT(*) AS `n`\nFROM (\n  SELECT `words`.*\n  FROM `words`\n  WHERE `words`.`word` = 'two\nlines'\n) AS `step_1`",
-    "a filter on a number an earlier question worked out": "SELECT `step_1`.*\nFROM (\n  SELECT `orders`.`status` AS `status`,\n         COUNT(*) AS `n`\n  FROM `orders`\n  GROUP BY `orders`.`status`\n) AS `step_1`\nWHERE 1 = 1\n  [[AND `step_1`.`n` IN ({{how_many}})]]"
+    "a filter on a number an earlier question worked out": "SELECT `step_1`.*\nFROM (\n  SELECT `orders`.`status` AS `status`,\n         COUNT(*) AS `n`\n  FROM `orders`\n  GROUP BY `orders`.`status`\n) AS `step_1`\nWHERE 1 = 1\n  [[AND `step_1`.`n` IN ({{how_many}})]]",
+    "bands of a thousand, a little below zero": "SELECT ((CAST(`orders`.`total` AS INTEGER) / 1000) - (`orders`.`total` < (CAST(`orders`.`total` AS INTEGER) / 1000) * 1000)) * 1000 AS `from`,\n       COUNT(*) AS `n`\nFROM `orders`\nGROUP BY ((CAST(`orders`.`total` AS INTEGER) / 1000) - (`orders`.`total` < (CAST(`orders`.`total` AS INTEGER) / 1000) * 1000)) * 1000",
+    "days after the end of a month, up to the end of a year": "SELECT `orders`.`id`,\n       `orders`.`created_at`\nFROM `orders`\nWHERE `orders`.`created_at` >= DATE('2024-01-31', '+1 day')\n  AND `orders`.`created_at` >= '2024-01-01'\n  AND `orders`.`created_at` < DATE('2024-12-31', '+1 day')",
+    "a sum, a mean and both ends of no rows": "SELECT SUM(`words`.`id`) AS `s`,\n       AVG(`words`.`id`) AS `a`,\n       MIN(`words`.`id`) AS `least`,\n       MAX(`words`.`id`) AS `most`\nFROM `words`\nWHERE `words`.`word` = 'nobody'",
+    "the rows an earlier question found no pair for": "SELECT SUM(`step_1`.`n`) AS `n`\nFROM (\n  SELECT `customers`.`id` AS `customer`,\n         COUNT(*) AS `n`\n  FROM `orders`\n  LEFT JOIN `customers` ON `customers`.`id` = `orders`.`customer_id`\n  GROUP BY `customers`.`id`\n) AS `step_1`\nWHERE `step_1`.`customer` IS NULL"
   }
 }

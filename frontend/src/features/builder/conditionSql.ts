@@ -1,7 +1,7 @@
 import type { BuilderCondition, BuilderDef, LastCondition } from '../../api/builder';
 import { fill, type Dialect } from './dialect';
-import { columnSql, periodStartSql, quoteText } from './sqlText';
-import { isDateText } from './validateText';
+import { columnSql, quoteText } from './sqlText';
+import { isDateText, nextDay } from './validateText';
 
 /** One condition as SQL: the parts that always apply, and the parts that apply only when a filter has a value. */
 export interface ConditionParts {
@@ -28,7 +28,7 @@ function listCondition(column: string, values: string[], negate: boolean): Condi
 
 function lastCondition(d: Dialect, column: string, condition: LastCondition): ConditionParts {
   const { unit, count } = condition;
-  const start = periodStartSql(d, unit);
+  const start = d.this[unit];
   const earlier = (periods: number) => fill(d.back[unit], { x: start, n: String(periods), n3: String(periods * 3) });
   if (!condition.current) {
     return fixed(`${column} >= ${earlier(count)}`, `${column} < ${start}`);
@@ -39,7 +39,7 @@ function lastCondition(d: Dialect, column: string, condition: LastCondition): Co
 }
 
 function dayAfter(d: Dialect, day: string): string {
-  return fill(d.day_after, { x: quoteText(day) });
+  return fill(d.day_after, { x: quoteText(day), next: quoteText(nextDay(day)) });
 }
 
 function betweenCondition(d: Dialect, column: string, values: string[]): ConditionParts {
@@ -88,7 +88,8 @@ const COMPARISONS = { gt: '>', gte: '>=', lt: '<', lte: '<=' } as const;
 
 export function conditionParts(d: Dialect, def: BuilderDef, condition: BuilderCondition): ConditionParts {
   const column = columnSql(d, def, condition.column);
-  const like = (text: string) => fixed(fill(d.like, { x: column, p: quoteText(text) }));
+  const like = (pattern: string) => fixed(fill(d.like, { x: column, p: quoteText(pattern) }));
+  const text = () => fill(d.text, { x: column });
   switch (condition.op) {
     case 'is':
     case 'is_not':
@@ -101,9 +102,9 @@ export function conditionParts(d: Dialect, def: BuilderDef, condition: BuilderCo
     case 'starts_with':
       return like(`${condition.values[0] ?? ''}%`);
     case 'empty':
-      return fixed(`(${column} IS NULL OR ${column} = '')`);
+      return fixed(`(${column} IS NULL OR ${text()} = '')`);
     case 'not_empty':
-      return fixed(`(${column} IS NOT NULL AND ${column} <> '')`);
+      return fixed(`(${column} IS NOT NULL AND ${text()} <> '')`);
     case 'null':
       return fixed(`${column} IS NULL`);
     case 'not_null':

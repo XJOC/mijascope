@@ -29,7 +29,17 @@ pub fn generate_sql(def: &BuilderDef) -> Result<String, BuilderIssue> {
 pub fn generate_sql_for(d: &Dialect, def: &BuilderDef) -> Result<String, BuilderIssue> {
     validate(def)?;
     d.check(def)?;
-    Ok(clauses(d, def).join("\n"))
+    let mut lines = clauses(d, def);
+    // Said once, of the whole query, whichever stage has the join.
+    let unpaired = d.unpaired.filter(|_| keeps_unpaired(def));
+    lines.extend(unpaired.map(str::to_owned));
+    Ok(lines.join("\n"))
+}
+
+/// Whether a stage of the question keeps the rows that a join has no pair for.
+fn keeps_unpaired(def: &BuilderDef) -> bool {
+    def.joins.iter().any(|join| join.kind != JoinKind::Inner)
+        || def.source.as_deref().is_some_and(keeps_unpaired)
 }
 
 /// The clauses one by one, each item of a list on its own. An earlier stage's
@@ -111,12 +121,12 @@ fn aggregate_sql(d: &Dialect, def: &BuilderDef, measure: &Measure) -> String {
     let function = match measure.func {
         MeasureFn::Count => return "COUNT(*)".to_owned(),
         MeasureFn::Distinct => return format!("COUNT(DISTINCT {column})"),
-        MeasureFn::Sum => "SUM",
-        MeasureFn::Avg => "AVG",
+        MeasureFn::Sum => d.sum,
+        MeasureFn::Avg => d.avg,
         // `Dialect::check` refuses it where there is none.
         MeasureFn::Stddev => d.stddev.unwrap_or("STDDEV"),
-        MeasureFn::Min => "MIN",
-        MeasureFn::Max => "MAX",
+        MeasureFn::Min => d.min,
+        MeasureFn::Max => d.max,
     };
     format!("{function}({column})")
 }
