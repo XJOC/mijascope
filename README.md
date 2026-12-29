@@ -55,18 +55,17 @@ Every screen has a new look. A question’s answer fills its page, text and butt
 
 MijaScope is [open source](LICENSE) with **no per-user fees**. The app and installation guides still say **Mijhar**. The executable and Docker image keep the name `mijhar`.
 
-To install [v2.20.1](https://github.com/XJOC/mijhar/releases/tag/v2.20.1) locally, start [Docker Desktop](https://www.docker.com/products/docker-desktop/). For **MySQL or MariaDB**, run the command below. For [SQLite](docs/deploy/install.md#11-sqlite-databases), use the guide’s command to mount your file and pass its location at startup. For [PostgreSQL](docs/deploy/install.md#3-settings-file), set the connection URL in `SALES_DB_URL` and add `-e SALES_DB_URL` before the image name.
+To install [v2.20.2](https://github.com/XJOC/mijhar/releases/tag/v2.20.2) locally, start [Docker Desktop](https://www.docker.com/products/docker-desktop/). For **MySQL or MariaDB**, run the command below. For [SQLite](docs/deploy/install.md#11-sqlite-databases), use the guide’s command to mount your file and pass its location at startup. For [PostgreSQL](docs/deploy/install.md#3-settings-file), set the connection URL in `SALES_DB_URL` and add `-e SALES_DB_URL` before the image name.
 
 ```sh
-docker run -d --name mijhar --restart unless-stopped -p 127.0.0.1:8080:8080 -v mijhar-data:/var/lib/mijhar ghcr.io/xjoc/mijhar:v2.20.1
+docker run -d --name mijhar --restart unless-stopped -p 127.0.0.1:8080:8080 -v mijhar-data:/var/lib/mijhar ghcr.io/xjoc/mijhar:v2.20.2
 ```
 
 1. Open <http://localhost:8080>. Create the admin account with your name, email and a password of 10 to 128 characters.
-2. In [Database connections](http://localhost:8080/settings/databases), select **Add database**. Enter a display name, choose the database type and fill in the connection fields, then select **Add database**. For MySQL or MariaDB on this computer, use `host.docker.internal` as the host. For SQLite or PostgreSQL, enter the environment variable’s name.
+2. **Home** asks for your database first: select **Add database**. Enter a display name, choose the database type and fill in the connection fields, then select **Add database**. For MySQL or MariaDB on this computer, use `host.docker.internal` as the host. For SQLite or PostgreSQL, enter the environment variable’s name.
 3. The database’s page opens and tests the connection. Wait for **Database added, and the connection works**. If it fails, correct the fields and save: every save tests again.
-4. On **Home**, select **New project** and give it a name. In the project, choose **New → New dashboard**. On mobile, **+** opens the New menu.
-5. Choose **New → SQL query**. Name your question, select the database and enter a read-only query. Choose **Run**, then **Save question**. With MySQL or MariaDB, **New → Question** also offers a visual builder.
-6. On the saved question page, select **Add to a dashboard**, choose the dashboard and confirm with **Add to dashboard**.
+4. Choose **New → SQL query**, enter a read-only query and choose **Run**. Then select **Save question**, give it a name and choose **Save**. With MySQL or MariaDB, **New → Question** also offers a visual builder. On mobile, **+** opens the New menu.
+5. On the saved question page, select **Add to a dashboard**. Type a name for your first dashboard and confirm with **Add to dashboard**.
 
 Stuck on a step? [Tell us which one and what you saw](https://github.com/XJOC/mijhar/issues/new?title=Quick%20start%2C%20step%20). Issues are public, so leave out passwords and your data.
 
@@ -99,7 +98,7 @@ The [v2.20.1 release](https://github.com/XJOC/mijhar/releases/tag/v2.20.1) inclu
 
 ## Upgrading to v2.20
 
-[2.20.1](docs/releases/v2.20.1.md#mijhar-v2201) opens at the server’s address on a private network, without `PUBLIC_URL` or HTTPS. It needs no migration.
+[2.20.2](docs/releases/v2.20.2.md#mijhar-v2202) takes a new installation from the first account to its first dashboard without a stop. [2.20.1](docs/releases/v2.20.1.md#mijhar-v2201) opens at the server’s address on a private network, without `PUBLIC_URL` or HTTPS. Neither needs a migration.
 
 [2.20](docs/releases/v2.20.0.md#mijhar-v2200) needs no migration from any 2.12 version. No setting brings the old look back. Before rolling back to 2.12.3, remove stacking from every card or restore your backup, because 2.12 cannot read a dashboard that holds a stacked card.
 
