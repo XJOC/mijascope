@@ -15,7 +15,7 @@ use super::read::read;
 use super::session::{Address, Client};
 use crate::EngineError::{
     self, QueryFailed, QueryTimeout, SourceAccountRestricted, SourceNotConfigured,
-    SourceUnavailable,
+    SourceUnavailable, SqlTooLong,
 };
 use crate::executor::{Fetched, Format, Sink};
 use crate::limits::Limits;
@@ -99,7 +99,6 @@ async fn a_request_says_who_asks_what_is_set_and_which_values() {
         "&readonly=1&",
         "&max_execution_time=2.5&",
         "&cancel_http_readonly_queries_on_client_close=1&",
-        "&timeout_overflow_mode=throw&",
         "&param_p1=a%5C%5Cb%5Ctc%5Cnd%5C0+%26+%C3%A9&",
         "&param_p2=-5&",
         "&param_p3=18446744073709551615&",
@@ -111,6 +110,50 @@ async fn a_request_says_who_asks_what_is_set_and_which_values() {
     assert!(first.ends_with("\r\n\r\nSELECT {p1:String}"), "{first}");
     assert!(!first.contains("join_use_nulls"));
     assert!(second.contains("&join_use_nulls=1 "), "{second}");
+}
+
+/// The account's own profile may say to answer from the rows it got to.
+#[tokio::test]
+async fn no_limit_of_the_account_may_leave_rows_out_in_silence() {
+    let server = serve(&[level(0), said(HEADER)]);
+    let rendered = query("SELECT 1", Vec::new());
+    fetch(&client(&server), &rendered, ROW_LIMITS, None)
+        .await
+        .unwrap();
+    let requests = server.requests.lock().unwrap();
+    for name in [
+        "timeout_overflow_mode",
+        "timeout_overflow_mode_leaf",
+        "read_overflow_mode",
+        "read_overflow_mode_leaf",
+        "result_overflow_mode",
+        "group_by_overflow_mode",
+        "sort_overflow_mode",
+        "set_overflow_mode",
+        "join_overflow_mode",
+        "transfer_overflow_mode",
+        "distinct_overflow_mode",
+    ] {
+        assert!(requests[1].contains(&format!("&{name}=throw&")), "{name}");
+    }
+}
+
+/// The values stand in the address, and one that is too long is never sent.
+#[tokio::test]
+async fn values_too_long_for_an_address_are_told_as_such() {
+    let server = serve(&[level(0), said(HEADER)]);
+    let client = client(&server);
+    let of = |length: usize| {
+        query(
+            "SELECT {p1:String}",
+            vec![BindValue::Text("x".repeat(length))],
+        )
+    };
+    let long = fetch(&client, &of(65_534), ROW_LIMITS, None).await;
+    assert_eq!(long.map(drop), Err(SqlTooLong));
+    let fits = fetch(&client, &of(64_000), ROW_LIMITS, None).await;
+    assert_eq!(fits.map(drop), Ok(()));
+    assert_eq!(server.requests.lock().unwrap().len(), 2);
 }
 
 #[tokio::test]

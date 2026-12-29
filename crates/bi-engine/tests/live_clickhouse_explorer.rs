@@ -179,6 +179,8 @@ async fn a_search_reads_any_column_as_text_and_every_sign_as_itself() {
         ("marks", "code", "AB", vec![1, 2]),
         ("marks", "kind", "x", vec![1, 2]),
         ("marks", "price", "47.1", vec![1, 3]),
+        ("marks", "price", "47.10", vec![1]),
+        ("marks", "money", "100.0000", vec![4]),
         ("marks", "day", "2024-05", vec![1, 2, 4]),
         ("marks", "list", "b\"c", vec![1, 5]),
     ] {

@@ -331,6 +331,10 @@ fn complete(
         let condition = match kind {
             SourceKind::MySql | SourceKind::Sqlite => format!("{name} LIKE {marker} ESCAPE '!'"),
             SourceKind::Postgres => format!("CAST({name} AS text) ILIKE {marker} ESCAPE '!'"),
+            // As JSON it keeps the last zeros of `47.10`, which the page draws.
+            SourceKind::ClickHouse if column.data_type == "Decimal" => {
+                format!("toJSONString({name}) ILIKE {marker}")
+            }
             SourceKind::ClickHouse => format!("toString({name}) ILIKE {marker}"),
         };
         sql.push_str(keyword);

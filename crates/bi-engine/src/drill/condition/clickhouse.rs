@@ -5,14 +5,13 @@ use crate::template::BindValue;
 
 /// The server fails a query that compares a number, a day or a member of an
 /// enum with a text that is none, so the text of the column is compared. That
-/// of a `FixedString` ends in the NUL bytes that fill it, which the page does
-/// not draw.
+/// of a `FixedString` leaves out the bytes that fill it up, as the page does.
 pub(super) fn condition(
     column: &str,
     value: &str,
     mut bind: impl FnMut(BindValue) -> String,
 ) -> String {
-    let text = format!("toStringCutToZero(toString({column}))");
+    let text = format!("toString({column})");
     let marker = bind(BindValue::Text(value.to_owned()));
     if value.starts_with(['[', '{']) {
         // An array, a tuple or a map, drawn as JSON.
@@ -58,7 +57,7 @@ mod tests {
     use crate::source::SourceKind::ClickHouse;
     use crate::template::BindValue;
 
-    const TEXT: &str = "toStringCutToZero(toString(c))";
+    const TEXT: &str = "toString(c)";
 
     /// The condition on the column `c` after one bound variable, and the texts
     /// it adds.

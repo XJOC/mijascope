@@ -177,10 +177,21 @@ fn number(digits: &str, kind: Kind) -> Option<Cell<'_>> {
         _ => {
             let integer = digits.parse().map(Cell::Int);
             let integer = integer.or_else(|_| digits.parse().map(Cell::UInt));
-            // A `Dynamic` or a `Variant` may hold any number.
-            integer.ok().or_else(float)
+            integer.ok().or_else(|| any_number(digits))
         }
     }
+}
+
+/// A `Dynamic` or a `Variant` may hold any number. The digits that a float would
+/// not give back are of a decimal, or of an integer of more than 64 bits.
+fn any_number(digits: &str) -> Option<Cell<'_>> {
+    let number: f64 = digits.parse().ok()?;
+    let is_float = digits.contains('e') || (digits.contains('.') && number.to_string() == digits);
+    Some(if is_float {
+        Cell::Float(number)
+    } else {
+        Cell::Decimal(digits)
+    })
 }
 
 #[cfg(test)]
@@ -298,6 +309,19 @@ mod tests {
             ("Tuple(UInt8, String)", r#"[1,"a"]"#, r#""[1,\"a\"]""#),
             ("IntervalDay", "3", "3"),
             ("Dynamic", "1.5", "1.5"),
+            ("Dynamic", "0.10000000149011612", "0.10000000149011612"),
+            ("Dynamic", "1.50", "\"1.50\""),
+            ("Dynamic", "1e21", "1000000000000000000000"),
+            (
+                "Variant(Decimal(38, 2), String)",
+                "12345678901234567.89",
+                "\"12345678901234567.89\"",
+            ),
+            (
+                "Dynamic",
+                "170141183460469231731687303715884105727",
+                "\"170141183460469231731687303715884105727\"",
+            ),
             ("Dynamic", "\"42\"", "\"42\""),
             ("Time", "\"12:34:56\"", "\"12:34:56\""),
         ] {

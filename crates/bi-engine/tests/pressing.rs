@@ -185,4 +185,12 @@ async fn on_clickhouse() {
          FROM marks ORDER BY id",
     )
     .await;
+    // A NUL is a letter as any other, but for those that fill a `FixedString`.
+    every_cell_opens_its_own_rows(
+        &project,
+        "SELECT id, ['a', concat('a', char(0), 'b'), concat('a', char(0))][id] AS word, \
+                toFixedString(word, 4) AS code \
+         FROM marks WHERE id <= 3 ORDER BY id",
+    )
+    .await;
 }

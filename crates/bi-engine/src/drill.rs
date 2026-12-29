@@ -257,7 +257,7 @@ mod tests {
                 out.sql,
                 format!(
                     "SELECT * FROM (\n{source}\n) AS mijhar_rows WHERE \
-                     toStringCutToZero(toString(mijhar_rows.`city`)) = {{p2:String}}{settings}"
+                     toString(mijhar_rows.`city`) = {{p2:String}}{settings}"
                 )
             );
             assert_eq!(out.binds, [BindValue::Int(1), text("الرياض")]);

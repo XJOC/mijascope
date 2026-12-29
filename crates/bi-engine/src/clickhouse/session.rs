@@ -31,16 +31,27 @@ const FORMAT: &str = "JSONCompactEachRowWithNamesAndTypes";
 /// Asked of every query, whatever the account's own profile says: to stop when
 /// the request is gone, to fail rather than answer from a part of the rows,
 /// and to write errors and numbers the way they are read here.
-const SETTINGS: [(&str, &str); 8] = [
+const SETTINGS: [(&str, &str); 15] = [
     ("cancel_http_readonly_queries_on_client_close", "1"),
     ("timeout_overflow_mode", "throw"),
+    ("timeout_overflow_mode_leaf", "throw"),
     ("read_overflow_mode", "throw"),
+    ("read_overflow_mode_leaf", "throw"),
     ("result_overflow_mode", "throw"),
     ("group_by_overflow_mode", "throw"),
+    ("sort_overflow_mode", "throw"),
+    ("set_overflow_mode", "throw"),
+    ("join_overflow_mode", "throw"),
+    ("transfer_overflow_mode", "throw"),
+    ("distinct_overflow_mode", "throw"),
     ("http_write_exception_in_output_format", "0"),
     ("output_format_json_quote_64bit_integers", "0"),
     ("output_format_decimal_trailing_zeros", "1"),
 ];
+
+/// The longest address that a request can have, in bytes. The values of the
+/// filters stand in it.
+const MAX_ADDRESS: usize = 65_534;
 
 /// The level of an account: 0 may do all that it is granted, 1 may not write
 /// and may not set anything, and 2 may not write and sets anything but this.
@@ -253,6 +264,9 @@ impl Session<'_> {
     ) -> Result<Answer, EngineError> {
         let mut request = self.inner.request(&rendered.sql)?;
         self.set(request.url_mut(), rendered);
+        if request.url().as_str().len() > MAX_ADDRESS {
+            return Err(EngineError::SqlTooLong);
+        }
         let response = self.inner.send(request).await?;
         if answer::error_number(&response) == Some(answer::READONLY) {
             // The account may have another level by now, so it is asked again.

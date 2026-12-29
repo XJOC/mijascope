@@ -6,7 +6,7 @@ use crate::source::SourceKind::ClickHouse;
 fn catalog() -> Catalog {
     let column = |name: &str| Column {
         name: name.to_owned(),
-        data_type: "String".to_owned(),
+        data_type: if name == "price" { "Decimal" } else { "String" }.to_owned(),
         nullable: false,
         primary_key: false,
     };
@@ -21,6 +21,7 @@ fn catalog() -> Catalog {
     Catalog::new(vec![
         table("events", &["day", "city", "note"], &["city", "day"]),
         table("log", &["المدينة", "a`b\\c"], &[]),
+        table("goods", &["price"], &[]),
     ])
 }
 
@@ -100,4 +101,16 @@ fn a_search_reads_the_text_of_a_column_and_a_filter_the_column_itself() {
     let export = export_sql(&catalog(), &searched, 5000, ClickHouse).unwrap();
     assert!(export.sql.ends_with(" LIMIT {p3:Int64}"), "{}", export.sql);
     assert_eq!(export.binds[2], BindValue::Int(5001));
+}
+
+#[test]
+fn a_search_of_a_decimal_reads_the_digits_that_the_page_draws() {
+    let mut searched = query("goods");
+    searched.search = Some(Search {
+        column: "price",
+        text: "47.10",
+    });
+    let sql = page(&searched).sql;
+    let condition = "WHERE toJSONString(`price`) ILIKE {p1:String} LIMIT";
+    assert!(sql.contains(condition), "{sql}");
 }
