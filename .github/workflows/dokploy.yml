@@ -1,0 +1,39 @@
+name: dokploy template
+
+on:
+  push:
+    branches: [qa/dokploy]
+
+permissions:
+  contents: read
+
+jobs:
+  # The version that is not published yet, built from this commit and kept
+  # inside this run.
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: image.tar
+          key: image-${{ hashFiles('Cargo.lock', 'Dockerfile', 'crates/**', 'tools/**', 'frontend/**') }}
+      - name: Build
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          docker build --quiet --target runtime -t ghcr.io/xjoc/mijhar:v2.20.1 .
+          docker save ghcr.io/xjoc/mijhar:v2.20.1 -o image.tar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: image
+          path: image.tar
+
+  candidate:
+    name: template with v2.20.1 built here
+    needs: image
+    uses: ./.github/workflows/dokploy-once.yml
+    with:
+      version: v2.20.1
+      load: true
