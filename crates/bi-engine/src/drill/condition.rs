@@ -6,10 +6,12 @@
 
 use std::net::IpAddr;
 
-use crate::dialect::marker;
+use crate::dialect::bind;
+use crate::moment::is_time;
 use crate::source::SourceKind;
-use crate::sqlite::types::is_time;
 use crate::template::{BindValue, is_valid_date};
+
+mod clickhouse;
 
 /// `column` is quoted already. Each marker written adds one value to `binds`.
 pub(super) fn condition(
@@ -18,15 +20,12 @@ pub(super) fn condition(
     kind: SourceKind,
     binds: &mut Vec<BindValue>,
 ) -> String {
-    let bind = |value| {
-        let marker = marker(kind, binds.len());
-        binds.push(value);
-        marker
-    };
+    let bind = |value| bind(value, kind, binds);
     match kind {
         SourceKind::MySql => mysql(column, value, bind),
         SourceKind::Postgres => postgres(column, value, bind),
         SourceKind::Sqlite => sqlite(column, value, bind),
+        SourceKind::ClickHouse => clickhouse::condition(column, value, bind),
     }
 }
 

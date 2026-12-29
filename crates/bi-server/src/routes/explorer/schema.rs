@@ -94,6 +94,7 @@ mod tests {
                     name: "customer_orders".to_owned(),
                     view: true,
                     approx_rows: None,
+                    sorted_by: Vec::new(),
                     columns: vec![column("customer_id", "int", false)],
                     relations: Vec::new(),
                 },
@@ -101,6 +102,7 @@ mod tests {
                     name: "orders".to_owned(),
                     view: false,
                     approx_rows: Some(100),
+                    sorted_by: Vec::new(),
                     columns: vec![
                         column("id", "int", true),
                         column("customer_id", "int", false),

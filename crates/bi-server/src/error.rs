@@ -230,7 +230,9 @@ impl AppError {
 fn engine_status(err: &EngineError) -> StatusCode {
     use EngineError::*;
     match err {
-        SourceNotConfigured | SourceUnavailable | Unavailable => StatusCode::SERVICE_UNAVAILABLE,
+        SourceNotConfigured | SourceUnavailable | SourceAccountRestricted | Unavailable => {
+            StatusCode::SERVICE_UNAVAILABLE
+        }
         QueryTimeout => StatusCode::GATEWAY_TIMEOUT,
         ExportUnwritable => StatusCode::INTERNAL_SERVER_ERROR,
         // A table that is not in the catalog is a missing thing, like a

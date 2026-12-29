@@ -330,6 +330,7 @@
   "errors.sql_into": "Das Speichern des Ergebnisses in einer Datei oder Variablen ist nicht zulässig. Entfernen Sie INTO aus der Abfrage",
   "errors.sql_locking": "Das Sperren von Zeilen beim Lesen ist nicht zulässig. Entfernen Sie die Sperrklausel aus der Abfrage",
   "errors.sql_executable_comment": "Die Abfrage enthält einen Kommentar, der mit /*! oder /*+ beginnt. Entfernen Sie ihn",
+  "errors.source_account_restricted": "Das Datenbankkonto akzeptiert keine Abfrageeinstellungen wie das Zeitlimit. Bitten Sie den Datenbankadministrator, sie für das Konto zu erlauben (readonly = 2)",
   "errors.source_kind_unsupported": "Dieser Datenbanktyp wird noch nicht unterstützt",
   "errors.secret_key_missing": "Auf dem Server ist kein geheimer Schlüssel festgelegt, daher kann kein Datenbankpasswort gespeichert oder verwendet werden. Wenden Sie sich an einen Administrator",
   "errors.secret_key_mismatch": "Das gespeicherte Datenbankpasswort kann mit dem aktuellen geheimen Schlüssel des Servers nicht gelesen werden. Geben Sie das Passwort erneut ein",

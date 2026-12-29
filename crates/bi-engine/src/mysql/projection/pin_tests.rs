@@ -7,6 +7,7 @@ fn sample() -> Projection {
             name: "a.b`c".into(),
             view: false,
             approx_rows: None,
+            sorted_by: Vec::new(),
             columns: vec![Column {
                 name: "مدينة".into(),
                 data_type: "varchar".into(),

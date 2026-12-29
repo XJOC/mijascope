@@ -344,6 +344,7 @@
   "errors.sql_into": "Não é permitido salvar o resultado em um arquivo ou variável. Remova INTO da consulta",
   "errors.sql_locking": "Não é permitido bloquear linhas durante a leitura. Remova a cláusula de bloqueio da consulta",
   "errors.sql_executable_comment": "A consulta contém um comentário que começa com /*! ou /*+. Remova-o",
+  "errors.source_account_restricted": "A conta do banco de dados não aceita configurações de consulta, como o limite de tempo. Peça ao administrador do banco que as permita para a conta (readonly = 2)",
   "errors.source_kind_unsupported": "Este tipo de banco de dados ainda não é compatível",
   "errors.secret_key_missing": "O servidor não tem chave secreta definida, então a senha do banco de dados não pode ser salva nem usada. Entre em contato com um administrador",
   "errors.secret_key_mismatch": "A senha salva do banco de dados não pode ser lida com a chave secreta atual do servidor. Digite a senha novamente",

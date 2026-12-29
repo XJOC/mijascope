@@ -65,6 +65,8 @@ impl Guard<'_> {
                     self.seen.forbidden_name = true;
                 }
                 AccessExpr::Dot(Expr::Identifier(_)) => {}
+                // The first of a tuple: `t.1`.
+                AccessExpr::Dot(Expr::Value(_)) if self.kind == SourceKind::ClickHouse => {}
                 // Only a name follows a period, and the parser took a part of
                 // one for a value: `s.N'x'` is of the type `s.nchar`.
                 AccessExpr::Dot(_) => {

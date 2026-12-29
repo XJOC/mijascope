@@ -122,7 +122,8 @@ fn declared_type(bind: &BindValue) -> PgTypeInfo {
     match bind {
         BindValue::Text(_) => <str as Type<Postgres>>::type_info(),
         BindValue::Int(_) => <i64 as Type<Postgres>>::type_info(),
-        BindValue::Float(_) => <f64 as Type<Postgres>>::type_info(),
+        // No integer type of PostgreSQL is this large.
+        BindValue::UInt(_) | BindValue::Float(_) => <f64 as Type<Postgres>>::type_info(),
         BindValue::Date(_) => <NaiveDate as Type<Postgres>>::type_info(),
     }
 }
@@ -133,6 +134,7 @@ fn arguments(binds: &[BindValue]) -> Result<PgArguments, EngineError> {
         let added = match bind {
             BindValue::Text(v) => args.add(v.as_str()),
             BindValue::Int(v) => args.add(*v),
+            BindValue::UInt(v) => args.add(*v as f64),
             BindValue::Float(v) => args.add(*v),
             // The template already checked the text is a real calendar day.
             BindValue::Date(v) => args.add(

@@ -344,6 +344,7 @@
   "errors.sql_into": "No se permite guardar el resultado en un archivo o variable. Quite INTO de la consulta",
   "errors.sql_locking": "No se permite bloquear filas durante la lectura. Quite la cláusula de bloqueo de la consulta",
   "errors.sql_executable_comment": "La consulta tiene un comentario que comienza con /*! o /*+. Quítelo",
+  "errors.source_account_restricted": "La cuenta de la base de datos no acepta ajustes de consulta, como el límite de tiempo. Pida al administrador de la base de datos que los permita para la cuenta (readonly = 2)",
   "errors.source_kind_unsupported": "Este tipo de base de datos aún no es compatible",
   "errors.secret_key_missing": "El servidor no tiene configurada una clave secreta, por lo que no se puede guardar ni usar una contraseña de base de datos. Contacte con un administrador",
   "errors.secret_key_mismatch": "La contraseña guardada de la base de datos no se puede leer con la clave secreta actual del servidor. Introduzca la contraseña de nuevo",

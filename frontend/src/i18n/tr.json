@@ -330,6 +330,7 @@
   "errors.sql_into": "Sonucun bir dosyaya veya değişkene kaydedilmesine izin verilmez. INTO ifadesini sorgudan kaldırın",
   "errors.sql_locking": "Okuma sırasında satırların kilitlenmesine izin verilmez. Kilitleme ifadesini sorgudan kaldırın",
   "errors.sql_executable_comment": "Sorgu /*! veya /*+ ile başlayan bir yorum içeriyor. Bunu kaldırın",
+  "errors.source_account_restricted": "Veritabanı hesabı, süre sınırı gibi sorgu ayarlarını kabul etmiyor. Veritabanı yöneticisinden bu hesap için izin vermesini isteyin (readonly = 2)",
   "errors.source_kind_unsupported": "Bu veritabanı türü henüz desteklenmiyor",
   "errors.secret_key_missing": "Sunucuda gizli anahtar ayarlanmamış, bu nedenle veritabanı parolası kaydedilemez veya kullanılamaz. Bir yöneticiyle iletişime geçin",
   "errors.secret_key_mismatch": "Kayıtlı veritabanı parolası sunucunun geçerli gizli anahtarıyla okunamıyor. Parolayı tekrar girin",

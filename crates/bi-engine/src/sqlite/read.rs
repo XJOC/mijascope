@@ -144,6 +144,8 @@ fn arguments(binds: &[BindValue]) -> Result<SqliteArguments, EngineError> {
         let added = match bind {
             BindValue::Text(v) | BindValue::Date(v) => args.add(v.as_str()),
             BindValue::Int(v) => args.add(*v),
+            // No integer of SQLite is this large, so the column holds a real.
+            BindValue::UInt(v) => args.add(*v as f64),
             BindValue::Float(v) => args.add(*v),
         };
         added.map_err(|_| EngineError::QueryFailed)?;

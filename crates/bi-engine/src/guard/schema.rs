@@ -18,7 +18,9 @@ impl Guard<'_> {
     /// `name` as a type, an operator or a collation. Those of the system stay.
     pub(super) fn check_schema_of(&self, name: &ObjectName) -> ControlFlow<EngineError> {
         let schema = name.0.first().and_then(ObjectNamePart::as_ident);
-        if schema.is_some_and(|schema| postgres::dialect::folded(schema) == "pg_catalog") {
+        if self.kind == SourceKind::Postgres
+            && schema.is_some_and(|schema| postgres::dialect::folded(schema) == "pg_catalog")
+        {
             return ControlFlow::Continue(());
         }
         self.check_qualified(name)?;

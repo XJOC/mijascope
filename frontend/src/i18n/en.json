@@ -883,6 +883,7 @@
   "errors.sql_into": "Saving the result to a file or variable is not allowed. Remove INTO from the query",
   "errors.sql_locking": "Locking rows while reading is not allowed. Remove the locking clause from the query",
   "errors.sql_executable_comment": "The query has a comment that starts with /*! or /*+. Remove it",
+  "errors.source_account_restricted": "The database account does not accept query settings, such as the time limit. Ask the database admin to allow them for the account (readonly = 2)",
   "errors.source_kind_unsupported": "This database type is not supported yet",
   "errors.secret_key_missing": "The server has no secret key set, so a database password cannot be saved or used. Contact an admin",
   "errors.secret_key_mismatch": "The saved database password cannot be read with the server's current secret key. Enter the password again",

@@ -2,13 +2,14 @@
 //! database user is the real boundary; this rejects anything that is not a
 //! single read of the project's own database, judged on the `sqlparser` AST.
 
+use std::collections::HashSet;
 use std::fmt::Display;
 use std::ops::ControlFlow;
 
 use sqlparser::ast::{
     Expr, Function, FunctionArg, FunctionArgExpr, FunctionArguments, Ident, InTarget, ObjectName,
     ObjectNamePart, OrderByExpr, OrderBySort, Query, Select, SetExpr, Statement, TableFactor,
-    Value, Visit, Visitor,
+    TableFunctionArgs, Value, Visit, Visitor,
 };
 use sqlparser::dialect::Dialect;
 use sqlparser::parser::{Parser, ParserError};
@@ -19,6 +20,7 @@ use crate::source::SourceKind;
 use crate::{mysql, postgres, sqlite};
 
 mod attribute;
+mod clickhouse;
 mod lexical;
 mod linked;
 mod nesting;
@@ -36,6 +38,7 @@ fn dialect(kind: SourceKind) -> &'static dyn Dialect {
         SourceKind::MySql => &mysql::dialect::DIALECT,
         SourceKind::Postgres => &postgres::dialect::DIALECT,
         SourceKind::Sqlite => &sqlite::dialect::DIALECT,
+        SourceKind::ClickHouse => &crate::clickhouse::dialect::DIALECT,
     }
 }
 
@@ -45,8 +48,8 @@ pub fn check(sql: &str, project_db: &str) -> Result<(), EngineError> {
 }
 
 /// Accepts `sql` only if it is one read-only query that touches no database
-/// (MySQL), schema (PostgreSQL) or attached file (SQLite) other than
-/// `project_db`, which is the project's `db_name`.
+/// (MySQL and ClickHouse), schema (PostgreSQL) or attached file (SQLite) other
+/// than `project_db`, which is the project's `db_name`.
 pub fn check_for(sql: &str, project_db: &str, kind: SourceKind) -> Result<(), EngineError> {
     guarded_statement(sql, project_db, kind).map(drop)
 }
@@ -69,6 +72,9 @@ fn guarded_statement(
         return Err(EngineError::SqlForbiddenFunction);
     }
     words::settle(&mut tokens, kind);
+    if kind == SourceKind::ClickHouse {
+        tokens = clickhouse::settle(tokens);
+    }
     let mut parser = Parser::new(dialect(kind))
         .with_recursion_limit(nesting::levels(&tokens)?)
         .with_tokens_with_locations(tokens);
@@ -92,6 +98,11 @@ fn guarded_statement(
         project_db,
         kind,
         seen: attribute::Seen::default(),
+        whole: match &statement {
+            Statement::Query(query) => Some(query),
+            _ => None,
+        },
+        values: HashSet::new(),
     };
     match statement.visit(&mut guard) {
         ControlFlow::Break(error) => Err(error),
@@ -119,6 +130,10 @@ struct Guard<'a> {
     project_db: &'a str,
     kind: SourceKind,
     seen: attribute::Seen,
+    /// The query that every other one stands in.
+    whole: Option<&'a Query>,
+    /// The names that ClickHouse reads as values where a table stands.
+    values: HashSet<*const ObjectName>,
 }
 
 impl Visitor for Guard<'_> {
@@ -136,6 +151,7 @@ impl Visitor for Guard<'_> {
         if !query.locks.is_empty() {
             return ControlFlow::Break(EngineError::SqlLocking);
         }
+        self.check_settings(query)?;
         self.check_set_expr(&query.body)
     }
 
@@ -151,10 +167,14 @@ impl Visitor for Guard<'_> {
         if !select.lateral_views.is_empty() {
             return ControlFlow::Break(EngineError::SqlUnsupported);
         }
+        self.note_array_joins(select);
         ControlFlow::Continue(())
     }
 
     fn pre_visit_relation(&mut self, relation: &ObjectName) -> ControlFlow<EngineError> {
+        if self.is_value(relation) {
+            return ControlFlow::Continue(());
+        }
         let name = self.check_qualified(relation)?;
         // SQLite's own tables are `main.sqlite_master` as much as `sqlite_master`.
         if self.kind == SourceKind::Sqlite && sqlite::dialect::is_system_relation(&name.value) {
@@ -170,13 +190,26 @@ impl Visitor for Guard<'_> {
         self.check_column_types(factor)?;
         self.note_table(factor);
         match factor {
+            // `FROM numbers(5, SETTINGS max_threads = 1)` on ClickHouse.
+            TableFactor::Table {
+                args:
+                    Some(TableFunctionArgs {
+                        settings: Some(_), ..
+                    }),
+                ..
+            } => ControlFlow::Break(EngineError::SqlUnsupported),
             // `FROM pg_ls_dir('/')` is a relation with arguments, not an `Expr`.
             TableFactor::Table {
                 name,
                 args: Some(_),
                 ..
             }
-            | TableFactor::Function { name, .. } => self.check_function(name),
+            | TableFactor::Function { name, .. } => {
+                if self.kind == SourceKind::ClickHouse && !self.is_value(name) {
+                    self.check_table_function(name)?;
+                }
+                self.check_function(name)
+            }
             _ => ControlFlow::Continue(()),
         }
     }
@@ -196,6 +229,9 @@ impl Visitor for Guard<'_> {
             Expr::Function(function) if self.reads_time_zone(function) => ControlFlow::Continue(()),
             Expr::Function(function) => {
                 self.check_returned_type(function)?;
+                if self.kind == SourceKind::ClickHouse {
+                    self.check_lambda(function)?;
+                }
                 self.check_function(&function.name)
             }
             // SQLite reads the table that `x IN f(1)` makes.
@@ -207,6 +243,7 @@ impl Visitor for Guard<'_> {
                     },
                 ..
             } => self.check_function(name),
+            Expr::In { target, .. } if self.kind == SourceKind::ClickHouse => self.check_in(target),
             // `current_user` and its like need no parentheses.
             Expr::Identifier(name) => self.check_keyword(name),
             Expr::Cast { data_type, .. } => self.check_type(data_type),
@@ -222,6 +259,9 @@ impl Visitor for Guard<'_> {
                 self.note_column(parts);
                 match parts.as_slice() {
                     [_] | [_, _] => ControlFlow::Continue(()),
+                    // The path of a nested value. A table that `FROM` does not
+                    // name has no columns there.
+                    _ if self.kind == SourceKind::ClickHouse => ControlFlow::Continue(()),
                     [db, _, _] => self.check_database(db),
                     _ => ControlFlow::Break(EngineError::SqlForeignDatabase),
                 }
@@ -251,6 +291,9 @@ impl Guard<'_> {
                 SourceKind::MySql => mysql::dialect::is_forbidden_function(&last.value),
                 SourceKind::Postgres => postgres::dialect::is_forbidden_function(&last.value),
                 SourceKind::Sqlite => sqlite::dialect::is_forbidden_function(&last.value),
+                SourceKind::ClickHouse => {
+                    crate::clickhouse::dialect::is_forbidden_function(&last.value)
+                }
             };
             if forbidden {
                 return ControlFlow::Break(EngineError::SqlForbiddenFunction);
@@ -298,6 +341,7 @@ impl Guard<'_> {
             SourceKind::Postgres => postgres::dialect::is_session_name(&name.value),
             // SQLite has no keyword that tells who the connection is.
             SourceKind::Sqlite => false,
+            SourceKind::ClickHouse => crate::clickhouse::dialect::is_session_name(&name.value),
         };
         if keyword && name.quote_style.is_none() {
             return ControlFlow::Break(EngineError::SqlForbiddenFunction);
@@ -322,12 +366,12 @@ impl Guard<'_> {
         }
     }
 
-    /// MySQL on Linux treats database names case-sensitively, so the match is
-    /// exact. PostgreSQL folds an unquoted schema name to lower case first, and
-    /// SQLite ignores the case of ASCII letters.
+    /// MySQL on Linux treats database names case-sensitively, and ClickHouse
+    /// everywhere, so the match is exact. PostgreSQL folds an unquoted schema
+    /// name to lower case first, and SQLite ignores the case of ASCII letters.
     fn check_database(&self, db: &Ident) -> ControlFlow<EngineError> {
         let same = match self.kind {
-            SourceKind::MySql => db.value == self.project_db,
+            SourceKind::MySql | SourceKind::ClickHouse => db.value == self.project_db,
             SourceKind::Postgres => postgres::dialect::folded(db) == self.project_db,
             SourceKind::Sqlite => sqlite::dialect::is_project_schema(&db.value, self.project_db),
         };

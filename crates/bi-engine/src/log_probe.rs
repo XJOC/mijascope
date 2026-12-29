@@ -1,17 +1,20 @@
 //! Catches every tracing event of the current thread, at every level and from
-//! every library, so a live test can search the log for text that must not be
-//! in it. The engine has no `tracing-subscriber` to do it with.
+//! every library, so a test can search the log for text that must not be in
+//! it. The engine has no `tracing-subscriber` to do it with.
 use std::fmt::{self, Write as _};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 use tracing::field::{Field, Visit};
 use tracing::span::{Attributes, Id, Record};
-#[cfg(any(feature = "live-db", feature = "live-postgres"))]
 use tracing::subscriber::DefaultGuard;
 use tracing::{Event, Metadata, Subscriber};
 
 /// What a test searches for. A comment, so it changes no result.
-#[cfg(any(feature = "live-db", feature = "live-postgres"))]
+#[cfg(any(
+    feature = "live-db",
+    feature = "live-postgres",
+    feature = "live-clickhouse"
+))]
 pub(crate) const MARKER: &str = "MIJHAR_LOG_MARKER";
 
 struct Lines(Arc<Mutex<String>>);
@@ -54,7 +57,6 @@ impl Subscriber for Probe {
 /// Captures what this thread logs until the guard drops. The tests that
 /// use it run on a single-threaded runtime, so the pool's tasks log from
 /// this thread too.
-#[cfg(any(feature = "live-db", feature = "live-postgres"))]
 pub(crate) fn capture() -> (Log, DefaultGuard) {
     let text = Arc::new(Mutex::new(String::new()));
     let guard = tracing::subscriber::set_default(Probe(Arc::clone(&text)));
@@ -87,10 +89,18 @@ impl Log {
     }
 }
 
-#[cfg(any(feature = "live-db", feature = "live-postgres"))]
+#[cfg(any(
+    feature = "live-db",
+    feature = "live-postgres",
+    feature = "live-clickhouse"
+))]
 pub(crate) use runs::run_logged;
 
-#[cfg(any(feature = "live-db", feature = "live-postgres"))]
+#[cfg(any(
+    feature = "live-db",
+    feature = "live-postgres",
+    feature = "live-clickhouse"
+))]
 mod runs {
     use super::{MARKER, capture};
     use crate::executor::{Execution, Format, Query, execute};

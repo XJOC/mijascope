@@ -122,6 +122,11 @@ impl RowBuffer {
         true
     }
 
+    /// Takes the row for one that does not fit.
+    pub(crate) fn drop_row(&mut self) {
+        self.overflow = true;
+    }
+
     /// Returns false when the row did not fit; it is then removed and the
     /// output is cut.
     pub(crate) fn end_row(&mut self) -> bool {

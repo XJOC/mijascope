@@ -344,6 +344,7 @@
   "errors.sql_into": "L'enregistrement du résultat dans un fichier ou une variable n'est pas autorisé. Supprimez INTO de la requête",
   "errors.sql_locking": "Le verrouillage des lignes pendant la lecture n'est pas autorisé. Supprimez la clause de verrouillage de la requête",
   "errors.sql_executable_comment": "La requête contient un commentaire qui commence par /*! ou /*+. Supprimez-le",
+  "errors.source_account_restricted": "Le compte de la base de données n'accepte pas les réglages de requête, comme la limite de temps. Demandez à l'administrateur de la base de les autoriser pour ce compte (readonly = 2)",
   "errors.source_kind_unsupported": "Ce type de base de données n'est pas encore pris en charge",
   "errors.secret_key_missing": "Aucune clé secrète n'est configurée sur le serveur ; un mot de passe de base de données ne peut donc pas être enregistré ou utilisé. Contactez un administrateur",
   "errors.secret_key_mismatch": "Le mot de passe de base de données enregistré ne peut pas être lu avec la clé secrète actuelle du serveur. Saisissez à nouveau le mot de passe",

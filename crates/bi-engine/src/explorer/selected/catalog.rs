@@ -48,7 +48,11 @@ mod tests {
         let sources = Sources::new();
         let limiter = QueryLimiter::new(1);
         let slot = limiter.acquire().await.unwrap();
-        for kind in [SourceKind::Postgres, SourceKind::Sqlite] {
+        for kind in [
+            SourceKind::Postgres,
+            SourceKind::Sqlite,
+            SourceKind::ClickHouse,
+        ] {
             let project = ProjectSource {
                 id: 1,
                 kind,

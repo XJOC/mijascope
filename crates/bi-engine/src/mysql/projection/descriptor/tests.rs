@@ -16,6 +16,7 @@ fn plan(fields: &[(&str, &str)]) -> Projection {
             name: "orders".into(),
             view: false,
             approx_rows: None,
+            sorted_by: Vec::new(),
             columns,
             relations: vec![],
         },

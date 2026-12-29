@@ -87,6 +87,7 @@ fn schema() -> Catalog {
             name: "shipments".into(),
             view: false,
             approx_rows: None,
+            sorted_by: Vec::new(),
             columns: columns
                 .into_iter()
                 .map(|(name, data_type)| Column {
