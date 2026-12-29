@@ -43,11 +43,11 @@ On 1 GB, Metabase stopped before it was ready in all five runs, and its log says
 
 ## How we measured
 
-Every run used a new GitHub-hosted Ubuntu 24.04 machine and both published Docker images, one after the other, in alternating order. Both images matched the machine's processor, so neither ran under emulation. Settings were the defaults, and no database was connected. The small servers were containers limited to one processor and the memory shown, without swap.
+Every run used a new GitHub-hosted Ubuntu 24.04 machine with 4 processors and 16 GB of memory, and both published Docker images, one after the other, in alternating order. Both images matched the machine's processor, so neither ran under emulation. Settings were the defaults, and no database was connected. The small servers were containers limited to one processor and the memory shown, without swap.
 
 - **Download** adds up the compressed layers in the registry, in units of 1,000,000 bytes.
 - **First start** runs from `docker run`, with the image already on the machine, until the product's health address answers 200. **Restart** does the same with `docker start`.
-- **Memory at rest** is read two minutes after the first start, with nobody signed in. One MiB is 1,048,576 bytes. It adds up the resident memory of every process in the container. `docker stats` shows far less for MijaScope, and we publish the higher figure.
+- **Memory at rest** is read two minutes after the first start, with nobody signed in. One MiB is 1,048,576 bytes, so 15.6 MiB is 16 MB and 1,736 MiB is 1.8 GB. It adds up the resident memory of every process in the container. `docker stats` shows far less for MijaScope, and we publish the higher figure.
 
 [All twenty rounds](metabase-comparison.csv) · [The run on GitHub](https://github.com/XJOC/mijhar/actions/runs/52439994938) · [Measuring script](../scripts/compare-start.mjs) · [Workflow](../.github/workflows/compare.yml)
 
