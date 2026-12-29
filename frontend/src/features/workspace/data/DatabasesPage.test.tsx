@@ -45,7 +45,7 @@ test('offers the connections page to an admin only', () => {
 
 test('with none, leads an admin to add the first, and shows nothing to anyone else', () => {
   const html = render('admin', []);
-  expect(html).toContain(t('data.none'));
+  expect(html).toContain(t('projects.empty'));
   expect(html.match(/href="\/settings\/databases[^"]*"/g)).toEqual(['href="/settings/databases/new"']);
   expect(render('viewer', [])).toBe('');
 });

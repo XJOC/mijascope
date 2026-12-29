@@ -7,6 +7,7 @@ mod cli;
 mod config;
 mod dates;
 mod error;
+mod health;
 mod heap;
 mod identity;
 mod import_metabase;
@@ -37,6 +38,7 @@ use tokio::net::TcpListener;
 use crate::backup::BackupError;
 use crate::cli::{Cli, Command, CreateAdminError, SetPasswordError};
 use crate::config::{Config, ConfigError};
+use crate::health::HealthError;
 use crate::import_metabase::ImportCommandError;
 use crate::key_file::KeyFileError;
 use crate::state::AppState;
@@ -79,6 +81,8 @@ enum StartupError {
     SetPassword(#[from] SetPasswordError),
     #[error(transparent)]
     Backup(#[from] BackupError),
+    #[error(transparent)]
+    Health(#[from] HealthError),
     #[error(transparent)]
     KeyFile(#[from] KeyFileError),
     #[error(transparent)]
@@ -130,6 +134,7 @@ fn run() -> Result<(), StartupError> {
         Some(Command::Backup { path }) => {
             runtime.block_on(async { Ok(cli::backup(&config.database_path, &path).await?) })
         }
+        Some(Command::Healthcheck) => Ok(health::check(config.bind_addr)?),
         Some(Command::ImportMetabase(args)) => {
             // Before the runtime, as the password above.
             let secret = import_metabase::read_secret()?;

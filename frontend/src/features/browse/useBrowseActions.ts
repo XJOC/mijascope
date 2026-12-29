@@ -70,9 +70,8 @@ export function useDeleteFolder(before: () => void) {
 /** Opens empty; its cards are added from the editor. */
 export function useCreateDashboard() {
   return useAdminMutation(
-    ({ folderId, title }: { folderId: number; title: string }) =>
-      apiSend<Dashboard>('POST', '/admin/dashboards', toNewDashboard(folderId, { title, description: '' })),
-    [WORKSPACE_TREE_KEY],
+    ({ folderId, title }: { folderId: number; title: string }) => apiSend<Dashboard>('POST', '/admin/dashboards', toNewDashboard(folderId, { title, description: '' })),
+    TREE,
   );
 }
 

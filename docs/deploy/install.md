@@ -15,7 +15,7 @@ docker run -d --name mijhar --restart unless-stopped \
 
 1. Open <http://localhost:8080>.
 2. The setup page asks for your email, your name and a password (10 to 128 characters). It creates the admin and signs you in (section 6).
-3. Open [Database connections](http://localhost:8080/settings/databases) and select **Add database**. Enter a display name and select the database type.
+3. **Home** asks for your database first: select **Add database**. Enter a display name and select the database type.
    - For MySQL or MariaDB, enter the host, port, user, password and database name. On Docker Desktop, use `host.docker.internal` to reach a database on this computer.
    - For PostgreSQL, enter the environment variable name (for example `SALES_DB_URL`) and schema name (for example `public`).
    - For SQLite, enter the environment variable name (for example `SALES_DB_FILE`).
@@ -33,7 +33,7 @@ Everything Mijhar keeps is in the `mijhar-data` volume: the database `mijhar.db`
 
 The image is built for `linux/amd64` and `linux/arm64`. Replace `latest` with a version such as `v2.0.0` to pin it. `latest` is the newest stable release; pre-releases such as `v2.0.0-beta.1` never take it and are pulled only by their version.
 
-The runtime image includes Debian's glibc, time zones and the shell tools used for [backup and restore](backup.md). Run health checks from the host. The image omits the package manager and general debugging tools.
+The runtime image includes Debian's glibc, time zones and the shell tools used for [backup and restore](backup.md). The image omits the package manager and general debugging tools, `curl` included. To check its health from inside the container, run `mijhar healthcheck` (from the next release): it exits with 0 only if the server answers. Docker’s own check is `--health-cmd "mijhar healthcheck"`.
 
 ### From other devices on your network
 
@@ -221,11 +221,10 @@ Type or pipe the password on one line. The answer is `password set: you@example.
 
 ### Your first dashboard
 
-After signing in as admin and [testing the database connection](#1-on-your-own-computer-one-command), create a project to hold your work. Adding a database leaves the project list unchanged.
+Sign in as admin and [test the database connection](#1-on-your-own-computer-one-command) first. A new installation has one project, **Our dashboards**, where your work is saved. Rename it, or add projects of your own on **Home**.
 
-1. On **Home**, choose **New project** and give it a name. In that project, choose **New → New dashboard**. On mobile, tap **+** to open the New menu.
-2. Choose **New → SQL query**, name your question, select your database and enter a read-only query. Choose **Run**, then **Save question**. MySQL and MariaDB also support **New → Question** for the visual builder, and from the next release every database does.
-3. Open the saved question, select **Add to a dashboard**, choose your dashboard and confirm with **Add to dashboard**.
+1. Choose **New → SQL query**, enter a read-only query and choose **Run**. Then select **Save question**, give it a name and choose **Save**. MySQL and MariaDB also support **New → Question** for the visual builder, and from the next release every database does. On mobile, tap **+** to open the New menu.
+2. On the saved question page, select **Add to a dashboard**. Choose a dashboard or name a new one, then confirm with **Add to dashboard**.
 
 ## 7. HTTPS
 

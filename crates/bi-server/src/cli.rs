@@ -35,6 +35,9 @@ pub enum Command {
         /// never replaced.
         path: PathBuf,
     },
+    /// Ask the server running with the same settings whether it is up. The exit
+    /// code is 0 only if it is.
+    Healthcheck,
     /// Import questions, dashboards, alerts and databases from Metabase.
     /// Only --apply saves imported content. Even a preview applies pending migrations
     /// to the Mijhar database. Back it up before the first preview.
