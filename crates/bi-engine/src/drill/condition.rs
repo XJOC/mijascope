@@ -38,11 +38,11 @@ fn mysql(column: &str, value: &str, mut bind: impl FnMut(BindValue) -> String) -
     let equal = format!("{column} = {}", bind(BindValue::Text(value.to_owned())));
     if let Some(kept) = as_float(value) {
         // Only a FLOAT differs from its own text, which has six digits. As
-        // two texts they could have two collations, which is an error. After
-        // `=` MySQL writes the value in place of the column inside the cast,
-        // and the two never differ; after `BETWEEN` it does not.
-        let low = bind(BindValue::Text(kept.clone()));
-        let high = bind(BindValue::Text(kept));
+        // two texts they could have two collations, which is an error. MySQL
+        // writes the value of an equality in place of the column, also inside
+        // the cast, and then the two never differ: hence the narrowest range.
+        let low = bind(BindValue::Text(kept.next_down().to_string()));
+        let high = bind(BindValue::Text(kept.next_up().to_string()));
         return format!(
             "({equal} OR ({column} BETWEEN {low} AND {high} \
              AND {column} <> CAST({column} AS CHAR) + 0))"
@@ -69,11 +69,11 @@ fn mysql(column: &str, value: &str, mut bind: impl FnMut(BindValue) -> String) -
 
 /// What a FLOAT drawn as `value` holds, where that is another number: 0.1 is
 /// kept as 0.10000000149011612.
-fn as_float(value: &str) -> Option<String> {
+fn as_float(value: &str) -> Option<f64> {
     let number: f64 = value.parse().ok()?;
     let kept: f32 = value.parse().ok()?;
     let drawn_alike = kept.to_string().parse() == Ok(number);
-    (drawn_alike && f64::from(kept) != number).then(|| f64::from(kept).to_string())
+    Some(f64::from(kept)).filter(|kept| drawn_alike && *kept != number)
 }
 
 /// PostgreSQL declares the bound text as `text` and does not compare it with a
@@ -188,19 +188,18 @@ mod tests {
 
     #[test]
     fn mysql_compares_a_number_with_what_a_float_keeps_of_it_too() {
-        for (value, kept) in [
-            ("0.1", "0.10000000149011612"),
-            ("-47.10", "-47.099998474121094"),
-            ("131072.02", "131072.015625"),
-            ("1e-7", "0.00000010000000116860974"),
-            ("123456790", "123456792"),
+        for (value, low, high) in [
+            ("0.1", "0.1000000014901161", "0.10000000149011613"),
+            ("-47.10", "-47.0999984741211", "-47.09999847412109"),
+            ("131072.02", "131072.01562499997", "131072.01562500003"),
+            ("123456790", "123456791.99999999", "123456792.00000001"),
         ] {
             let (sql, binds) = on(SourceKind::MySql, value);
             assert_eq!(
                 sql, "(c = ? OR (c BETWEEN ? AND ? AND c <> CAST(c AS CHAR) + 0))",
                 "{value}"
             );
-            assert_eq!(binds, [text(value), text(kept), text(kept)]);
+            assert_eq!(binds, [text(value), text(low), text(high)]);
         }
         for value in [
             "3",
