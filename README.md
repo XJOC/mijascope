@@ -62,7 +62,7 @@ Only this computer can reach MijaScope with these settings. The `mijhar-data` vo
 
 ## What you can do
 
-- **Build one dashboard from several databases.** Write SQL for any supported database or use the visual builder for MySQL and MariaDB. Save questions, choose from 15 visualizations and arrange cards across tabs.
+- **Build one dashboard from several databases.** Write SQL for any supported database, or use the visual builder: with MySQL and MariaDB today, and with PostgreSQL and SQLite from the next release. Save questions, choose from 15 visualizations and arrange cards across tabs.
 - **Explore a number.** Click a chart to filter the dashboard or inspect its rows. Follow relationships in the table explorer, then send a link with your filters intact.
 - **Work in your language.** The interface ships complete in English and Arabic, with machine translations in German, Spanish, French, Portuguese, Turkish, Russian, Japanese and Simplified Chinese. A new language is one translation file. Right-to-left layouts are first class, and dates follow the chosen language. Amounts carry your organization’s currency, chosen from twenty, with the drawn Saudi riyal symbol as the default. SQL stays left to right.
 - **Keep the team informed.** Eligible dashboards support email alerts, scheduled reports, public links and exports to Excel, PDF and CSV. [Check sharing limits](docs/analytics.md#sharing-and-revocation)
@@ -138,7 +138,7 @@ MijaScope is designed for self-hosted, read-only access to your data. Row-level 
 
 ```sh
 just check        # full quality gate
-just test-db      # engine tests against real MySQL and MariaDB (needs Docker)
+just test-db      # engine and builder tests against real MySQL, MariaDB and PostgreSQL (needs Docker)
 just dev-server   # the server
 just dev-web      # the interface
 just mem          # memory check

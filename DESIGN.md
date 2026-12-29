@@ -901,7 +901,9 @@ A question, saved or on a card, is edited on one desk, whether the builder write
 - The builder has its own clause (see Card editor (update)).
 
 ### Question builder
-The builder writes questions and dashboard cards on MySQL and MariaDB. A saved SQL question keeps its SQL editor.
+The builder writes questions and dashboard cards on every kind of database Mijhar reads. A saved SQL question keeps its SQL editor.
+- **One builder for every database.** The screens look the same whatever the kind. What a kind cannot answer is left out of its lists, never shown and refused: no standard deviation on SQLite, and no condition a column's type does not allow. Where days are counted in UTC, the line under a moving period says so.
+- **Moving a question** to a database of another kind keeps its choices and writes its SQL again. The old answer goes, since it came from the other database.
 - **Start** (`TableStart`): a page of its own, «من أي جدول تأخذ الجواب؟». One line holds the search, which takes the focus where there is a pointer, and the database select. Under it one list of tables, a line each: name, column names (named ones first) and row count. Tables a person named come first, then the larger. The first few show, with «كل الجداول» for the rest. Then ready questions, and the other ways: a saved question, a model, «اكتب SQL».
 - **A new question** is asked on a page of its steps alone (`StepsPage`, owner, 2026-12-25), and its answer comes after. The bars run from one edge of the page's head to the other, and spaced, their card is as tall as they are. Each step is a wide bar in 8% of its colour under an 18px name: «الجدول», then «احسب» and, after the word «حسب» on the same line, what it is split by, then «احصر في». An empty step offers ready choices from the table's own columns (`quickPicks`), a bordered button each, so a question takes a press a step and no list; the add button after them opens the full list. What is chosen stands filled. «اعرض الجواب» is the one primary button, 52px tall. With more than one database its select leads the bar of «الجدول», before the table; with one nothing is said. Joining and a computed column stand at the end of that bar. The order and the shown columns wait for the answer. A question that is saved already, or came with its calculation, opens beside its answer.
 - **The answer's page** has the same steps in one column in the side, and every change shows at once. «اعرض الجواب» leads to it, and on a phone the answer scrolls into view.
@@ -1153,10 +1155,10 @@ One role per person holds every permission: folder grants ("يشاهد" or "يب
 - **List.** One list: each row has the role's name, its sentence, and its holders by count and first names, and opens the role's page from anywhere on it. The admin role stands last, marked as not editable.
 - **Role page.** The name is the title field, with save and cancel beside it; they and the sentence stick while the page scrolls, and on phones save and cancel are at the foot. A save that takes something from holders says how many lose what, and leaving with a draft asks first.
 - **Folder tree.** One nested tree with a level control per row: "لا | يشاهد | يبني", fewer where something above already grants. A switch filters to the granted folders, and search shows matches with the folders above them.
-- **Beside the tree:** the databases (one "لا وصول | المنشئ | مع SQL" control each; PostgreSQL and SQLite say "تصفّح" for the middle), the holders (six, and the rest once asked for), and, for a role that builds, what building allows.
+- **Beside the tree:** the databases (one "لا وصول | المنشئ | مع SQL" control each), the holders (six, and the rest once asked for), and, for a role that builds, what building allows.
 - **Under them:** what the assistant may see through the role, then deletion, which is refused with its reason while someone holds the role.
 - **The admin role's page** has one sentence, its holders and the assistant line.
-- **Builders.** Create and edit controls appear only where they build. The middle database level on MySQL and MariaDB opens the visual builder; SQL, free expressions, row sources and handwritten filter queries need the highest level.
+- **Builders.** Create and edit controls appear only where they build. The middle database level opens the visual builder; SQL, free expressions, row sources and handwritten filter queries need the highest level.
 - **Locks** (public link, alert, scheduled report, SQL outside the role's grants) are a lock and one sentence in the control's place, never a missing button or a machine code.
 
 ### Table and column permissions
