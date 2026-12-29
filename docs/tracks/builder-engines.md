@@ -38,7 +38,7 @@
 
 **المنشئ في المتصفح:** `frontend/src/features/builder/` (`dialect.ts` و`dialects.json` و`cases.*.json` جديدة، والكاتب والتحقق وأنواع الأعمدة والاقتراحات واللوحات واختباراتها).
 
-**المحرر:** `frontend/src/features/editor/` (`useBuilderCard.ts` و`useBuilderPreview.ts` و`usePreview.ts` و`useCardRuns.ts` و`useCardDraft.ts` و`editorStatus.ts` و`cardAccess.ts` و`previewParts.ts` و`AnswerLine.tsx` و`BuilderSide.tsx` و`CardEditor.tsx` و`QuestionEditor.tsx` و`WidgetEditor.tsx` و`WidgetEditorPage.tsx` و`QuestionEditorPage.tsx` و`NewCardFromTablePage.tsx` واختبارات المجلد).
+**المحرر:** `frontend/src/features/editor/` (`useBuilderCard.ts` و`useBuilderPreview.ts` و`usePreview.ts` و`useCardRuns.ts` و`useCardDraft.ts` و`editorStatus.ts` و`cardAccess.ts` و`previewParts.ts` و`AnswerLine.tsx` و`BuilderSide.tsx` و`CardEditor.tsx` و`QuestionEditor.tsx` و`WidgetEditor.tsx` و`WidgetEditorPage.tsx` و`QuestionEditorPage.tsx` و`NewCardFromTablePage.tsx`، ومن ملاحظات مراجع التصميم `SettingsColumn.tsx` و`AnswerArea.tsx` و`RunButton.tsx`، واختبارات المجلد)، و`frontend/src/features/questions/AnswerStage.tsx` (موضع لوحة المفاتيح بعد «تشغيل»).
 
 **المداخل والصلاحيات والنصوص:** `frontend/src/features/create/`، و`explorer/TableAdminActions.tsx`، و`catalog/CatalogEntry.test.tsx`، و`admin/querylog/DetailParts.tsx`، و`admin/roles/SideColumn.tsx`، و`admin/roles/RoleEditor.tsx`، و`admin/users/PersonAccess.tsx`، و`find/ResultRow.tsx` (كان يقول «view» عن جدول SQLite) واختباراتها، و`frontend/src/api/types.ts`، و`frontend/src/i18n/*.json`، و`site/demo/results.ts` و`site/demo/sql.ts` واختبارهما `site/demo/mirror.test.ts`.
 
