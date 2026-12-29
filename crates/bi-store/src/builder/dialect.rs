@@ -59,8 +59,8 @@ pub struct Dialect {
     // Only the builder's screens read the rest.
     /// Whether `today` is the day in UTC, whatever the server's own clock says.
     pub(super) utc: bool,
-    /// Whether a value is compared only with a column of its own type, so a
-    /// number filter fits no text.
+    /// Whether a filter has to be of the same type as its column, since any
+    /// other is refused, or finds nothing.
     pub(super) strict: bool,
     /// `{a}` over `{b}` with its fraction, and nothing for a zero `{b}`.
     pub(super) divide: &'static str,
@@ -212,6 +212,11 @@ pub(super) const POSTGRES: Dialect = Dialect {
 /// is read as a text. `weekday 0` only moves forward, hence the week by way of
 /// the next Sunday. `FLOOR` is missing from some builds and `/` drops the
 /// fraction towards zero, hence the band one lower below zero.
+///
+/// A second date in a filter would be read as a step from the first, and the
+/// answer be empty without a word: between brackets the two are an error, as
+/// elsewhere. A number worked out in an earlier stage has no type of its own,
+/// so it never equals a text, hence `strict`.
 pub(super) const SQLITE: Dialect = Dialect {
     quote: "`",
     name_bytes: None,
@@ -234,15 +239,15 @@ pub(super) const SQLITE: Dialect = Dialect {
         year: "DATE({x}, '+1 year')",
     },
     day_after: "DATE({x}, '+1 day')",
-    filter_day_after: "DATE({x}, '+1 day')",
-    filter_month: "DATE({x}, 'start of month')",
+    filter_day_after: "DATE(({x}), '+1 day')",
+    filter_month: "DATE(({x}), 'start of month')",
     like: "{x} LIKE {p}",
     asc: "ASC",
     desc: "DESC",
     bins: "((CAST({x} AS INTEGER) / {w}) - ({x} < (CAST({x} AS INTEGER) / {w}) * {w})) * {w}",
     stddev: None,
     utc: true,
-    strict: false,
+    strict: true,
     divide: "CAST({a} AS REAL) / NULLIF({b}, 0)",
     discount: "{a} * (1 - {b} / 100.0)",
     present: "{x} IS NOT NULL",
