@@ -48,8 +48,13 @@ test('the focus waits on the stage when the button pressed there gives way to wh
   expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
   // It holds the focus for this alone: a click on a drawing must not put a ring around it.
   const [, moved] = drawn(listens.mock.calls.find(([type]) => String(type) === 'blur'));
+  const blur = { target: first, type: 'blur', preventDefault() {} };
+  // Another window took the focus: the page still names the stage, and gets it back there.
+  Object.assign(document, { activeElement: first });
+  moved(blur);
   expect(drops).not.toHaveBeenCalled();
-  moved({ target: first, type: 'blur', preventDefault() {} });
+  Object.assign(document, { activeElement: null });
+  moved(blur);
   expect(drops).toHaveBeenCalledExactlyOnceWith('tabindex');
   await page.press('Fail');
   await page.press(t('builder.retry'));
