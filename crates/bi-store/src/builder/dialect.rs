@@ -57,6 +57,11 @@ pub struct Dialect {
     pub(super) stddev: Option<&'static str>,
 
     // Only the builder's screens read the rest.
+    /// Whether `today` is the day in UTC, whatever the server's own clock says.
+    pub(super) utc: bool,
+    /// Whether a value is compared only with a column of its own type, so a
+    /// number filter fits no text.
+    pub(super) strict: bool,
     /// `{a}` over `{b}` with its fraction, and nothing for a zero `{b}`.
     pub(super) divide: &'static str,
     /// `{a}` less `{b}` percent.
@@ -122,6 +127,8 @@ pub(super) const MYSQL: Dialect = Dialect {
     desc: "DESC",
     bins: "FLOOR({x} / {w}) * {w}",
     stddev: Some("STDDEV"),
+    utc: false,
+    strict: false,
     divide: "{a} / NULLIF({b}, 0)",
     discount: "{a} * (1 - {b} / 100)",
     present: "{x} IS NOT NULL",
@@ -176,6 +183,8 @@ pub(super) const POSTGRES: Dialect = Dialect {
     desc: "DESC NULLS LAST",
     bins: "FLOOR(CAST({x} AS NUMERIC) / {w}) * {w}",
     stddev: Some("STDDEV_POP"),
+    utc: true,
+    strict: true,
     divide: "CAST({a} AS NUMERIC) / NULLIF({b}, 0)",
     discount: "{a} * (1 - {b} / 100.0)",
     present: "CASE WHEN {x} IS NOT NULL THEN 1 ELSE 0 END",
@@ -232,6 +241,8 @@ pub(super) const SQLITE: Dialect = Dialect {
     desc: "DESC",
     bins: "((CAST({x} AS INTEGER) / {w}) - ({x} < (CAST({x} AS INTEGER) / {w}) * {w})) * {w}",
     stddev: None,
+    utc: true,
+    strict: false,
     divide: "CAST({a} AS REAL) / NULLIF({b}, 0)",
     discount: "{a} * (1 - {b} / 100.0)",
     present: "{x} IS NOT NULL",
