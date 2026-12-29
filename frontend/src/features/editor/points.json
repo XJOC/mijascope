@@ -1,0 +1,86 @@
+[
+  {
+    "name": "a month",
+    "question": {"measures": [{"fn": "count", "as": "n"}], "breakdowns": [{"column": {"table": "orders", "name": "created_at"}, "bucket": "month", "as": "part"}], "sort": [{"by": {"result": "part"}, "dir": "asc"}]},
+    "value": "2024-02-01",
+    "rows": {"conditions": [{"column": {"table": "orders", "name": "created_at"}, "op": "between", "values": ["2024-02-01", "2024-02-29"]}], "sort": [{"by": {"table": "orders", "name": "created_at"}, "dir": "desc"}]}
+  },
+  {
+    "name": "a day",
+    "question": {"measures": [{"fn": "count", "as": "n"}], "breakdowns": [{"column": {"table": "orders", "name": "created_at"}, "bucket": "day", "as": "part"}], "sort": [{"by": {"result": "part"}, "dir": "asc"}]},
+    "value": "2024-03-05",
+    "rows": {"conditions": [{"column": {"table": "orders", "name": "created_at"}, "op": "on", "values": ["2024-03-05"]}], "sort": [{"by": {"table": "orders", "name": "created_at"}, "dir": "desc"}]}
+  },
+  {
+    "name": "a word",
+    "question": {"measures": [{"fn": "count", "as": "n"}], "breakdowns": [{"column": {"table": "orders", "name": "status"}, "bucket": null, "as": "part"}]},
+    "value": "completed",
+    "rows": {"conditions": [{"column": {"table": "orders", "name": "status"}, "op": "is", "values": ["completed"]}], "sort": [{"by": {"table": "orders", "name": "created_at"}, "dir": "desc"}]}
+  },
+  {
+    "name": "a band of five",
+    "question": {"measures": [{"fn": "count", "as": "n"}], "breakdowns": [{"column": {"table": "orders", "name": "total"}, "bucket": null, "as": "part"}], "bin_width": 5},
+    "value": "5",
+    "rows": {"conditions": [{"column": {"table": "orders", "name": "total"}, "op": "gte", "values": ["5"]}, {"column": {"table": "orders", "name": "total"}, "op": "lt", "values": ["10"]}], "sort": [{"by": {"table": "orders", "name": "created_at"}, "dir": "desc"}]}
+  },
+  {
+    "name": "a month where any one condition is enough",
+    "question": {"measures": [{"fn": "count", "as": "n"}], "breakdowns": [{"column": {"table": "orders", "name": "created_at"}, "bucket": "month", "as": "part"}], "conditions": [{"column": {"table": "orders", "name": "status"}, "op": "is", "values": ["completed"]}, {"column": {"table": "orders", "name": "status"}, "op": "is", "values": ["a"]}], "any_of": 2, "sort": [{"by": {"result": "part"}, "dir": "asc"}]},
+    "value": "2024-02-01",
+    "rows": {"conditions": [{"column": {"table": "orders", "name": "status"}, "op": "is", "values": ["completed"]}, {"column": {"table": "orders", "name": "status"}, "op": "is", "values": ["a"]}, {"column": {"table": "orders", "name": "created_at"}, "op": "between", "values": ["2024-02-01", "2024-02-29"]}], "any_of": 2, "sort": [{"by": {"table": "orders", "name": "created_at"}, "dir": "desc"}]}
+  },
+  {
+    "name": "a month of a count going up",
+    "question": {"measures": [{"fn": "count", "as": "n"}], "breakdowns": [{"column": {"table": "orders", "name": "created_at"}, "bucket": "month", "as": "part"}], "sort": [{"by": {"result": "part"}, "dir": "asc"}], "running": true},
+    "value": "2024-02-01",
+    "rows": {"conditions": [{"column": {"table": "orders", "name": "created_at"}, "op": "before", "values": ["2024-03-01"]}, {"column": {"table": "orders", "name": "created_at"}, "op": "null"}], "any_of": 2, "sort": [{"by": {"table": "orders", "name": "created_at"}, "dir": "desc"}]}
+  },
+  {
+    "name": "a month of a count going down",
+    "question": {"measures": [{"fn": "count", "as": "n"}], "breakdowns": [{"column": {"table": "orders", "name": "created_at"}, "bucket": "month", "as": "part"}], "sort": [{"by": {"result": "part"}, "dir": "desc"}], "running": true},
+    "value": "2024-02-01",
+    "rows": {"conditions": [{"column": {"table": "orders", "name": "created_at"}, "op": "after", "values": ["2024-01-31"]}], "sort": [{"by": {"table": "orders", "name": "created_at"}, "dir": "desc"}]}
+  },
+  {
+    "name": "a month of a count going up over some of the rows",
+    "question": {"measures": [{"fn": "count", "as": "n"}], "breakdowns": [{"column": {"table": "orders", "name": "created_at"}, "bucket": "month", "as": "part"}], "conditions": [{"column": {"table": "orders", "name": "total"}, "op": "gt", "values": ["1"]}], "sort": [{"by": {"result": "part"}, "dir": "asc"}], "running": true},
+    "value": "2024-02-01",
+    "rows": {"conditions": [{"column": {"table": "orders", "name": "created_at"}, "op": "before", "values": ["2024-03-01"]}, {"column": {"table": "orders", "name": "created_at"}, "op": "null"}, {"column": {"table": "orders", "name": "total"}, "op": "gt", "values": ["1"]}], "any_of": 2, "sort": [{"by": {"table": "orders", "name": "created_at"}, "dir": "desc"}]}
+  },
+  {
+    "name": "a month of a count going down where any one condition is enough",
+    "question": {"measures": [{"fn": "count", "as": "n"}], "breakdowns": [{"column": {"table": "orders", "name": "created_at"}, "bucket": "month", "as": "part"}], "conditions": [{"column": {"table": "orders", "name": "status"}, "op": "is", "values": ["completed"]}, {"column": {"table": "orders", "name": "status"}, "op": "is", "values": ["a"]}], "any_of": 2, "sort": [{"by": {"result": "part"}, "dir": "desc"}], "running": true},
+    "value": "2024-02-01",
+    "rows": {"conditions": [{"column": {"table": "orders", "name": "status"}, "op": "is", "values": ["completed"]}, {"column": {"table": "orders", "name": "status"}, "op": "is", "values": ["a"]}, {"column": {"table": "orders", "name": "created_at"}, "op": "after", "values": ["2024-01-31"]}], "any_of": 2, "sort": [{"by": {"table": "orders", "name": "created_at"}, "dir": "desc"}]}
+  },
+  {
+    "name": "a band of a count going up",
+    "question": {"measures": [{"fn": "count", "as": "n"}], "breakdowns": [{"column": {"table": "orders", "name": "total"}, "bucket": null, "as": "part"}], "bin_width": 5, "sort": [{"by": {"result": "part"}, "dir": "asc"}], "running": true},
+    "value": "5",
+    "rows": {"conditions": [{"column": {"table": "orders", "name": "total"}, "op": "lt", "values": ["10"]}, {"column": {"table": "orders", "name": "total"}, "op": "null"}], "any_of": 2, "sort": [{"by": {"table": "orders", "name": "created_at"}, "dir": "desc"}]}
+  },
+  {
+    "name": "a band of a count going down",
+    "question": {"measures": [{"fn": "count", "as": "n"}], "breakdowns": [{"column": {"table": "orders", "name": "total"}, "bucket": null, "as": "part"}], "bin_width": 5, "sort": [{"by": {"result": "part"}, "dir": "desc"}], "running": true},
+    "value": "5",
+    "rows": {"conditions": [{"column": {"table": "orders", "name": "total"}, "op": "gte", "values": ["5"]}], "sort": [{"by": {"table": "orders", "name": "created_at"}, "dir": "desc"}]}
+  },
+  {
+    "name": "a number of a count going up",
+    "question": {"measures": [{"fn": "count", "as": "n"}], "breakdowns": [{"column": {"table": "orders", "name": "total"}, "bucket": null, "as": "part"}], "sort": [{"by": {"result": "part"}, "dir": "asc"}], "running": true},
+    "value": "10",
+    "rows": {"conditions": [{"column": {"table": "orders", "name": "total"}, "op": "lte", "values": ["10"]}, {"column": {"table": "orders", "name": "total"}, "op": "null"}], "any_of": 2, "sort": [{"by": {"table": "orders", "name": "created_at"}, "dir": "desc"}]}
+  },
+  {
+    "name": "a number of a count going down",
+    "question": {"measures": [{"fn": "count", "as": "n"}], "breakdowns": [{"column": {"table": "orders", "name": "total"}, "bucket": null, "as": "part"}], "sort": [{"by": {"result": "part"}, "dir": "desc"}], "running": true},
+    "value": "10",
+    "rows": {"conditions": [{"column": {"table": "orders", "name": "total"}, "op": "gte", "values": ["10"]}], "sort": [{"by": {"table": "orders", "name": "created_at"}, "dir": "desc"}]}
+  },
+  {
+    "name": "a count ordered up, then down by the same month",
+    "question": {"measures": [{"fn": "count", "as": "n"}], "breakdowns": [{"column": {"table": "orders", "name": "created_at"}, "bucket": "month", "as": "part"}], "sort": [{"by": {"result": "part"}, "dir": "asc"}, {"by": {"result": "part"}, "dir": "desc"}], "running": true},
+    "value": "2024-02-01",
+    "rows": {"conditions": [{"column": {"table": "orders", "name": "created_at"}, "op": "before", "values": ["2024-03-01"]}, {"column": {"table": "orders", "name": "created_at"}, "op": "null"}], "any_of": 2, "sort": [{"by": {"table": "orders", "name": "created_at"}, "dir": "desc"}]}
+  }
+]

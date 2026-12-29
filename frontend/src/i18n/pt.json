@@ -1103,6 +1103,8 @@
   "builder.starter_count": "Contagem de linhas por {field}",
   "builder.view_sql": "Exibir SQL",
   "builder.drill_back": "Voltar ao resumo",
+  "builder.rows_up_to": "até {value}",
+  "builder.rows_from": "a partir de {value}",
   "builder.drill_condition": "Filtrar por este valor",
   "builder.table_restart": "Escolher outra tabela inicia uma nova pergunta.",
   "builder.to": "Até",

@@ -32,6 +32,7 @@ const timedOut: Preview = {
   error: new ApiError(504, 'query_timeout'),
   result: null,
   files: null,
+  values: {},
   lastGood: null,
   ranSql: 'SELECT 1',
 };

@@ -1,7 +1,7 @@
 import type { Bucket, BuilderBreakdown, BuilderCondition, BuilderDef, ColumnRef } from '../../api/builder';
 import type { Schema } from '../../api/types';
 import { columnInfo } from '../builder/columnInfo';
-import { hasSummary, saveBreakdown, saveMeasure, uniqueName } from '../builder/defOps';
+import { addsUp, groupDir, hasSummary, saveBreakdown, saveMeasure, uniqueName } from '../builder/defOps';
 import { rowsOf } from '../builder/starters';
 import { validateBuilderDef } from '../builder/validate';
 
@@ -20,33 +20,43 @@ function shiftDay(value: string, days: number) {
   return Number.isFinite(date.valueOf()) ? date.toISOString().slice(0, 10) : '';
 }
 
-function goesDown(def: BuilderDef, group: BuilderBreakdown): boolean {
-  return def.sort.some(({ by, dir }) => 'result' in by && by.result === group.as && dir === 'desc');
+/** What a mark counts: its own group, or with it all that come before it as a running total goes up or down. */
+export type Reach = 'own' | 'asc' | 'desc';
+
+/**
+ * Null where some of the columns drawn add up and some do not. A mark says where it stands and not which of them it
+ * is of, so its rows could be those of another.
+ */
+export function reachOf(def: BuilderDef, drawn: readonly string[]): Reach | null {
+  const [group] = def.breakdowns;
+  const totals = new Set(def.measures.filter(({ as }) => drawn.includes(as)).map((measure) => def.running === true && addsUp(measure)));
+  if (!group || totals.size !== 1) return null;
+  return totals.has(true) ? groupDir(def, group) : 'own';
 }
 
-function conditions(def: BuilderDef, schema: Schema, group: BuilderBreakdown, value: string): BuilderCondition[] {
+function conditions(def: BuilderDef, schema: Schema, group: BuilderBreakdown, value: string, reach: Reach): BuilderCondition[] {
   const { column, bucket } = group;
   const kind = columnInfo(def, schema, column)?.kind;
-  const desc = goesDown(def, group);
   if (kind === 'date') {
+    // Split by the time itself, a mark is of one moment, and a condition names no less than a day.
+    if (bucket === null && value.length > 10) return [];
     const start = value.slice(0, 10);
     const end = bucket && bucket !== 'day' ? endOfBucket(start, bucket) : start;
     if (!end) return [];
-    if (def.running) return [{ column, op: desc ? 'after' : 'before', values: [desc ? shiftDay(start, -1) : shiftDay(end, 1)] }];
+    if (reach === 'asc') return [{ column, op: 'before', values: [shiftDay(end, 1)] }];
+    if (reach === 'desc') return [{ column, op: 'after', values: [shiftDay(start, -1)] }];
     return start === end ? [{ column, op: 'on', values: [start] }] : [{ column, op: 'between', values: [start, end] }];
   }
   if (kind === 'number' && def.bin_width) {
     const low = Number(value);
     const high = low + def.bin_width;
     if (!Number.isSafeInteger(low) || !Number.isSafeInteger(high)) return [];
-    const bounds: BuilderCondition[] = [
-      { column, op: 'gte', values: [String(low)] },
-      { column, op: 'lt', values: [String(high)] },
-    ];
-    return def.running ? (desc ? bounds.slice(0, 1) : bounds.slice(1)) : bounds;
+    const from: BuilderCondition = { column, op: 'gte', values: [String(low)] };
+    const to: BuilderCondition = { column, op: 'lt', values: [String(high)] };
+    return reach === 'own' ? [from, to] : [reach === 'asc' ? to : from];
   }
   // Which words come before others is for the database to say, so a total along them has no rows to point at.
-  if (def.running) return kind === 'number' ? [{ column, op: desc ? 'gte' : 'lte', values: [value] }] : [];
+  if (reach !== 'own') return kind === 'number' ? [{ column, op: reach === 'asc' ? 'lte' : 'gte', values: [value] }] : [];
   if (kind === 'text' || kind === 'number') return [{ column, op: kind === 'number' ? 'eq' : 'is', values: [value] }];
   return [];
 }
@@ -56,17 +66,17 @@ function conditions(def: BuilderDef, schema: Schema, group: BuilderBreakdown, va
  * value, and every point of it counts them, so there they come along: before the point, or with no value at all.
  * That is a choice of two, and a question holds one, so where it has its own the point opens nothing.
  */
-function narrowed(def: BuilderDef, group: BuilderBreakdown, selected: BuilderCondition[]): Pick<BuilderDef, 'conditions' | 'any_of'> | null {
-  if (!def.running || goesDown(def, group)) return { conditions: [...def.conditions, ...selected] };
-  return def.any_of ? null : { conditions: [...selected, { column: group.column, op: 'null' }, ...def.conditions], any_of: 2 };
+function narrowed(def: BuilderDef, { column }: BuilderBreakdown, selected: BuilderCondition[], reach: Reach): Pick<BuilderDef, 'conditions' | 'any_of'> | null {
+  if (reach !== 'asc') return { conditions: [...def.conditions, ...selected] };
+  return def.any_of ? null : { conditions: [...selected, { column, op: 'null' }, ...def.conditions], any_of: 2 };
 }
 
 /** The rows a mark was made of, in the order a question opens a table in: a subtotal's own says nothing about them. */
-export function drillQuestion(def: BuilderDef, schema: Schema, name: string, value: string): BuilderDef | null {
+export function drillQuestion(def: BuilderDef, schema: Schema, name: string, value: string, reach: Reach): BuilderDef | null {
   const [group] = def.breakdowns;
   if (def.breakdowns.length !== 1 || group?.as !== name) return null;
-  const selected = conditions(def, schema, group, value);
-  const kept = selected.length ? narrowed(def, group, selected) : null;
+  const selected = conditions(def, schema, group, value, reach);
+  const kept = selected.length ? narrowed(def, group, selected, reach) : null;
   if (!kept) return null;
   const detail: BuilderDef = { ...def, ...kept, measures: [], breakdowns: [], sort: rowsOf(def.table, schema).sort, limit: null };
   delete detail.running;

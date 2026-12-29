@@ -29,6 +29,7 @@ export function MarkRows({ title, visual, preview, onBack, onRun }: MarkRowsProp
       <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 px-6 py-3 max-phone:px-3.5">
         <h3 className="min-w-0 text-title font-semibold wrap-anywhere">{title}</h3>
         {result !== null && <span className="text-label text-muted">{count < MOST ? plural('table.rows', count, formatNumber(count)) : t('builder.first_rows')}</span>}
+        {result?.truncated && <span className="text-label text-down">{t('table.truncated')}</span>}
         <Button autoFocus onClick={onBack} className="ms-auto">{t('builder.drill_back')}</Button>
       </div>
       {error !== null ? <RunFailure error={error} leads onRerun={onRun} />

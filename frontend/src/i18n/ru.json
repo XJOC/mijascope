@@ -1128,6 +1128,8 @@
   "builder.starter_count": "Количество строк по {field}",
   "builder.view_sql": "Показать SQL",
   "builder.drill_back": "Назад к сводке",
+  "builder.rows_up_to": "по {value}",
+  "builder.rows_from": "{value} и далее",
   "builder.drill_condition": "Фильтровать по этому значению",
   "builder.table_restart": "При выборе другой таблицы вопрос начнётся заново.",
   "builder.to": "До",

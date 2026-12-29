@@ -1078,6 +1078,8 @@
   "builder.starter_count": "Zeilenanzahl nach {field}",
   "builder.view_sql": "SQL anzeigen",
   "builder.drill_back": "Zurück zur Zusammenfassung",
+  "builder.rows_up_to": "bis {value}",
+  "builder.rows_from": "ab {value}",
   "builder.drill_condition": "Nach diesem Wert filtern",
   "builder.table_restart": "Die Auswahl einer anderen Tabelle startet eine neue Frage.",
   "builder.to": "Bis",

@@ -20,6 +20,7 @@ function preview(state: Partial<PreviewState>): Preview {
     error: null,
     result,
     files: null,
+    values: {},
     lastGood: result === null ? null : { result, at: 0 },
     ranSql: result === null ? null : 'SELECT 1',
     ...state,

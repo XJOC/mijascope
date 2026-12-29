@@ -1739,6 +1739,8 @@
   "builder.starter_count": "Row count by {field}",
   "builder.view_sql": "Show SQL",
   "builder.drill_back": "Back to the chart",
+  "builder.rows_up_to": "up to {value}",
+  "builder.rows_from": "from {value} on",
   "builder.drill_condition": "Filter by this value",
   "builder.table_restart": "Picking another table starts a new question.",
   "builder.to": "To",

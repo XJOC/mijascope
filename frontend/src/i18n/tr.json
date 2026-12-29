@@ -1078,6 +1078,8 @@
   "builder.starter_count": "{field} alanına göre satır sayısı",
   "builder.view_sql": "SQL'i göster",
   "builder.drill_back": "Özete geri dön",
+  "builder.rows_up_to": "{value} ve öncesi",
+  "builder.rows_from": "{value} ve sonrası",
   "builder.drill_condition": "Bu değere göre filtrele",
   "builder.table_restart": "Başka bir tablo seçmek yeni bir soru başlatır.",
   "builder.to": "Bitiş",

@@ -4,19 +4,33 @@ import type { BuilderCondition, BuilderDef } from '../../api/builder';
 import { builderSql } from '../builder/builderSql';
 import { bareDef, contractDef, MYSQL } from '../builder/testDefs';
 import { shopSchema } from '../builder/testSchema';
-import { cellChoices, drillQuestion, textColumn } from './drillQuestion';
+import { cellChoices, drillQuestion, reachOf, textColumn } from './drillQuestion';
+import points from './points.json';
+
+/** The rows behind a mark of a drawing of these columns. */
+function opened(def: BuilderDef, drawn: string[], name: string, value: string) {
+  const reach = reachOf(def, drawn);
+  return reach && drillQuestion(def, shopSchema(), name, value, reach);
+}
+
+// points.json is shared with the live suite, which asks both questions of every kind of server: the number at the
+// point has to be the number of rows it opens.
+test.each(points)('$name opens the rows it counts', ({ question, value, rows }) => {
+  const def = { ...bareDef(), ...question } as BuilderDef;
+  expect(opened(def, ['n'], 'part', value)).toEqual({ ...bareDef(), ...rows });
+});
 
 test('a monthly point keeps the filters and joins and includes the last day of February', () => {
   const def = contractDef();
-  const detail = drillQuestion(def, shopSchema(), 'month', '2024-02-01');
+  const detail = opened(def, ['revenue'], 'month', '2024-02-01');
   expect(detail?.conditions.slice(0, -1)).toEqual(def.conditions);
   expect(detail?.conditions.at(-1)).toMatchObject({ op: 'between', values: ['2024-02-01', '2024-02-29'] });
   expect(detail?.joins).toEqual(def.joins);
   expect(detail?.measures).toEqual([]);
   expect(detail?.sort).toEqual([{ by: { table: 'orders', name: 'created_at' }, dir: 'desc' }]);
   expect(def.measures.length).toBeGreaterThan(0);
-  expect(drillQuestion(def, shopSchema(), 'other', '2024-02-01')).toBeNull();
-  expect(drillQuestion(def, shopSchema(), 'month', 'invalid')).toBeNull();
+  expect(opened(def, ['revenue'], 'other', '2024-02-01')).toBeNull();
+  expect(opened(def, ['revenue'], 'month', 'invalid')).toBeNull();
 });
 
 test('a cell uses the original text, keeps joins and targets the right table', () => {
@@ -52,43 +66,37 @@ test('a value pressed in a cell always applies, also where any one condition is 
   expect(cellChoices(filter, column, 'paid').group).toMatchObject({ conditions: filter.conditions, any_of: 2 });
 });
 
-test('a point of a total going up opens the rows with no value too, since the total starts from them', () => {
-  const def = { ...contractDef(), running: true };
+test('beside a running total an average still counts its own month, and a drawing of both says neither', () => {
   const column = { table: 'orders', name: 'created_at' };
-  const up = drillQuestion(def, shopSchema(), 'month', '2024-02-01');
-  expect(up?.conditions).toEqual([{ column, op: 'before', values: ['2024-03-01'] }, { column, op: 'null' }, ...def.conditions]);
-  expect(up?.any_of).toBe(2);
-  expect(up?.running).toBeUndefined();
-  const down = drillQuestion({ ...def, sort: [{ by: { result: 'month' }, dir: 'desc' }] }, shopSchema(), 'month', '2024-02-01');
-  expect(down?.conditions).toEqual([...def.conditions, { column, op: 'after', values: ['2024-01-31'] }]);
-  expect(down?.any_of).toBeUndefined();
+  const def: BuilderDef = { ...contractDef(), conditions: [], running: true };
+  def.measures = [{ fn: 'count', as: 'n' }, { fn: 'avg', column: { table: 'orders', name: 'total' }, as: 'mean' }];
+  expect(opened(def, ['mean'], 'month', '2024-02-01')?.conditions).toEqual([{ column, op: 'between', values: ['2024-02-01', '2024-02-29'] }]);
+  expect(opened(def, ['n'], 'month', '2024-02-01')?.conditions).toEqual([{ column, op: 'before', values: ['2024-03-01'] }, { column, op: 'null' }]);
+  expect(opened(def, ['n', 'mean'], 'month', '2024-02-01')).toBeNull();
 });
 
-test('a total going up over numbers opens the rows with no value too, in ranges and one by one', () => {
-  const column = { table: 'orders', name: 'total' };
-  const def: BuilderDef = { ...bareDef(), measures: [{ fn: 'count', as: 'n' }], breakdowns: [{ column, bucket: null, as: 'low' }], running: true };
-  const opened = (question: BuilderDef) => drillQuestion(question, shopSchema(), 'low', '10')?.conditions;
-  expect(opened(def)).toEqual([{ column, op: 'lte', values: ['10'] }, { column, op: 'null' }]);
-  expect(opened({ ...def, bin_width: 5 })).toEqual([{ column, op: 'lt', values: ['15'] }, { column, op: 'null' }]);
+test('a total opens nothing where no condition could name its rows', () => {
+  const def: BuilderDef = { ...bareDef(), measures: [{ fn: 'count', as: 'n' }], running: true };
   // Nothing here says which words come before others.
-  const words = [{ column: { table: 'orders', name: 'status' }, bucket: null, as: 'low' }];
-  expect(opened({ ...def, breakdowns: words })).toBeUndefined();
-  expect(opened({ ...def, breakdowns: words, running: false })).toEqual([{ column: words[0]?.column, op: 'is', values: ['10'] }]);
+  const words = { ...def, breakdowns: [{ column: { table: 'orders', name: 'status' }, bucket: null, as: 'part' }] };
+  expect(opened(words, ['n'], 'part', 'paid')).toBeNull();
+  // The rows with no value are a choice already, and a question holds one.
+  expect(opened({ ...contractDef(), running: true, any_of: 2 }, ['revenue'], 'month', '2024-02-01')).toBeNull();
 });
 
-test('a total going up over a choice of conditions opens nothing: a question holds one choice', () => {
-  const def = { ...contractDef(), running: true, any_of: 2 };
-  expect(drillQuestion(def, shopSchema(), 'month', '2024-02-01')).toBeNull();
-  const down = drillQuestion({ ...def, sort: [{ by: { result: 'month' }, dir: 'desc' }] }, shopSchema(), 'month', '2024-02-01');
-  expect(down?.any_of).toBe(2);
+test('a mark of one moment opens nothing, since a condition names no less than a day', () => {
+  const def: BuilderDef = { ...bareDef(), measures: [{ fn: 'count', as: 'n' }], breakdowns: [{ column: { table: 'orders', name: 'created_at' }, bucket: null, as: 'part' }] };
+  expect(opened(def, ['n'], 'part', '2024-03-05T09:00:00')).toBeNull();
+  // A column of days has no more than the day to say.
+  expect(opened(def, ['n'], 'part', '2024-03-05')?.conditions).toMatchObject([{ op: 'on', values: ['2024-03-05'] }]);
 });
 
-test('a numeric bin excludes its upper bound', () => {
+test('a numeric bin excludes its upper bound, below zero too', () => {
   const def = contractDef();
   def.breakdowns = [{ column: { table: 'orders', name: 'total' }, bucket: null, as: 'low' }];
   def.bin_width = 10;
   def.any_of = 2;
-  const bin = drillQuestion(def, shopSchema(), 'low', '-10');
+  const bin = opened(def, ['revenue'], 'low', '-10');
   expect(bin?.conditions.slice(-2)).toMatchObject([{ op: 'gte', values: ['-10'] }, { op: 'lt', values: ['0'] }]);
   expect(bin?.any_of).toBe(2);
   expect(bin?.bin_width).toBeUndefined();

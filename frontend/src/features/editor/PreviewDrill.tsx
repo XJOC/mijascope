@@ -5,15 +5,19 @@ import type { BuilderDef } from '../../api/builder';
 import type { ChartType, QueryResult, Schema } from '../../api/types';
 import { relabel, suggestedName, type NameSource } from '../builder/outputNames';
 import { suggestVisual } from '../builder/suggestVisual';
+import { resolveAxes } from '../dashboards/charts/axes';
 import { isMonthColumn, writtenDate } from '../dashboards/charts/dates';
+import { fill } from '../dashboards/drill';
 import { CardContext, DrillContext, type CardInfo, type DrillApi, type PickRequest } from '../dashboards/drillContext';
-import { drillQuestion } from './drillQuestion';
+import { t } from '../../i18n';
+import { drillQuestion, reachOf, type Reach } from './drillQuestion';
 import { MarkRows } from './MarkRows';
 import { toPreviewBody } from './previewInput';
 import type { StandingAnswer } from './standingAnswer';
 import { questionToPreview } from './useBuilderCard';
 import type { CardDraft } from './useCardDraft';
 import { usePreview } from './usePreview';
+import type { WidgetForm } from './widgetInput';
 
 /**
  * What the drawing under a pressed mark is told. It stays the same object from one render to the next: a chart is
@@ -32,32 +36,38 @@ function useMarkContext(drills: boolean, title: string, inspect: (request: PickR
 
 const DRILLS: readonly ChartType[] = ['line', 'bar', 'area', 'pie', 'hbar'];
 
-/** Whether a mark's value says which rows it was made of: the answer is split once, by a column a condition can name. */
-function canDrill(def: BuilderDef | null, schema: Schema | undefined, result: QueryResult | null, type: ChartType): boolean {
+/** What the marks of a drawing count, or null where none of them says which rows it was made of. */
+function markReach({ builder: def, chart_type: type, visual_config: visual }: WidgetForm, schema: Schema | undefined, result: QueryResult | null): Reach | null {
   const split = def?.breakdowns.length === 1 ? def.breakdowns[0] : undefined;
-  if (!def || !split || !schema || !result || !DRILLS.includes(type)) return false;
+  if (!def || !split || !schema || !result || !DRILLS.includes(type)) return null;
   const at = result.columns.indexOf(split.as);
   const value = result.rows.find((row) => row[at] != null)?.[at];
-  return value != null && drillQuestion(def, schema, split.as, String(value)) !== null;
+  const reach = reachOf(def, resolveAxes(result, type, visual).y);
+  return value != null && reach !== null && drillQuestion(def, schema, split.as, String(value), reach) !== null ? reach : null;
 }
 
 interface Picked {
   /** The question of the rows alone. */
   detail: BuilderDef;
+  reach: Reach;
   request: PickRequest;
   /** The drawing it was picked on: over another one the rows are gone. */
   from: QueryResult | null;
   type: ChartType;
 }
 
+/** The words for a mark that counts more than its own group. */
+const HOW_FAR = { asc: 'builder.rows_up_to', desc: 'builder.rows_from' } as const;
+
 /** "الطلبات: سبتمبر 2026", and how the rows are written: as the question's own rows are. */
-function rowsLook({ detail, request, from }: Picked, names: NameSource & { schema: Schema }) {
+function rowsLook({ detail, reach, request, from }: Picked, names: NameSource & { schema: Schema }) {
   const { column, value } = request.target;
   const at = from?.columns.indexOf(column) ?? -1;
   const month = isMonthColumn(from?.rows.map((row) => row[at] ?? null) ?? []);
   const bare = { x: null, y: [], money: suggestVisual(detail, names.schema).money };
+  const mark = writtenDate(value, month) ?? value;
   return {
-    title: `${suggestedName({ ...detail, conditions: [] }, names)}: ${writtenDate(value, month) ?? value}`,
+    title: `${suggestedName({ ...detail, conditions: [] }, names)}: ${reach === 'own' ? mark : fill(t(HOW_FAR[reach]), { value: mark })}`,
     visual: relabel(bare, null, detail, names),
   };
 }
@@ -70,18 +80,21 @@ interface PreviewDrillProps {
 }
 
 /** The preview, whose marks open the rows they were made of. */
-export function PreviewDrill({ draft: { builder, filters, values }, answer: { form, preview: shown }, children }: PreviewDrillProps) {
-  // The rows are those of the question the marks were drawn from, also while another is on its way.
+export function PreviewDrill({ draft: { builder, filters }, answer: { form, preview: shown }, children }: PreviewDrillProps) {
+  // The rows are those of the question the marks were drawn from, also while another is on its way, and of the filter
+  // values it was asked with, also once others are picked.
   const def = builder.active ? form.builder : null;
   const { labels, schema: { data: schema } } = builder;
+  const reach = def && markReach(form, schema, shown.result);
   const preview = usePreview();
   const [picked, setPicked] = useState<Picked | null>(null);
   const open = picked !== null && picked.from === shown.result && picked.type === form.chart_type ? picked : null;
-  const run = (detail: BuilderDef) => preview.run(form.project_id, toPreviewBody(questionToPreview(detail), filters, values));
-  const { drill, card } = useMarkContext(canDrill(def, schema, shown.result, form.chart_type), form.title, (request) => {
-    const detail = def && schema ? drillQuestion(def, schema, request.target.column, request.target.value) : null;
+  const run = (detail: BuilderDef) => preview.run(form.project_id, toPreviewBody(questionToPreview(detail), filters, shown.values));
+  const { drill, card } = useMarkContext(reach !== null, form.title, (request) => {
+    if (!def || !schema || !reach) return;
+    const detail = drillQuestion(def, schema, request.target.column, request.target.value, reach);
     if (detail === null) return;
-    setPicked({ detail, request, from: shown.result, type: form.chart_type });
+    setPicked({ detail, reach, request, from: shown.result, type: form.chart_type });
     run(detail);
   });
   const back = () => {

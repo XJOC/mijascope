@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import type { QueryResult } from '../../api/types';
+import type { FilterValues, QueryResult } from '../../api/types';
 import { usesBuilderSummary } from './previewInput';
 import { validAxes } from './rareAxes';
 import type { CardDraft } from './useCardDraft';
@@ -9,10 +9,11 @@ import type { WidgetForm } from './widgetInput';
 
 type Asked = Pick<CardDraft, 'form' | 'preview' | 'sqlNewerThanRun'>;
 
-/** The last answer that came, with the form it was drawn by. */
+/** The last answer that came, with the form it was drawn by and the filter values it was asked with. */
 export interface InHand {
   form: WidgetForm;
   result: QueryResult;
+  values: FilterValues;
 }
 
 /** What is drawn: an answer, and the form it is drawn by. */
@@ -26,7 +27,7 @@ export interface StandingAnswer {
 /** What is in hand now. A failure drops it, and so does an answer that was cleared. */
 export function inHand(last: InHand | null, { form, preview, sqlNewerThanRun }: Asked): InHand | null {
   if (preview.error !== null || (last !== null && last.form.project_id !== form.project_id)) return null;
-  return sqlNewerThanRun || preview.pending ? last : preview.result && { form, result: preview.result };
+  return sqlNewerThanRun || preview.pending ? last : preview.result && { form, result: preview.result, values: preview.values };
 }
 
 /** A drawing changed over the same question goes with the rows in hand, but one that crosses two names finds none there. */
@@ -43,7 +44,7 @@ export function standing({ form, preview, sqlNewerThanRun }: Asked, last: InHand
   if (last === null || !(sqlNewerThanRun || preview.pending) || usesBuilderSummary(form.visual_config)) return { form, preview, old: false };
   return {
     form: last.form.builder === form.builder ? overOldRows(form, last.result) : last.form,
-    preview: { ...preview, pending: false, result: last.result },
+    preview: { ...preview, pending: false, result: last.result, values: last.values },
     old: true,
   };
 }

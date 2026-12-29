@@ -20,6 +20,7 @@ const idle: Preview = {
   error: null,
   result: null,
   files: null,
+  values: {},
   lastGood: null,
   ranSql: null,
 };

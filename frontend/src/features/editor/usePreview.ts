@@ -27,6 +27,10 @@ function unsaved(projectId: number, body: PreviewSqlBody, text?: string, whole?:
   return { path: `/projects/${String(projectId)}/preview-sql`, body, text: text ?? ('sql' in body ? body.sql : ''), whole };
 }
 
+function askedValues(body: PreviewRequest['body']): FilterValues {
+  return 'values' in body ? body.values : body.filters;
+}
+
 function filesOfRun({ path, body, whole }: PreviewRequest) {
   return filesOf(path, whole ?? body, whole === undefined ? null : PREVIEW_ROWS);
 }
@@ -75,6 +79,8 @@ export function usePreview() {
     error: preview.error,
     /** The result of the latest run, or null when it failed or none ran yet. */
     result: preview.isSuccess ? preview.data : null,
+    /** The filter values `result` was asked with, whatever has been picked since. */
+    values: preview.isSuccess ? askedValues(preview.variables.body) : {},
     /** Where the files of `result` come from, so they hold what it shows and not a later edit. */
     files: preview.isSuccess ? filesOfRun(preview.variables) : null,
     lastGood,
