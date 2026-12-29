@@ -58,7 +58,7 @@ What the figures mean:
 
 - **Download** adds up the compressed layers in the registry for amd64. One MB is 1,000,000 bytes.
 - **First start** begins with the command that starts the tool, with its images already on the machine, and ends when its health address answers 200. For Superset and Redash it includes preparing their own database.
-- **Memory at rest** is read two minutes later, with nobody signed in. A part that several processes share counts once. Here one MB is 1,048,576 bytes, the unit that `docker stats` calls MiB.
+- **Memory at rest** is read two minutes later, with nobody signed in. A part that several processes share counts once. One MB is 1,000,000 bytes here too. The file with all readings gives memory in MiB, the unit of `docker stats`.
 - **The small servers** were limits on the same machines: one processor, and 1 or 2 GB for all containers of a tool together, without swap. A real server of that size also has to hold Linux and Docker, so it has less to give.
 
 [All 75 readings](dashboard-tools-compared.csv) · [The runs on GitHub](https://github.com/XJOC/mijhar/actions/runs/52600862670) · [Measuring script](../scripts/compare-tools.mjs) · [Workflow](../.github/workflows/compare-tools.yml)
