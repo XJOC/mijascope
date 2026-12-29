@@ -52,6 +52,9 @@
 | [awesome-postgres](https://github.com/dhamaniasad/awesome-postgres) | يشترط أداة معروفة ومستعملة، فنؤجله |
 | [OpenAlternative](https://openalternative.co/submit) | يظهر في بحث من يريد بديلًا عن Metabase. يحتاج إلى دخول المالك بحسابه، ولا تظهر شروطه قبل الدخول |
 | [awesome-selfhosted](https://github.com/awesome-selfhosted/awesome-selfhosted-data) | يقبل مشروعًا مضت أربعة أشهر على أول إصدار له، ويقدّمه شخص لا وكيل ذكاء اصطناعي. موعدنا من ٨ أبريل ٢٠٢٧ بيد المالك |
+| [awesome-sqlite](https://github.com/planetopendata/awesome-sqlite) | يقبل الجديد بلا شروط. نرسل إليه بعد إصدار يبني الأسئلة على SQLite |
+| [awesome-data-engineering](https://github.com/igorbarinov/awesome-data-engineering) | يشترط مشروعًا مضى عليه ٣٠ يومًا، وله إصدارات بسجل تغييرات. موعدنا من ٦ يناير ٢٠٢٧ |
+| [awesome-dataviz](https://github.com/hal9ai/awesome-dataviz) | يشترط ٥٠ نجمة، أو ٢٠ نجمة مع عمر ثلاثة أشهر |
 | [awesome-rust](https://github.com/rust-unofficial/awesome-rust) | يشترط ٥٠ نجمة أو ٢٠٠٠ تنزيل |
 | Awesome Analytics وAwesome Dashboard وAlternativeTo وOpenSourceAlternative.to وselfh.st | أُرسل إليها، وننتظر الرد دون إعادة الإرسال |
 
