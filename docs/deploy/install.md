@@ -223,7 +223,7 @@ Type or pipe the password on one line. The answer is `password set: you@example.
 
 Sign in as admin and [test the database connection](#1-on-your-own-computer-one-command) first. A new installation has one project, **Our dashboards**, where your work is saved. Rename it, or add projects of your own on **Home**.
 
-1. Choose **New → SQL query**, name your question and enter a read-only query. Choose **Run**, then **Save question**. MySQL and MariaDB also support **New → Question** for the visual builder. On mobile, tap **+** to open the New menu.
+1. Choose **New → SQL query**, enter a read-only query and choose **Run**. Then select **Save question**, give it a name and choose **Save**. MySQL and MariaDB also support **New → Question** for the visual builder. On mobile, tap **+** to open the New menu.
 2. On the saved question page, select **Add to a dashboard**. Choose a dashboard or name a new one, then confirm with **Add to dashboard**.
 
 ## 7. HTTPS

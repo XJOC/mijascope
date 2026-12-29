@@ -74,8 +74,7 @@ Leave the terminal open while you use the app. Keep the trial directory private.
 
 ## Build your first dashboard
 
-1. Choose **New → SQL query**. On a phone, **+** opens the New menu.
-2. Type **West sales** as the question name. Paste this query to focus on the western region.
+1. Choose **New → SQL query**. On a phone, **+** opens the New menu. Paste this query to focus on the western region.
 
 ```sql
 SELECT COUNT(*) AS orders,
@@ -85,13 +84,14 @@ FROM demo_orders
 WHERE region = 'West'
 ```
 
-3. Select **Run**. Check that the three orders in the West came from two buyers and totaled 350 SAR before discounts and refunds.
+2. Select **Run**. Check that the three orders in the West came from two buyers and totaled 350 SAR before discounts and refunds.
 
 | orders | buyers | sales_sar |
 | ---: | ---: | ---: |
 | 3 | 2 | 350 |
 
-4. Select **Save question**. On the saved question, choose **Add to a dashboard**, type **Sales** as the new dashboard’s name and confirm with **Add to dashboard**. The dashboard opens on your new card. On a phone, swipe horizontally inside the table to see `sales_sar`.
+3. Select **Save question**, name it **West sales** and choose **Save**.
+4. On the saved question, choose **Add to a dashboard**. Type **Sales** as the new dashboard’s name and confirm with **Add to dashboard**. The dashboard opens on your new card. On a phone, swipe horizontally inside the table to see `sales_sar`.
 
 ## Who bought twice?
 

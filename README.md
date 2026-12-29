@@ -64,7 +64,7 @@ docker run -d --name mijhar --restart unless-stopped -p 127.0.0.1:8080:8080 -v m
 1. Open <http://localhost:8080>. Create the admin account with your name, email and a password of 10 to 128 characters.
 2. **Home** asks for your database first: select **Add database**. Enter a display name, choose the database type and fill in the connection fields, then select **Add database**. For MySQL or MariaDB on this computer, use `host.docker.internal` as the host. For SQLite or PostgreSQL, enter the environment variable’s name.
 3. The database’s page opens and tests the connection. Wait for **Database added, and the connection works**. If it fails, correct the fields and save: every save tests again.
-4. Choose **New → SQL query**. Name your question and enter a read-only query. Choose **Run**, then **Save question**. With MySQL or MariaDB, **New → Question** also offers a visual builder. On mobile, **+** opens the New menu.
+4. Choose **New → SQL query**, enter a read-only query and choose **Run**. Then select **Save question**, give it a name and choose **Save**. With MySQL or MariaDB, **New → Question** also offers a visual builder. On mobile, **+** opens the New menu.
 5. On the saved question page, select **Add to a dashboard**. Type a name for your first dashboard and confirm with **Add to dashboard**.
 
 Stuck on a step? [Tell us which one and what you saw](https://github.com/XJOC/mijhar/issues/new?title=Quick%20start%2C%20step%20). Issues are public, so leave out passwords and your data.
