@@ -80,4 +80,8 @@ test('a date condition is offered the filters of one day, and one of several day
   // Turned to a month, the condition reads the first it could have been offered.
   press.get(t('builder.filter_date_mode'))?.('month');
   expect(changed).toHaveBeenLastCalledWith({ column, op: 'filter_month', filter: 'since' });
+  // Pressed where it stands already, it keeps the one it reads.
+  offered({ column, op: 'filter_month', filter: 'days' });
+  press.get(t('builder.filter_date_mode'))?.('month');
+  expect(changed).toHaveBeenLastCalledWith({ column, op: 'filter_month', filter: 'days' });
 });

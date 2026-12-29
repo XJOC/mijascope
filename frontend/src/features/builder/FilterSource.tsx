@@ -68,6 +68,8 @@ function DateSource({ filters, condition, onChange }: Omit<Props, 'kind'>) {
   // One of several days that is read already stays where it is read: without it that place would look empty.
   const offered = (read: string | null | undefined) => filters.filter((one) => usable.includes(one) || (one.kind === 'date' && one.name === read));
   const month = condition.op === 'filter_month';
+  // The way that stands already keeps the filter it reads: pressing it again picks no other.
+  const monthly: BuilderCondition = month ? condition : { column: condition.column, op: 'filter_month', filter: usable[0]?.name ?? '' };
   const range: FilterRangeCondition =
     condition.op === 'filter_range' ? condition : { column: condition.column, op: 'filter_range', from: null, to: null };
   return (
@@ -79,9 +81,7 @@ function DateSource({ filters, condition, onChange }: Omit<Props, 'kind'>) {
           { value: 'range', label: t('builder.filter_range') },
           { value: 'month', label: t('builder.filter_month') },
         ]}
-        onChange={(mode) =>
-          onChange(mode === 'month' ? { column: condition.column, op: 'filter_month', filter: usable[0]?.name ?? '' } : range)
-        }
+        onChange={(mode) => onChange(mode === 'month' ? monthly : range)}
       />
       {month ? (
         offered(condition.filter).map((filter) => (
