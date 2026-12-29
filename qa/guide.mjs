@@ -68,11 +68,21 @@ ORDER BY revenue DESC`);
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
   await page.waitForURL(/\/questions\/\d+$/);
   await page.waitForLoadState('networkidle');
+  // Opened afresh, so the "Question saved" notice is not in the picture.
+  await page.reload();
+  await page.waitForLoadState('networkidle');
+  await page.getByText('Doohickey').first().waitFor();
   await page.mouse.move(0, 0);
   await page.waitForTimeout(1500);
   await shot('mijascope-question');
   console.log('PASS save as a question with a chart');
-  console.log(await page.locator('main').ariaSnapshot());
+  await button('Add to a dashboard').click();
+  await page.getByLabel('New dashboard name').fill('Sales');
+  await button('Add to dashboard').click();
+  await page.waitForURL(/\/dashboards\/\d+/);
+  await page.getByText('Doohickey').first().waitFor();
+  await shot('08-dashboard');
+  console.log('PASS add to a dashboard');
 } catch (error) {
   await shot('failed');
   console.log(await page.locator('body').ariaSnapshot());
