@@ -1,0 +1,95 @@
+name: arcane template
+
+on:
+  push:
+    branches: [qa/dokploy]
+
+permissions:
+  contents: read
+
+jobs:
+  # Their checks need no image.
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git clone --quiet --depth 1 https://github.com/getarcaneapp/templates.git "$RUNNER_TEMP/templates"
+          cp -R qa/arcane/mijascope "$RUNNER_TEMP/templates/templates/"
+          cp -R "$RUNNER_TEMP/templates" templates-copy
+      - uses: voidzero-dev/setup-vp@f73b5bad028718b08aaee25279c97aecd73644b3 # v1.23.2
+        with:
+          node-version: "26"
+          working-directory: templates-copy
+      - working-directory: templates-copy
+        run: |
+          vp install
+          vp run lint:templates mijascope
+          vp fmt templates/mijascope --check
+          vp run type-check && vp run generate && vp run validate
+          vp run test
+          git status --short
+
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: image.tar
+          key: image-${{ hashFiles('Cargo.lock', 'Dockerfile', 'crates/**', 'tools/**', 'frontend/**') }}
+      - name: Build
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          docker build --quiet --target runtime -t ghcr.io/xjoc/mijhar:v2.20.1 .
+          docker save ghcr.io/xjoc/mijhar:v2.20.1 -o image.tar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: image
+          path: image.tar
+
+  arcane:
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: image
+      - name: Start Arcane as its guide does
+        run: |
+          docker load -i image.tar
+          docker tag ghcr.io/xjoc/mijhar:v2.20.1 ghcr.io/xjoc/mijhar:latest
+          pip install --quiet playwright
+          echo "127.0.0.1 server.local" | sudo tee -a /etc/hosts
+          password="$(openssl rand -hex 16)Aa1!"; echo "::add-mask::$password"; echo "ARCANE_PASSWORD=$password" >> "$GITHUB_ENV"
+          sudo mkdir -p /srv/projects
+          docker run -d --name arcane --cgroupns host -p 3552:3552 -v /var/run/docker.sock:/var/run/docker.sock \
+            -v arcane-data:/app/data -v /srv/projects:/srv/projects \
+            -e ARCANE_ENCRYPTION_KEY="$(openssl rand -hex 16)" -e ARCANE_PROJECTS_DIRECTORY=/srv/projects \
+            -e ARCANE_DEFAULT_ADMIN_PASSWORD="$password" getarcaneapp/manager:latest
+          for _ in $(seq 60); do curl -fsS -o /dev/null http://localhost:3552/ 2> /dev/null && break; sleep 1; done
+          docker ps --format '{{.Names}} {{.Image}} {{.Status}}'
+      - name: Create the project in it and use the app
+        run: |
+          address="$(hostname -I | cut -d' ' -f1)"
+          ready() { for _ in $(seq 40); do curl -fsS -o /dev/null http://localhost:8080/api/v1/health 2> /dev/null && return; sleep 0.5; done; docker ps -a; return 1; }
+          python3 -u qa/arcane/arcane.py create qa/arcane/mijascope
+          ready
+          python3 -u qa/arcane/visit.py "http://$address:8080" http://server.local:8080
+          docker ps --format '{{.Names}} {{.Image}} {{.Status}}'
+          test "$(docker inspect --format '{{.Image}}' "$(docker ps -q --filter label=com.docker.compose.service=mijascope)")" = "$(docker image inspect --format '{{.Id}}' ghcr.io/xjoc/mijhar:v2.20.1)" && echo "this is the image built from this commit"
+          python3 -u qa/arcane/arcane.py again
+          ready
+          python3 -u qa/arcane/visit.py --signed-up "http://$address:8080"
+      - if: failure()
+        run: docker logs arcane 2>&1 | tail -40; docker ps -a
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: shots
+          path: shots
