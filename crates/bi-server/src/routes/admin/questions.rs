@@ -29,7 +29,7 @@ use crate::routes::admin::widgets::build::{
     Saved, card_database, kept_card, writes_query, written_card,
 };
 use crate::routes::admin::widgets::{WidgetUpdate, analytics, project_must_exist};
-use crate::routes::build::BuildUser;
+use crate::routes::build::{BuildUser, require_answerable};
 use crate::routes::input::{JsonBody, PathParams, require};
 use crate::state::AppState;
 
@@ -83,7 +83,10 @@ async fn checked(
 ) -> Result<QuestionInput, AppError> {
     let input = validated_fields(folder_id, filters, content)?;
     folder_must_exist(state, folder_id).await?;
-    project_must_exist(state, input.project_id).await?;
+    let project = project_must_exist(state, input.project_id).await?;
+    if let Some(def) = &input.builder {
+        require_answerable(def, &project)?;
+    }
     values_queries_name_known_projects(state, &input.filters).await?;
     Ok(input)
 }

@@ -8,7 +8,7 @@ use axum::http::request::Parts;
 use bi_engine::EngineError;
 use bi_engine::source::SourceKind;
 use bi_store::StoreError;
-use bi_store::builder::{BuilderDef, generate_sql};
+use bi_store::builder::{BuilderDef, BuilderIssue, Dialect, Rule, generate_sql_for};
 use bi_store::folder_tree::FolderTree;
 use bi_store::json_fields::DashboardFilter;
 use bi_store::models::{Dashboard, Folder, Project, User, UserPermissions};
@@ -301,15 +301,36 @@ pub fn require_no_sql(sent: bool) -> Result<(), AppError> {
     }
 }
 
-/// The SQL the server writes for a question of `database`. The generator
-/// quotes names as MySQL and MariaDB read them; elsewhere a name would be
-/// read as SQL, so no other kind gets any.
+/// The SQL the server writes for a question of `database`, with names and
+/// dates as its kind reads them.
+pub fn question_sql(def: &BuilderDef, database: &Project) -> Result<String, AppError> {
+    generate_sql_for(dialect(database)?, def).map_err(refused)
+}
+
+/// Refuses a question `database` has no answer for. An admin's SQL is saved
+/// as sent, so writing it here never asks.
+pub fn require_answerable(def: &BuilderDef, database: &Project) -> Result<(), AppError> {
+    dialect(database)?.check(def).map_err(refused)
+}
+
+/// `question_sql` for a model, a metric or a period comparison, which are
+/// built for MySQL and MariaDB alone.
 pub fn written(def: &BuilderDef, database: &Project) -> Result<String, AppError> {
     if SourceKind::from_name(&database.kind)? != SourceKind::MySql {
         return Err(EngineError::SourceKindUnsupported.into());
     }
-    generate_sql(def).map_err(|issue| {
-        tracing::debug!(%issue, "question refused");
-        AppError::InvalidInput
-    })
+    question_sql(def, database)
+}
+
+fn dialect(database: &Project) -> Result<&'static Dialect, AppError> {
+    let found = Dialect::of(&database.kind).ok_or(EngineError::SourceKindUnsupported)?;
+    Ok(found)
+}
+
+fn refused(issue: BuilderIssue) -> AppError {
+    tracing::debug!(%issue, "question refused");
+    match issue.rule {
+        Rule::Unsupported => EngineError::SourceKindUnsupported.into(),
+        _ => AppError::InvalidInput,
+    }
 }

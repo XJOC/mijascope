@@ -16,7 +16,7 @@ use axum::response::{IntoResponse, Response};
 use bi_store::StoreError;
 use bi_store::builder::BuilderDef;
 use bi_store::json_fields::VisualConfig;
-use bi_store::models::ChartType;
+use bi_store::models::{ChartType, Project};
 use bi_store::repos::projects;
 use bi_store::repos::widgets::{self, WidgetInput};
 use bi_store::widget_rules::{HEIGHTS, WIDTHS, content_fits, visual_config_fits};
@@ -160,9 +160,12 @@ impl WidgetUpdate {
 /// A project that does not exist is a bad value in the body, not a missing
 /// entity: the store alone would answer `not_found`, like a missing
 /// dashboard or widget. Shared by the widget and dashboard routes.
-pub(super) async fn project_must_exist(state: &AppState, project_id: i64) -> Result<(), AppError> {
+pub(super) async fn project_must_exist(
+    state: &AppState,
+    project_id: i64,
+) -> Result<Project, AppError> {
     match projects::get(&state.pool, project_id).await {
-        Ok(_) => Ok(()),
+        Ok(project) => Ok(project),
         Err(StoreError::NotFound) => Err(AppError::InvalidInput),
         Err(other) => Err(other.into()),
     }
