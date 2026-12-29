@@ -1,3 +1,5 @@
+use std::net::Ipv4Addr;
+
 use axum::extract::{NestedPath, Request, State};
 use axum::http::{HeaderMap, HeaderName, Method, header};
 use axum::middleware::Next;
@@ -75,19 +77,28 @@ fn from_own_page(config: &Config, headers: &HeaderMap) -> bool {
     private_address(headers).is_some_and(|address| origin == address)
 }
 
-/// The address the request was sent to, if it is `localhost` or on a private
-/// network. Over plain HTTP anyone on the way can read a password, so on the
-/// internet it takes a deliberate `PUBLIC_URL`. So does a name: its owner can
-/// point it at this server once their page is open (DNS rebinding), and that
-/// page would pass for ours.
+/// The address the request was sent to, if it leads to this computer or into a
+/// private network. Over plain HTTP anyone on the way can read a password, so
+/// on the internet it takes a deliberate `PUBLIC_URL`. So does a name from
+/// public DNS: its owner can point it at this server once their page is open
+/// (DNS rebinding), and that page would pass for ours.
 fn private_address(headers: &HeaderMap) -> Option<String> {
     let address = format!("http://{}", text(headers, header::HOST)?);
     let private = match Url::parse(&address).ok()?.host()? {
-        Host::Ipv4(ip) => ip.is_loopback() || ip.is_private(),
+        Host::Ipv4(ip) => ip.is_loopback() || ip.is_private() || is_shared(ip),
         Host::Ipv6(ip) => ip.is_loopback() || ip.is_unique_local(),
-        Host::Domain(name) => name == "localhost",
+        // Public DNS holds no name under `.local` (RFC 6762). A bare `nas` can
+        // come from a search suffix that someone else controls.
+        Host::Domain(name) => name == "localhost" || name.ends_with(".local"),
     };
     private.then_some(address)
+}
+
+/// 100.64.0.0/10 is not routed on the internet (RFC 6598). VPNs such as
+/// Tailscale give their devices addresses from it.
+fn is_shared(ip: Ipv4Addr) -> bool {
+    let [first, second, ..] = ip.octets();
+    first == 100 && (64..128).contains(&second)
 }
 
 fn text(headers: &HeaderMap, name: HeaderName) -> Option<&str> {
@@ -136,8 +147,10 @@ mod tests {
             "10.0.0.7",
             "172.16.4.2:8080",
             "192.168.1.20:8080",
+            "100.101.102.103:8080",
             "[::1]:8080",
             "[fd00::5]:8080",
+            "nas.local:8080",
         ] {
             let page = at(&format!("http://{host}"), host);
             assert!(from_own_page(&config, &page), "{host}");
@@ -152,9 +165,13 @@ mod tests {
         for host in [
             "203.0.113.5:8080",
             "172.32.0.1",
+            "100.128.0.1",
             "[2001:db8::5]:8080",
             "bi.example.com",
-            "nas.local:8080",
+            "nas:8080",
+            "nas.lan:8080",
+            "local.example.com",
+            "nas.local.",
             "127.0.0.1.example.com:8080",
             "localhost.example.com",
         ] {

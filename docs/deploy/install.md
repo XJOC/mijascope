@@ -42,7 +42,7 @@ The runtime image includes Debian's glibc, time zones and the shell tools used f
 1. Create the admin account on this computer first. Until it exists, anyone who can reach the page can take it.
 2. Run `docker rm -f mijhar`. Your data stays in the volume.
 3. Run the command again with one more port option that names this computer's address on that network, such as `-p 192.168.1.20:8080:8080`. The address must be a fixed one: Docker cannot start the container while the computer has another.
-4. On the other device, open that address: `http://192.168.1.20:8080`.
+4. On the other device, open that address: `http://192.168.1.20:8080`. The computer's `.local` name works too if it has one, such as `http://nas.local:8080`.
 
 Do not leave the address out of the option. `-p 8080:8080` opens the port on every network the computer is on, the internet included.
 
@@ -86,7 +86,7 @@ Copy `.env.example` from the repository and fill in what you need. Every variabl
 
 | Variable | Meaning |
 | --- | --- |
-| `PUBLIC_URL` | The address users open, with no path (for example `https://bi.example.com`). Without it, Mijhar opens at `localhost` and at its address on a private network, on any port. A name or an internet address needs it. Once set, sign-in and changes work from this address only. Links in mail and the address Google returns to start with it, so set it before you use either. |
+| `PUBLIC_URL` | The address users open, with no path (for example `https://bi.example.com`). Without it, Mijhar opens at `localhost` and on a private network, on any port: at its address (`192.168.1.20`) or at a `.local` name (`nas.local`). Any other name and an internet address need it. Once set, sign-in and changes work from this address only. Links in mail and the address Google returns to start with it, so set it before you use either. |
 | `OIDC_ISSUER_URL`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | Optional server-managed provider. A configured client overrides dashboard management. Register `<PUBLIC_URL>/api/v1/auth/oidc/callback` as the redirect URL with it. |
 | `OIDC_ONLY` | Defaults to `false`. Set to `true` for provider-only sign-in. This closes both local web sign-in and web setup. See sections 6 and 8 before changing it. |
 | `ALLOWED_EMAIL_DOMAINS` | Optional: the email domains whose people may sign in with the provider, such as `example.com,example.org`. When it is set it wins over **Settings › Sign-in** in the app, which then shows the list read-only. Leave it out to manage the list on that screen (section 8). |
