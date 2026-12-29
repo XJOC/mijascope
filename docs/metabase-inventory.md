@@ -173,7 +173,7 @@
 
 | الميزة | المجانية أم المدفوعة | حالة مجهر | الدليل في مجهر | صفحة Metabase | ما ينقص بالضبط |
 | --- | --- | --- | --- | --- | --- |
-| لغات الواجهة والوضع الداكن | مجانية | مكتملة | `frontend/src/i18n/languages.ts` | https://www.metabase.com/docs/latest/configuring-metabase/localization.md | العربية والإنجليزية كاملتان والثماني الأخرى تُكمَّل بالإنجليزية |
+| لغات الواجهة والوضع الداكن | مجانية | مكتملة | `frontend/src/i18n/languages.ts` | https://www.metabase.com/docs/latest/configuring-metabase/localization.md | العربية والإنجليزية كاملتان والاثنتا عشرة الأخرى تُكمَّل بالإنجليزية |
 | هوية المؤسسة: اسم وشعار وألوان (Appearance) | مدفوعة | مكتملة | `frontend/src/features/admin/identity/IdentityPage.tsx` | https://www.metabase.com/docs/latest/configuring-metabase/appearance.md | لا شيء |
 | سجل الاستعلامات والمتعثرة منها (Erroring questions, logs) | أساسها مجاني وزيادتها مدفوعة | مكتملة | `frontend/src/features/admin/querylog/QueryLogPage.tsx` | https://www.metabase.com/docs/latest/monitor/start.md | لا شيء في سجل الاستعلام |
 | تحليلات الاستخدام (Usage analytics) | مدفوعة | جزئية | `crates/bi-store/src/repos/query_logs` | https://www.metabase.com/docs/latest/usage-and-performance-tools/usage-analytics.md | لا مشاهدات لكل لوحة ولا تدقيق لإجراءات المدير |
