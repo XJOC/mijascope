@@ -186,10 +186,19 @@ describe('the conditions any one of which is enough', () => {
     expect(saveCondition(all, null, board).any_of).toBe(2);
   });
 
-  it('follow a condition that starts or stops reading a filter', () => {
-    expect(saveCondition(either(), 2, status('late')).any_of).toBe(2);
+  it('follow a condition that starts reading a filter', () => {
     expect(saveCondition(either(), 0, board).any_of).toBeUndefined();
-    const among = { ...either(), conditions: [status('new'), board, status('paid'), customer] };
-    expect(saveCondition(among, 1, status('late'))).toMatchObject({ conditions: [status('new'), status('late'), status('paid'), customer], any_of: 3 });
+    const three = { ...either(), conditions: [status('late'), ...either().conditions], any_of: 3 };
+    expect(saveCondition(three, 1, board)).toMatchObject({ conditions: [status('late'), board, status('paid'), customer], any_of: 2 });
+  });
+
+  it('never gain what always applied, when it stops reading a filter', () => {
+    expect(saveCondition(either(), 2, status('late'))).toMatchObject({ conditions: [status('new'), status('paid'), status('late')], any_of: 2 });
+    // Every other condition with a value is an alternative here, and this one still is not.
+    const last = { ...either(), conditions: [status('new'), status('paid'), board] };
+    expect(saveCondition(last, 2, customer)).toMatchObject({ conditions: [status('new'), status('paid'), customer], any_of: 2 });
+    // The first ones with a value are the alternatives, so it goes behind them.
+    const among = { ...either(), conditions: [status('new'), board, status('paid')] };
+    expect(saveCondition(among, 1, customer)).toMatchObject({ conditions: [status('new'), status('paid'), customer], any_of: 2 });
   });
 });

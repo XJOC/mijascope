@@ -128,8 +128,10 @@ export function ConditionPanel({ anchor, index, initial, suggestions, onSave, on
   const kind = info?.kind ?? 'other';
   const filters = filtersFor(env.dialect, kind, env.filters);
   const fromFilter = isFilterOp(draft.op);
-  const at = index ?? env.def.conditions.length;
-  const issues = validateBuilderDef(saveCondition(env.def, index, full)).filter((issue) => issue.path.startsWith(`conditions[${String(at)}]`));
+  const next = saveCondition(env.def, index, full);
+  // Not always where it was: a filter's condition given a value goes behind the alternatives.
+  const at = next.conditions.indexOf(full);
+  const issues = validateBuilderDef(next).filter((issue) => issue.path.startsWith(`conditions[${String(at)}]`));
   const ready = issues.length === 0;
   const done = () => ready && onSave(full.op === 'is' || full.op === 'is_not' ? { ...full, values: listValues(full) } : full);
   const ops = OPS_BY_KIND[kind];

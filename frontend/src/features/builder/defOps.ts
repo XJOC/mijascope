@@ -38,6 +38,16 @@ export function hasSummary(def: BuilderDef): boolean {
   return def.measures.length + def.breakdowns.length > 0;
 }
 
+/** What a running total adds up along the answer. An average, or the like, stays each group's own. */
+export function addsUp({ fn }: BuilderMeasure): boolean {
+  return fn === 'count' || fn === 'sum';
+}
+
+/** The way a group is ordered: the first order by it says so, and another after that changes nothing. */
+export function groupDir(def: BuilderDef, group: BuilderBreakdown): BuilderSort['dir'] {
+  return def.sort.find(({ by }) => isResultRef(by) && by.result === group.as)?.dir ?? 'asc';
+}
+
 /** Nothing is chosen beyond the base table and the order of its rows, which every table opens with. */
 export function isBare(def: BuilderDef): boolean {
   return def.joins.length + def.computed.length + def.conditions.length + def.measures.length + def.breakdowns.length + def.columns.length === 0 && def.limit === null;
@@ -88,17 +98,18 @@ export function prune(def: BuilderDef): BuilderDef {
   const summary = measures.length + breakdowns.length > 0;
   const results = new Set([...measures.map((m) => m.as), ...breakdowns.map((b) => b.as)]);
   const sort = def.sort.filter((s) => (isResultRef(s.by) ? results.has(s.by.result) : !summary && alive(s.by)));
+  const kept = def.conditions.map((condition, index) => ({ condition, any: isAlternative(def, index) })).filter((c) => alive(c.condition.column));
   const next: BuilderDef = {
     ...base,
-    conditions: def.conditions.filter((c) => alive(c.column)),
+    conditions: kept.map((c) => c.condition),
     measures,
     breakdowns,
     columns: summary ? [] : def.columns.filter(alive),
     sort,
   };
   if (breakdowns.length !== 1 || breakdowns[0]?.bucket !== null) delete next.bin_width;
-  if (breakdowns.length !== 1 || !measures.some((m) => m.fn === 'count' || m.fn === 'sum')) delete next.running;
-  return withAnyOf(next, def.conditions.filter((c, index) => isAlternative(def, index) && alive(c.column)).length);
+  if (breakdowns.length !== 1 || !measures.some(addsUp)) delete next.running;
+  return withAnyOf(next, kept.filter((c) => c.any).length);
 }
 
 /** How many conditions have their value written in them; the others wait for a filter's. */
@@ -154,13 +165,22 @@ export function removeComputed(def: BuilderDef, index: number): BuilderDef {
   return prune({ ...def, computed: removeAt(def.computed, index) });
 }
 
-/** One added where every other is an alternative is one too, and one added after what always applies is not. */
+/**
+ * An edited condition keeps its part: one of the alternatives, or what always applies. A filter's condition that is
+ * given a value goes behind the alternatives, which are the first with one. A new one joins them where no other
+ * condition with a value stands apart.
+ */
 export function saveCondition(def: BuilderDef, index: number | null, condition: BuilderCondition): BuilderDef {
   const any = def.any_of ?? 0;
-  const at = index ?? def.conditions.length;
-  const among = fixedCount(def.conditions.slice(0, at)) < any || fixedCount(def.conditions) === any;
-  const next = { ...def, conditions: replaceAt(def.conditions, index, condition) };
-  return withAnyOf(next, any - Number(isAlternative(def, at)) + Number(among && !isFilterOp(condition.op)));
+  const fixed = !isFilterOp(condition.op);
+  if (index === null) {
+    const joins = fixed && fixedCount(def.conditions) === any;
+    return withAnyOf({ ...def, conditions: [...def.conditions, condition] }, any + Number(joins));
+  }
+  const was = isAlternative(def, index);
+  const behind = !was && fixed && fixedCount(def.conditions.slice(0, index)) < any;
+  const conditions = behind ? [...removeAt(def.conditions, index), condition] : replaceAt(def.conditions, index, condition);
+  return withAnyOf({ ...def, conditions }, any - Number(was && !fixed));
 }
 
 export function removeCondition(def: BuilderDef, index: number): BuilderDef {

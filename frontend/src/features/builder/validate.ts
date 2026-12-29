@@ -1,5 +1,5 @@
 import type { BuilderDef } from '../../api/builder';
-import { fixedCount } from './defOps';
+import { addsUp, fixedCount } from './defOps';
 import type { BuilderIssue, IssueRule, Report } from './issues';
 import { checkCondition } from './validateCondition';
 import { checkReferences } from './validateRefs';
@@ -55,7 +55,7 @@ function checkExtensions(def: BuilderDef, report: Report) {
   if (width !== undefined && (!Number.isInteger(width) || width < 1 || width > 1e9 || def.breakdowns.length !== 1 || def.breakdowns[0]?.bucket !== null)) {
     report('bin_width', 'bad_value');
   }
-  if (def.running && (def.breakdowns.length !== 1 || !def.measures.some((m) => m.fn === 'count' || m.fn === 'sum'))) {
+  if (def.running && (def.breakdowns.length !== 1 || !def.measures.some(addsUp))) {
     report('running', 'not_allowed');
   }
 }
