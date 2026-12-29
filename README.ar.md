@@ -59,13 +59,13 @@
 
 مِجهَر [مفتوح المصدر](LICENSE) و**مجاني مهما كان عدد المستخدمين**. ما زال الاسم الإنجليزي Mijhar يظهر في الواجهة وأدلة التثبيت. يبقى اسم الملف التنفيذي وصورة Docker هو `mijhar`.
 
-لتثبيت [الإصدار ٢٫٢٠٫٠](https://github.com/XJOC/mijhar/releases/tag/v2.20.0) على جهازك، شغّل [Docker Desktop](https://www.docker.com/products/docker-desktop/). إذا كانت قاعدتك **MySQL أو MariaDB** فنفّذ الأمر أدناه. مع [SQLite](docs/deploy/install.md#11-sqlite-databases) استخدم أمر الدليل لإتاحة الملف للحاوية وتمرير مساره عند التشغيل. مع [PostgreSQL](docs/deploy/install.md#3-settings-file) ضع رابط الاتصال في متغيّر البيئة `SALES_DB_URL` وأضف `-e SALES_DB_URL` قبل اسم الصورة في الأمر.
+لتثبيت [الإصدار ٢٫٢٠٫١](https://github.com/XJOC/mijhar/releases/tag/v2.20.1) على جهازك، شغّل [Docker Desktop](https://www.docker.com/products/docker-desktop/). إذا كانت قاعدتك **MySQL أو MariaDB** فنفّذ الأمر أدناه. مع [SQLite](docs/deploy/install.md#11-sqlite-databases) استخدم أمر الدليل لإتاحة الملف للحاوية وتمرير مساره عند التشغيل. مع [PostgreSQL](docs/deploy/install.md#3-settings-file) ضع رابط الاتصال في متغيّر البيئة `SALES_DB_URL` وأضف `-e SALES_DB_URL` قبل اسم الصورة في الأمر.
 
 ```sh
-docker run -d --name mijhar --restart unless-stopped -p 127.0.0.1:8080:8080 -v mijhar-data:/var/lib/mijhar ghcr.io/xjoc/mijhar:v2.20.0
+docker run -d --name mijhar --restart unless-stopped -p 127.0.0.1:8080:8080 -v mijhar-data:/var/lib/mijhar ghcr.io/xjoc/mijhar:v2.20.1
 ```
 
-1. افتح <http://localhost:8080> بالعنوان نفسه. أنشئ حساب المدير باسمك وبريدك وكلمة مرور من 10 إلى 128 حرفًا.
+1. افتح <http://localhost:8080>. أنشئ حساب المدير باسمك وبريدك وكلمة مرور من 10 إلى 128 حرفًا.
 2. افتح [اتصالات قواعد البيانات](http://localhost:8080/settings/databases) في الإعدادات واضغط **أضف قاعدة بيانات**. أدخل اسمًا ظاهرًا، واختر النوع وأكمل حقول الاتصال، ثم اضغط **أضف قاعدة بيانات**. إذا كانت قاعدة MySQL أو MariaDB على جهازك، استخدم `host.docker.internal` لعنوان الخادم. مع SQLite أو PostgreSQL أدخل اسم متغيّر البيئة.
 3. تفتح صفحة القاعدة وتختبر الاتصال. انتظر ظهور **أُضيفت القاعدة، والاتصال ناجح**. إن لم ينجح فصحّح الحقول واحفظ، ومع كل حفظ يُعاد الاختبار.
 4. من **الرئيسية** اختر **مشروع جديد** وسمّه، ثم اختر **جديد ← لوحة جديدة** في المشروع. على الجوال تفتح علامة **+** قائمة «جديد».
@@ -74,7 +74,11 @@ docker run -d --name mijhar --restart unless-stopped -p 127.0.0.1:8080:8080 -v m
 
 توقفت عند خطوة؟ [أخبرنا برقمها وبما ظهر لك](https://github.com/XJOC/mijhar/issues/new?title=%D8%A7%D9%84%D8%A8%D8%AF%D8%A1%20%D8%A7%D9%84%D8%B3%D8%B1%D9%8A%D8%B9%D8%8C%20%D8%A7%D9%84%D8%AE%D8%B7%D9%88%D8%A9%20). البلاغات عامة، فلا تكتب فيها كلمات مرور ولا بياناتك.
 
-بهذه الإعدادات، لا يمكن الوصول إلى مِجهَر إلا من جهازك. تظل قاعدة مِجهَر ومفتاح التشفير محفوظين في `mijhar-data` بعد إعادة التشغيل. لمشاركة اللوحة مع فريقك، اتبع [دليل التشغيل على خادم](docs/deploy/install.md#2-on-a-server-docker-with-a-settings-file) بالإنجليزية.
+بهذه الإعدادات، لا يمكن الوصول إلى مِجهَر إلا من جهازك. تظل قاعدة مِجهَر ومفتاح التشفير محفوظين في `mijhar-data` بعد إعادة التشغيل.
+
+**لتفتحه من أجهزة شبكتك:** أنشئ حساب المدير أولًا، ثم نفّذ `docker rm -f mijhar`. أعد أمر التشغيل وأضف إليه خيارًا ثانيًا فيه عنوان جهازك على الشبكة، مثل `-p 192.168.1.20:8080:8080`. ثم افتح `http://192.168.1.20:8080` من الجهاز الآخر. لا تكتب الخيار بلا عنوان، فذلك يفتح المنفذ على كل شبكة يتصل بها جهازك، ومنها الإنترنت.
+
+**لمشاركته عبر الإنترنت:** ضعه خلف [HTTPS](docs/deploy/https.md)، ثم اتبع [دليل التشغيل على خادم](docs/deploy/install.md#2-on-a-server-docker-with-a-settings-file) بالإنجليزية.
 
 ## ماذا تستطيع أن تفعل بمِجهَر؟
 
@@ -102,6 +106,8 @@ docker run -d --name mijhar --restart unless-stopped -p 127.0.0.1:8080:8080 -v m
 [القياسات حسب الإصدار](docs/releases/history.md) · [اختبار حمل سابق على MySQL](docs/reports/readme-281.md) · [المقارنة مع Metabase](docs/metabase-comparison.ar.md)
 
 ## الترقية إلى ٢٫٢٠
+
+[٢٫٢٠٫١](docs/releases/v2.20.1.md) يُفتح من عنوان الخادم على شبكة خاصة، بلا `PUBLIC_URL` ولا HTTPS. ولا يحتاج إلى ترحيل.
 
 الترقية إلى [٢٫٢٠](docs/releases/v2.20.0.md) من أي إصدار ٢٫١٢ بلا ترحيل. ولا إعداد يعيد المظهر القديم. قبل الرجوع إلى ٢٫١٢٫٣ أزل التكديس من كل بطاقة أو ارجع بنسختك الاحتياطية، لأن ٢٫١٢ لا يقرأ لوحة فيها بطاقة مكدّسة.
 
