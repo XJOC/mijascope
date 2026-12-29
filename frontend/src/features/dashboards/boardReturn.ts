@@ -6,7 +6,7 @@ import { ME_QUERY_KEY } from '../auth/useMe';
 import { capturePosition } from './boardReturnFocus';
 import { readFilterValues } from './filters';
 
-type Mark = { cardId: number; column: string; value: string };
+type Mark = { cardId: number; column: string; value: string; yes?: boolean };
 type JumpInput = Mark & {
   client: QueryClient;
   sourceId: number;
@@ -39,7 +39,7 @@ export function rejectJump(jump: BoardJump) {
 }
 
 export function rememberBoardJump(input: JumpInput) {
-  const { client, cardId, column, value, sourceId, sourceKey, destinationId, filters, access } = input;
+  const { client, cardId, column, value, yes, sourceId, sourceKey, destinationId, filters, access } = input;
   const cache = client.getQueryCache();
   const session = cache.find({ queryKey: ME_QUERY_KEY });
   const user = client.getQueryData<Me>(ME_QUERY_KEY);
@@ -50,7 +50,7 @@ export function rememberBoardJump(input: JumpInput) {
   const token = crypto.getRandomValues(new Uint32Array(4)).join('-');
   const jump: BoardJump = {
     token, userId: user.id, access, sourceId, sourceKey, destinationId, filters,
-    mark: { cardId, column, value }, position: capturePosition(cardId), rejected: false,
+    mark: { cardId, column, value, yes }, position: capturePosition(cardId), rejected: false,
   };
   const stop = cache.subscribe((event) => {
     if (event.query !== session) return;

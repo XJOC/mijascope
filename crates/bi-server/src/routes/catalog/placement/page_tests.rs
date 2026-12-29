@@ -68,6 +68,7 @@ fn assert_private(card: &Value) {
         "body",
         "visual_config",
         "rows",
+        "numeric_bool",
         "position",
         "width",
         "height",

@@ -76,6 +76,29 @@ describe('board link values', () => {
   });
 });
 
+describe('a yes or no', () => {
+  const paid = { ...link, column: 'paid', filters: [] };
+  const given = (allowed_values: string[], numericBool: boolean, value: string) =>
+    boardLinkValues(paid, { column: 'paid', value, yes: true }, {}, [], [filter('delivery_city', { allowed_values })], numericBool)?.delivery_city;
+
+  it('is given as the other board takes it, whatever this board\'s filter was given', () => {
+    for (const value of ['1', 'true']) {
+      expect(given([], true, value)).toEqual(['1']);
+      expect(given([], false, value)).toEqual(['true']);
+      for (const numericBool of [true, false]) {
+        expect(given(['1', '0'], numericBool, value)).toEqual(['1']);
+        expect(given(['true', 'false'], numericBool, value)).toEqual(['true']);
+        expect(given(['yes', 'no'], numericBool, value)).toBeUndefined();
+      }
+    }
+  });
+
+  it('leaves a text that only reads like one', () => {
+    const values = boardLinkValues(paid, { column: 'paid', value: 'true' }, {}, [], [filter('delivery_city')], true);
+    expect(values).toEqual({ delivery_city: ['true'] });
+  });
+});
+
 describe('mapped filter types', () => {
   it('keeps a multiple selection in order and rejects the whole list if one value is stale', () => {
     const from = [{ ...month, multiple: true }];

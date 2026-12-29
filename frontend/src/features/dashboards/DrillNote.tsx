@@ -3,7 +3,7 @@ import { useContext } from 'react';
 import { IconButton } from '../../components/Button';
 import { Icon } from '../../components/icons';
 import { t } from '../../i18n';
-import { fill } from './drill';
+import { fill, shownValue } from './drill';
 import { NoteContext } from './drillContext';
 import { FilterStripContext } from './useFilterNote';
 
@@ -27,7 +27,7 @@ export function DrillNote() {
         >
           <Icon name="info" className="text-accent-text" />
           <span className="min-w-0 flex-1 wrap-anywhere max-phone:basis-[calc(100%-2rem)]">
-            {fill(t('drill.note'), { filter: shown.filter.label, value: shown.value, card: shown.source })}
+            {fill(t('drill.note'), { filter: shown.filter.label, value: shownValue(shown), card: shown.source })}
           </span>
           <button
             type="button"

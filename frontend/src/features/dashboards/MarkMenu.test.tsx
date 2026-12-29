@@ -155,7 +155,7 @@ describe('an internal board action', () => {
 describe('board link preview', () => {
   const target = { column: 'city', value: 'جدة', filter: city, rows: true, link };
   const destination = {
-    id: 42, title: 'متابعة الشحن',
+    id: 42, title: 'متابعة الشحن', widgets: [],
     filters: [
       { ...city, name: 'delivery_city', label: 'مدينة التسليم', default_values: ['الرياض'] },
       { ...city, name: 'purchase_month', label: 'شهر الشراء', default_values: ['2026-11'] },

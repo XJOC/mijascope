@@ -4,7 +4,7 @@ import { Icon } from '../../components/icons';
 import { MENU, MENU_ROW, MENU_ROW_TALL } from '../../components/menu';
 import { t } from '../../i18n';
 import { BoardLinkAction, type BoardLinkState } from './BoardLinkAction';
-import { actionsOf, fill, isChosen, seriesTarget, stepIndex, type DrillAction, type MarkTarget } from './drill';
+import { actionsOf, fill, isChosen, rowsBy, seriesTarget, shownValue, stepIndex, type DrillAction, type MarkTarget } from './drill';
 import type { PickRequest } from './drillContext';
 import type { FilterValues } from '../../api/types';
 import { markText } from './rowsText';
@@ -78,7 +78,7 @@ function Item({ icon, label, hint, onChoose }: ItemProps) {
 /** Sets the dashboard's filter to one value of the mark, or clears it when it already holds just that. */
 function FilterItem({ target, applied, onChoose }: { target: MarkTarget; applied: FilterValues; onChoose: () => void }) {
   const chosen = isChosen(target, applied);
-  const values = { value: target.value, filter: target.filter?.label ?? '' };
+  const values = { value: shownValue(target), filter: target.filter?.label ?? '' };
   return (
     <Item
       icon={chosen ? 'close' : 'check'}
@@ -129,7 +129,7 @@ function useMenuPosition({ point }: PickRequest, board: BoardLinkState | undefin
 export function MarkMenu({ request, applied, board, onChoose, onClose }: MarkMenuProps) {
   const { target, point, figure, returnTo } = request;
   const { menu, openedAt } = useMenuPosition(request, board, onClose);
-  const value = markText(target);
+  const value = markText(rowsBy(target));
   function dismiss() {
     onClose();
     returnTo?.focus();

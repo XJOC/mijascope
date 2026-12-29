@@ -40,6 +40,16 @@ impl SourceKind {
             _ => Err(EngineError::SourceKindUnsupported),
         }
     }
+
+    /// Whether a yes or no is the number 1 or 0 to the engine, although an
+    /// answer spells it `true` or `false`: a filter is then given the number,
+    /// since MySQL reads the word `true` as 0.
+    pub fn numeric_bool(self) -> bool {
+        match self {
+            Self::MySql | Self::Sqlite => true,
+            Self::Postgres => false,
+        }
+    }
 }
 
 /// What the engine needs to know about a project. The server fills it from

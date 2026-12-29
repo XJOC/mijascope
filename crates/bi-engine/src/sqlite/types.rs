@@ -134,7 +134,7 @@ fn datetime<'c>(text: &'c str, format: Format, buf: &'c mut String) -> Option<&'
 }
 
 /// `HH:MM[:SS[.f]]` with a real hour, minute and second.
-fn is_time(text: &str) -> bool {
+pub(crate) fn is_time(text: &str) -> bool {
     let two = |part: Option<&str>, most: u32| {
         part.is_some_and(|part| {
             part.len() == 2

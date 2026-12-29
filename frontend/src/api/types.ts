@@ -320,6 +320,8 @@ export interface Widget {
    * Viewers get it too. The server always sends it; it is optional here only so older fixtures still type-check.
    */
   rows?: boolean;
+  /** The card's database keeps a yes or no as 1 or 0, so a click gives a filter the digit. Sent and optional like `rows`. */
+  numeric_bool?: boolean;
   position: number;
   width: number;
   /** 1 to 3 rows of the board's fixed row height. */

@@ -99,6 +99,8 @@ async fn verify_mark(
 }
 
 /// A hit is provisional until the entire result, including its cut flag, was read.
+/// `value` is what the destination is given: for a yes or no its word, or the
+/// digit where the destination's cards compare a number.
 pub(super) fn mark<B: AsRef<[u8]>>(
     chunks: &[B],
     column: &str,
@@ -128,8 +130,8 @@ pub(super) fn mark<B: AsRef<[u8]>>(
                 }
                 found |= match row.get(index).ok_or(())? {
                     Value::Text(text) | Value::Number(text) => text == value,
-                    Value::Bool(true) => value == "true",
-                    Value::Bool(false) => value == "false",
+                    Value::Bool(true) => ["true", "1"].contains(&value),
+                    Value::Bool(false) => ["false", "0"].contains(&value),
                     Value::Null => false,
                 };
                 Ok(())

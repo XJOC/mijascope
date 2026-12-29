@@ -1,7 +1,7 @@
 import type { DashboardFilter, FilterValues } from '../../api/types';
 import { isDateText } from '../builder/validateText';
 import { parseDateValue } from '../mail/relativeDates';
-import type { MarkTarget } from './drill';
+import { yesText, type MarkTarget } from './drill';
 import { isListFilter } from './filters';
 
 export type BoardLinkMapping = {
@@ -36,23 +36,28 @@ function accepts(filter: DashboardFilter, value: string): boolean {
   }
 }
 
-/** Return only explicit overrides. Dropping one invalid mapping could silently broaden the destination. */
+/**
+ * Return only explicit overrides. Dropping one invalid mapping could silently broaden the destination.
+ * `numericBool`: the destination's cards read a database that keeps a yes or no as 1 or 0.
+ */
 export function boardLinkValues(
   link: BoardLinkMapping,
-  mark: Pick<MarkTarget, 'column' | 'value'> | null,
+  mark: Pick<MarkTarget, 'column' | 'value' | 'yes'> | null,
   applied: FilterValues,
   source: readonly DashboardFilter[],
   destination: readonly DashboardFilter[],
+  numericBool = false,
 ): FilterValues | null {
   if (mark === null || !link.column.trim() || mark.column !== link.column) {
     return null;
   }
   const target = destination.find((filter) => filter.name === link.target);
-  if (!target || !accepts(target, mark.value)) {
+  const given = mark.yes === undefined ? mark.value : yesText(mark.yes, target, numericBool);
+  if (!target || !accepts(target, given)) {
     return null;
   }
 
-  const mapped = new Map([[link.target, [mark.value]]]);
+  const mapped = new Map([[link.target, [given]]]);
   for (const pair of link.filters) {
     if (mapped.has(pair.target) || !Object.hasOwn(applied, pair.source)) {
       return null;

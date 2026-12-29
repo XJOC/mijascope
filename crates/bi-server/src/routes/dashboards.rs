@@ -218,6 +218,7 @@ mod tests {
                 "dashboard_id",
                 "height",
                 "id",
+                "numeric_bool",
                 "position",
                 "project_id",
                 "question",

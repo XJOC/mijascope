@@ -1,5 +1,5 @@
 import type { BoardLinkReply } from '../../api/boardLink';
-import type { BoardLink, Dashboard, DashboardFilter, FilterValues, Widget } from '../../api/types';
+import type { BoardLink, DashboardFilter, DashboardView, FilterValues, Widget } from '../../api/types';
 import { boardLinkValues } from './boardLink';
 import type { MarkTarget } from './drill';
 import { boardPath } from './rowsLink';
@@ -27,14 +27,14 @@ export type BoardPreview = {
 
 export function boardPreview(
   link: BoardLink,
-  mark: Pick<MarkTarget, 'column' | 'value'>,
+  mark: Pick<MarkTarget, 'column' | 'value' | 'yes'>,
   applied: FilterValues,
   source: readonly DashboardFilter[],
-  destination: Pick<Dashboard, 'id' | 'title' | 'filters'>,
+  destination: Pick<DashboardView, 'id' | 'title' | 'filters'> & { widgets: readonly Pick<Widget, 'numeric_bool'>[] },
 ): BoardPreview | null {
-  const { id, title, filters } = destination;
+  const { id, title, filters, widgets } = destination;
   if (id !== link.dashboard_id || !title.trim()) return null;
-  const values = boardLinkValues(link, mark, applied, source, filters);
+  const values = boardLinkValues(link, mark, applied, source, filters, widgets.some((card) => card.numeric_bool));
   if (!values) return null;
   const mapped: DashboardFilter[] = [];
   for (const name of Object.keys(values)) {

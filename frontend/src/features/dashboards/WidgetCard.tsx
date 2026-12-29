@@ -142,7 +142,10 @@ export function WidgetCard({ widget, layout, filters, actions: given, alertsAllo
   const actions = useMemo<CardActions>(() => ({ ...given, keepsStale: true }), [given]);
   const { run, restricted, hideSource, tools, receipt, saving, setSaving } = useCard({ widget, filters, actions, alertsAllowed });
   const off = restricted || widget.visual_config.pivot_levels !== undefined || widget.visual_config.click === 'off';
-  const info = useMemo<CardInfo>(() => ({ id: widget.id, title: widget.title, rows: widget.rows === true, off }), [widget.id, widget.title, widget.rows, off]);
+  const info = useMemo<CardInfo>(
+    () => ({ id: widget.id, title: widget.title, rows: widget.rows === true, off, numericBool: widget.numeric_bool === true }),
+    [widget.id, widget.title, widget.rows, off, widget.numeric_bool],
+  );
   // A comparison of periods names its own two.
   const answered = run.isSuccess || keptAnswer(widget, run);
   const drawn = restricted || !answered ? undefined : run.data;

@@ -3,7 +3,7 @@ import { createContext, useContext, useLayoutEffect, useMemo, useState } from 'r
 import type { BoardLink, DashboardFilter, FilterValues, QueryResult } from '../../api/types';
 import { t } from '../../i18n';
 import { focusHeading } from './boardReturnFocus';
-import { columnTargets, fill, isChosen, isLit, opensMenu, pointOf, splitTargets, type MarkTarget, type Point, type SeriesCells } from './drill';
+import { columnTargets, fill, isChosen, isLit, opensMenu, pointOf, shownValue, splitTargets, type MarkTarget, type Point, type SeriesCells } from './drill';
 
 /** What a click asks of the dashboard: one value, said by one card, and what it can do. */
 export interface PickRequest {
@@ -32,9 +32,8 @@ export interface DrillApi {
 export const DrillContext = createContext<DrillApi>({ filters: [], applied: {}, pick: () => undefined });
 
 /** The filter a click set, for the note under the filter bar. */
-export interface DrillNoteState {
+export interface DrillNoteState extends Pick<MarkTarget, 'value' | 'yes'> {
   filter: DashboardFilter;
-  value: string;
   /** The card whose mark was clicked. */
   source: string;
   /** What the filter held before the click: one level of undo. */
@@ -60,6 +59,8 @@ export interface CardInfo {
   rows: boolean;
   /** `click: "off"`: the card's marks do nothing at all. */
   off: boolean;
+  /** The card's database keeps a yes or no as 1 or 0 (`numeric_bool` of the dashboard reply). */
+  numericBool?: boolean;
 }
 
 export const CardContext = createContext<CardInfo>({ id: null, title: '', rows: false, off: false });
@@ -67,7 +68,7 @@ export const CardContext = createContext<CardInfo>({ id: null, title: '', rows: 
 /** Whether a click's menu is open over the board. */
 export const MenuOpenContext = createContext(false);
 
-type BoardReturn = { cardId: number; column: string; value: string };
+type BoardReturn = { cardId: number; column: string; value: string; yes?: boolean };
 export const BoardReturnContext = createContext<BoardReturn | null>(null);
 
 /** A canvas has a single tab stop. A missing category must not focus a different one. */
@@ -153,9 +154,13 @@ export function useMarks(result: QueryResult, column: string | null, folded?: nu
   const named = card.off || action === 'rows' ? NO_FILTERS : filters;
   const rows = cardRows(card);
   const link = card.off || card.id === null || action === 'rows' ? undefined : links?.get(card.id);
+  const { numericBool } = card;
   const targets = useMemo(
-    () => (series === undefined ? columnTargets(result, column, named, folded, rows, link) : splitTargets(result, column, series, named, rows, link)),
-    [result, column, named, folded, rows, link, series],
+    () =>
+      series === undefined
+        ? columnTargets(result, column, named, folded, rows, link, numericBool)
+        : splitTargets(result, column, series, named, rows, link, numericBool),
+    [result, column, named, folded, rows, link, numericBool, series],
   );
   const returning = useReturningIndex(card.id, targets);
   return useMemo(() => {
@@ -181,7 +186,7 @@ export function useMarks(result: QueryResult, column: string | null, folded?: nu
         if (target === null) {
           return null;
         }
-        return fill(t(hintKey(target, applied)), { value: target.value });
+        return fill(t(hintKey(target, applied)), { value: shownValue(target) });
       },
       menu: (index) => {
         const target = at(index);

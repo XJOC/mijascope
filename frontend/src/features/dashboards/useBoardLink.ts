@@ -72,15 +72,16 @@ type Navigate = (path: string, options: { state: ReturnType<typeof rememberBoard
 
 export async function followBoardLink({ client, source, sourceKey, watch, preview }: Jump, navigate: Navigate) {
   const { signal, access } = watch;
-  const { target: { column, value }, cardId } = source.request;
-  if (signal.aborted) return;
-  const reply = await openBoardLink(cardId, { column, value, filters: source.applied }, signal);
+  const { target: { column, value, yes, link }, cardId } = source.request;
+  const given = link && preview.values[link.target]?.[0];
+  if (signal.aborted || given === undefined) return;
+  const reply = await openBoardLink(cardId, { column, value: given, filters: source.applied }, signal);
   if (signal.aborted) return;
   const path = boardJumpPath(preview, reply);
   if (!path) return 'invalid';
   const state = rememberBoardJump({
     client, sourceId: source.dashboardId, sourceKey, destinationId: preview.id,
-    cardId, column, value, filters: reply.filters, access,
+    cardId, column, value, yes, filters: reply.filters, access,
   });
   await navigate(path, { state });
 }

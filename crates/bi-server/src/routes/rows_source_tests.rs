@@ -211,3 +211,35 @@ async fn the_board_tells_everyone_whether_a_card_has_rows_and_shows_the_sql_to_a
     assert!(cards.iter().all(|w| w.get("rows_sql").is_none()));
     assert!(!sent.body.to_string().contains("MARKER"));
 }
+
+#[tokio::test]
+async fn the_board_tells_everyone_whether_the_cards_database_keeps_a_yes_as_a_number() {
+    let (_dir, state) = test_support::state().await.unwrap();
+    let (admin, project, folder, dashboard) = seed(&state).await;
+    let text = json!({
+        "dashboard_id": dashboard, "title": "", "chart_type": "text", "sql_query": "",
+        "body": "note", "visual_config": { "x": null, "y": [] }, "position": 1,
+        "width": 2, "height": 2
+    });
+    for card in [bar(dashboard), text] {
+        let sent = create(&state, &admin, card).await;
+        assert_eq!(sent.status, StatusCode::CREATED);
+    }
+    let viewer = viewer_of(&state, project, folder).await;
+    let uri = format!("/api/v1/dashboards/{dashboard}");
+    for (kind, number) in [("mysql", true), ("sqlite", true), ("postgres", false)] {
+        sqlx::query("UPDATE projects SET kind = ? WHERE id = ?")
+            .bind(kind)
+            .bind(project)
+            .execute(&state.pool)
+            .await
+            .unwrap();
+        for reader in [&admin, &viewer] {
+            let sent = call(&state, Method::GET, &uri, reader, None).await.unwrap();
+            let cards = sent.body["widgets"].as_array().unwrap();
+            let said: Vec<_> = cards.iter().map(|w| &w["numeric_bool"]).collect();
+            // A text card reads no database.
+            assert_eq!(said, [&json!(number), &json!(false)], "{kind}");
+        }
+    }
+}

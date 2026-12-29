@@ -7,7 +7,7 @@ use super::content::{self, Content};
 use crate::builder::BuilderDef;
 use crate::error::{self, StoreError};
 use crate::json_fields::{self, DashboardFilter, VisualConfig};
-use crate::models::{ChartType, Dashboard, Question, Widget, WidgetRow};
+use crate::models::{ChartType, Dashboard, Question, Widget};
 use crate::repos::{catalog, dashboards, locks, permissions, widgets};
 
 /// Saved questions one installation holds.
@@ -191,12 +191,7 @@ async fn require_promotable(
     board: &Dashboard,
     filters: &[DashboardFilter],
 ) -> Result<(), StoreError> {
-    let row: WidgetRow = sqlx::query_as("SELECT * FROM cards WHERE id = ?")
-        .bind(saved.id)
-        .fetch_optional(&mut *conn)
-        .await?
-        .ok_or(StoreError::NotFound)?;
-    let current = Widget::try_from(row)?;
+    let current = widgets::read(conn, saved.id).await?;
     if current.visual_config.period.is_some()
         || current.visual_config.board_link.is_some()
         || !locks::filters_are_independent(filters)
