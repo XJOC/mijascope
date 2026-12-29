@@ -18,7 +18,7 @@ export function listKinds(own?: ColumnKind): FilterKind[] {
 }
 
 /** The filter names a condition uses, with the kinds it can read them as. */
-function usedFilters(condition: BuilderCondition, own?: ColumnKind): { name: string; kinds: FilterKind[] }[] {
+export function usedFilters(condition: BuilderCondition, own?: ColumnKind): { name: string; kinds: FilterKind[] }[] {
   switch (condition.op) {
     case 'filter':
       return [{ name: condition.filter, kinds: listKinds(own) }];

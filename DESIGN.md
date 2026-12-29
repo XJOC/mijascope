@@ -922,7 +922,9 @@ The builder writes questions and dashboard cards on every kind of database Mijha
   - *Number:* equals and not (several values), the four comparisons, بين, empty and not.
   - *Date:* a period, between two dates, on, before, after, empty and not. Ready-made periods and «فترة أخرى» move with the database's date.
   - *Other types:* فارغ، غير فارغ.
-  - A condition can read a dashboard filter instead of a fixed value; the pill says «من فلتر …» and the condition is skipped while the filter is empty. Existing values are ticked from the column's distinct values, 200 at most.
+  - A condition can read a dashboard filter instead of a fixed value; the pill says «من فلتر …» and the condition is skipped while the filter is empty. A date condition reads one day, so a filter that takes several is not offered to it. Existing values are ticked from the column's distinct values, 200 at most.
+- **All or any:** under two conditions or more, a quiet select says whether all of them hold or any one is enough. A value pressed in a cell and kept («تصفية بهذه القيمة») narrows the rows whatever that select says: where any one is enough, the pill of a condition that always applies ends with «(دائمًا)».
+- **The rows behind a point** of a total that adds up as it goes are all the rows it counts: those up to the point, and going up those with no value too, which come first. A total going up over a choice of conditions opens none.
 - **Joins:** suggested tables first, with their key pair and a warning where rows can repeat, or a manual join with up to ten comparisons. Which rows are kept is chosen by name. Removing a join removes what depends on it.
 - **Computed column:** a name, one SQL expression and its type, for whoever may write SQL. Others see a pill with its name.
 - **Generated SQL:** «عرض SQL» opens a read-only block under the answer line.

@@ -2,9 +2,11 @@ import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, expect, test, vi } from 'vitest';
 
-import type { BuilderBreakdown, BuilderDef, BuilderSort } from '../../api/builder';
+import type { BuilderBreakdown, BuilderCondition, BuilderDef, BuilderSort } from '../../api/builder';
+import type { DashboardFilter } from '../../api/types';
 import { t } from '../../i18n';
 import { BreakdownPanel } from './BreakdownPanel';
+import { FilterSource } from './FilterSource';
 import { SortPanel } from './OrderPanels';
 import { bareDef } from './testDefs';
 import { inBuilder } from './testShelf';
@@ -58,4 +60,18 @@ test('a period is read as it is pressed: the name goes with it, unless somebody 
   pressWeek(by('Paid in'), { measures: [{ fn: 'count', as: 'count' }], running: true });
   expect(changed).toHaveBeenLastCalledWith({ ...by('Paid in'), bucket: 'week' }, { running: true });
   expect(closed).not.toHaveBeenCalled();
+});
+
+test('a date condition is offered the filters of one day, and the one of several days it reads already', () => {
+  const day = (name: string, multiple: boolean): DashboardFilter => ({ name, label: `Filter ${name}`, kind: 'date', multiple, allowed_values: [] });
+  const filters = [day('since', false), day('days', true)];
+  const offered = (condition: BuilderCondition) => draw(bareDef(), <FilterSource kind="date" filters={filters} condition={condition} onChange={() => undefined} />);
+  const column = orders('created_at');
+  for (const fresh of [offered({ column, op: 'filter_range', from: null, to: null }), offered({ column, op: 'filter_month', filter: 'since' })]) {
+    expect(fresh).toContain('Filter since');
+    expect(fresh).not.toContain('Filter days');
+  }
+  // Left out, it would look as if the condition read nothing.
+  expect(offered({ column, op: 'filter_month', filter: 'days' })).toMatch(/checked=""[^]*Filter days/);
+  expect(offered({ column, op: 'filter_range', from: 'days', to: null })).toContain('<option value="days" selected="">Filter days</option>');
 });

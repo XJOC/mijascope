@@ -5,17 +5,20 @@ import { useSubjectText } from '../questions/words';
 import { useBuilderEnv } from './BuilderContext';
 import type { ColumnKind } from './columnKind';
 import type { Dialect } from './dialect';
-import { listKinds } from './filterCheck';
+import { listKinds, usedFilters } from './filterCheck';
 import { Field, FullSegmented, RadioRow, SELECT_CLASS } from './Options';
 import { Id } from './ui';
 
-/** The dashboard filters a column of this kind can read: text and number filters for those, date filters for dates. */
-export function filtersFor(d: Dialect, kind: ColumnKind, filters: readonly DashboardFilter[]): DashboardFilter[] {
+/**
+ * The dashboard filters a column of this kind can read: text and number filters for those, date filters for dates. A
+ * date condition reads one day, so a filter that takes several is left out, unless it is one of those `read` already.
+ */
+export function filtersFor(d: Dialect, kind: ColumnKind, filters: readonly DashboardFilter[], read: readonly string[] = []): DashboardFilter[] {
   if (kind === 'text' || kind === 'number') {
     const kinds = listKinds(d.strict ? kind : undefined);
     return filters.filter((filter) => kinds.includes(filter.kind));
   }
-  return kind === 'date' ? filters.filter((filter) => filter.kind === 'date') : [];
+  return kind === 'date' ? filters.filter((filter) => filter.kind === 'date' && (!filter.multiple || read.includes(filter.name))) : [];
 }
 
 interface Props {
@@ -93,7 +96,7 @@ function DateSource({ filters, condition, onChange }: Omit<Props, 'kind'>) {
 
 /** "من فلتر اللوحة": the condition takes the viewer's pick, and is skipped when the viewer picks nothing. */
 export function FilterSource({ kind, filters, condition, onChange }: Props) {
-  const usable = filtersFor(useBuilderEnv().dialect, kind, filters);
+  const usable = filtersFor(useBuilderEnv().dialect, kind, filters, usedFilters(condition).map(({ name }) => name));
   return (
     <>
       {kind === 'date' ? (
