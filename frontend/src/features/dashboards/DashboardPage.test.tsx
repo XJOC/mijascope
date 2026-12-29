@@ -110,12 +110,14 @@ type SummaryOptions = {
   direct?: boolean;
   differentCard?: boolean;
   applied?: string[];
+  mark?: { value: string; yes?: boolean };
   dismiss?: boolean;
   disabled?: boolean;
 };
 
 function filterSummary(options: SummaryOptions = {}) {
   const client = new QueryClient();
+  const mark = options.mark ?? { value: 'جدة' };
   const reader = { id: 1, role: 'viewer' as const, name: '', email: '', access_revision: 'a' };
   client.setQueryData(ME_QUERY_KEY, reader);
   const board_link = { dashboard_id: 42, column: 'city', target: 'delivery_city', filters: [] };
@@ -128,15 +130,15 @@ function filterSummary(options: SummaryOptions = {}) {
   try {
     rememberBoardJump({
       client, sourceKey: 'origin', sourceId: 41, destinationId: 42, cardId: 5, column: 'city',
-      value: 'جدة', filters: { delivery_city: ['جدة'] }, access: accessKey(reader),
+      ...mark, filters: { delivery_city: [mark.value] }, access: accessKey(reader),
     });
   } finally {
     vi.unstubAllGlobals();
   }
   const key = options.direct ? 'other' : 'origin';
   const entry = boardEntry(client, 41, key, null);
-  const mark = entry && entry !== 'expired' ? entry.jump.mark : null;
-  const applied = { city: options.applied ?? ['جدة'], order_month: ['2026-11'], channel: ['web'] };
+  const returned = entry && entry !== 'expired' ? entry.jump.mark : null;
+  const applied = { city: options.applied ?? [mark.value], order_month: ['2026-11'], channel: ['web'] };
   const onChange = vi.fn();
   const actions = vi.fn<(clear: (() => void) | undefined, close: () => void) => void>();
   function Capture() {
@@ -146,7 +148,7 @@ function filterSummary(options: SummaryOptions = {}) {
   const render = () => renderToStaticMarkup(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[{ pathname: '/dashboards/41', key, search: '?tab=2&city=جدة' }]}>
-        <BoardReturnContext value={mark}>
+        <BoardReturnContext value={returned}>
           <DrillProvider dashboardId={41} filters={[city]} applied={applied} onChange={onChange}>
             <Capture />
           </DrillProvider>
@@ -185,7 +187,7 @@ test('Back keeps the filtered board in place with a current clear action, never 
   expect(after.match(/class="[^"]+"/g)).toEqual(before.match(/class="[^"]+"/g));
 });
 
-test('the note says a yes or no as its card does, not the digit the filter is given', () => {
+test('the note says a yes or no as its card does, not the digit the filter is given, also after going back', () => {
   const html = renderToStaticMarkup(
     <NoteContext value={{
       note: { filter: city, value: '1', yes: true, source: title, before: [] },
@@ -194,7 +196,9 @@ test('the note says a yes or no as its card does, not the digit the filter is gi
       <DrillNote />
     </NoteContext>,
   );
-  expect(html).toContain(fill(t('drill.note'), { filter: city.label, value: 'true', card: title }));
+  const said = fill(t('drill.note'), { filter: city.label, value: 'true', card: title });
+  expect(html).toContain(said);
+  expect(filterSummary({ mark: { value: '1', yes: true } }).html).toContain(said);
 });
 
 test('the current clear action removes just the city and never replays earlier values', () => {
