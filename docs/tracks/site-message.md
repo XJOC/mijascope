@@ -9,6 +9,7 @@
 - `site/index.html` العنوان والمقدمة وقسم المقارنة وتنبيه HTTPS، ونص اللغتين في مكان واحد.
 - `site/site.css` قسم المقارنة وصفحة العنوان المفقود، ومدى خط Alyamama حتى لا يستبدل حرفًا لاتينيًا.
 - `site/site.js` يقرأ اللغة من الصفحة، ويحوّل روابط `?lang=ar` القديمة إلى `/ar/`.
+- `site/previews/card.png` و`site/previews/card-ar.png` صورة المشاركة بالعنوان الجديد، بمقاس 1200×630.
 - `site/404.html` جديد. من دونه يجيب أي عنوان خاطئ بالصفحة الرئيسية والرمز 200.
 - `site/_headers` يرسل اسم الموقع وحده مصدرًا للزيارة، دون الصفحة.
 - `site/sitemap.xml` عنوان الصفحة العربية.
@@ -16,6 +17,7 @@
 - `scripts/site-pages.mjs` جديد. يكتب الصفحتين من المصدر الواحد ويتوقف إن تعذّرت ترجمة.
 - `scripts/package-site.sh` و`.github/workflows/site.yml` يحزمان الصفحتين ويتحققان منهما ومن الرمز 404 بعد النشر.
 - `README.md` و`README.ar.md` الرسالة نفسها وجدول المقارنة.
+- `docs/launch-plan.md` خطة التسويق الجديدة.
 - `docs/try-store.ar.md` روابط الصفحة العربية.
 - `docs/reports/readme-launch.md` تنبيه إلى سحب رقم 227.
 - `docs/tracks/site-message.md` و`docs/reports/site-message.md`.

@@ -21,7 +21,7 @@ for file in 404.html site.css site.js motion.js _headers robots.txt sitemap.xml 
 done
 git ls-files --error-unmatch -- site/index.html scripts/site-pages.mjs >/dev/null
 node scripts/site-pages.mjs "$out"
-for file in {dashboard,mobile,data,data-mobile,question,question-mobile}{,-ar}-{dark,light}.png; do
+for file in {dashboard,mobile,data,data-mobile,question,question-mobile}{,-ar}-{dark,light}.png card{,-ar}.png; do
     copy_asset "site/previews/$file" "previews/$file"
 done
 for src in docs/assets/logo.svg docs/assets/{dashboard,mobile}{,-ar}-{dark,light}.png \
