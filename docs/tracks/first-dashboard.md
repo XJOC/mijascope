@@ -13,7 +13,7 @@
 
 1. تعرض الرئيسية للمدير، ما دام بلا قاعدة، خطوة واحدة: «أضف قاعدة بياناتك لتبدأ» وزرها. وتفتح مباشرة بعد إنشاء الحساب، بلا شاشة وسيطة.
 2. ينشأ مع حساب المدير مشروع أول باسم «لوحاتنا»، يعيد المدير تسميته متى شاء.
-3. زر «لوحة جديدة» بجانب اختيار اللوحة في سؤال من جدول، بالنافذة المستعملة في قائمة «جديد».
+3. زر «لوحة جديدة» بجانب اختيار اللوحة في سؤال من جدول، بالنافذة المستعملة في قائمة «جديد». وبعد الحفظ تُفتح اللوحة على البطاقة، فيرى رسمه لا أيقونة في صفحة التعديل.
 4. نافذة «أضف إلى لوحة» تنشئ لوحة جديدة في مجلد السؤال وتضعه فيها بضغطة واحدة.
 
 ## المبادئ
@@ -26,12 +26,13 @@
 
 ## الملفات
 
-- `frontend/src/features/auth/SetupPage.tsx` و`frontend/src/features/browse/HomePage.tsx` واختباره.
-- `frontend/src/features/admin/projects/AddDatabaseLink.tsx` جديد، و`ProjectsPage.tsx` و`frontend/src/features/workspace/data/DatabasesPage.tsx` يستعملانه.
-- `frontend/src/features/create/CreateDialog.tsx` و`NewButton.tsx`، و`frontend/src/features/editor/NewCardFromTablePage.tsx` و`DashboardPick.tsx`.
-- `frontend/src/features/questions/AddToDashboardDialog.tsx` و`placing.ts` واختبارهما.
-- `frontend/src/i18n/*.json` و`frontend/demo/` إن لزم.
-- `DESIGN.md` و`PROJECT_PLAN.md` (سطر «من المستعرض»)، و`docs/launch-plan.md` و`docs/progress.md`، وهذا الملف و`docs/reports/first-dashboard.md`.
+كلها تحت `frontend/src/features/` ما لم يُذكر غيره، ومع كل ملف اختباره:
+
+- **أول دخول والقاعدة الأولى:** `auth/SetupPage.tsx`، و`admin/projects/AddDatabase.tsx` الجديد، و`browse/HomePage.tsx`، و`admin/projects/ProjectsPage.tsx`، و`workspace/data/DatabasesPage.tsx`.
+- **سؤال من جدول:** `editor/NewCardFromTablePage.tsx` و`DashboardPick.tsx` و`CardEditor.tsx` و`useSaveCard.ts` و`cardAccess.ts` و`closedPage.tsx` و`QuestionEditorPage.tsx`، و`create/CreateDialog.tsx` و`NewButton.tsx`.
+- **سؤال محفوظ:** `questions/AddToDashboardDialog.tsx` و`placing.ts`، و`browse/useBrowseActions.ts`.
+- **النصوص:** `frontend/src/i18n/*.json`.
+- **الوثائق:** `DESIGN.md`، وفي `PROJECT_PLAN.md` سطر «من المستعرض» وسطر الإعداد الأول، و`docs/launch-plan.md` و`docs/progress.md`، وهذا الملف و`docs/reports/first-dashboard.md`.
 
 ## الحدود
 
