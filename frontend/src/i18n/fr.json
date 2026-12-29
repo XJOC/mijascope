@@ -2755,6 +2755,7 @@
   "question.add_to_board_title": "Ajouter « {name} » à un tableau de bord",
   "question.board_list": "Tableaux de bord",
   "question.new_board_name": "Nom du nouveau tableau de bord",
+  "question.new_board_made": "Ce tableau de bord a été créé, mais la carte n'y est pas encore.",
   "question.edit": "Modifier",
   "question.in_use": "« {name} » ne peut pas être déplacée vers la corbeille tant qu'un tableau de bord l'affiche.",
   "question.in_use_next": "Retirez d'abord sa carte de chaque tableau de bord qui l'utilise.",

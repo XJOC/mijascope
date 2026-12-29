@@ -162,12 +162,14 @@ def table_way(page, w):
     landed(page, w, "first-dashboard")
 
 
-def keep_question(page, w, number="300", named=False):
-    """A question on the screen, saved and put on its first dashboard."""
+def keep_question(page, w, number="300", name=None, asked=True):
+    """A question on the screen, saved and put on its first dashboard. A question without a name is asked for one."""
     w.press(w.button("question.save"))
-    if not named:
+    if asked:
         page.wait_for_timeout(700)
         w.look("save-question")
+        if name is not None:
+            page.keyboard.type(name)
         page.keyboard.press("Enter")
     page.wait_for_url(re.compile(r"/questions/\d+$"), timeout=20000)
     w.look("question-saved")
@@ -204,21 +206,24 @@ def question_way(page, w):
     w.look("home-later")
 
 
-def write_sql(page, w, sql, number):
+def write_sql(page, w, sql, number, name=None):
     page.locator(".cm-content").first.wait_for(timeout=20000)
     w.look("sql-editor", large=True)
+    if name is not None:
+        page.locator("main").get_by_role("textbox", name=SAY["question.name"], exact=True).first.fill(name)
     page.locator(".cm-content").first.click()
     page.keyboard.insert_text(sql)
+    # On a wide screen the button also shows its keys.
+    w.press(page.locator("main").get_by_role("button", name=re.compile("^" + re.escape(SAY["editor.run"]))))
+    page.locator("main").get_by_text(number).first.wait_for(timeout=20000)
+    w.look("sql-answer")
 
 
 def postgres_way(page, w):
     """Asked in SQL from the page of the database, and named while it is saved."""
     w.press(w.button("new.sql"))
     write_sql(page, w, "SELECT status, COUNT(*) AS orders FROM orders GROUP BY status ORDER BY status", "300")
-    w.press(w.button("editor.run"))
-    page.locator("main").get_by_text("300").first.wait_for(timeout=20000)
-    w.look("sql-answer")
-    keep_question(page, w)
+    keep_question(page, w, name="Orders by status")
 
 
 def sqlite_way(page, w):
@@ -228,11 +233,8 @@ def sqlite_way(page, w):
     w.look("new-menu")
     w.press(page.get_by_role("menuitem", name=re.compile(re.escape(SAY["new.sql"]))))
     tutorial = pathlib.Path("docs/try-store.md" if language == "en" else "docs/try-store.ar.md").read_text()
-    write_sql(page, w, re.search(r"```sql\n(.*?)```", tutorial, re.S).group(1), "350")
-    w.press(w.button("editor.run"))
-    page.locator("main").get_by_text("350").first.wait_for(timeout=20000)
-    w.look("sql-answer")
-    keep_question(page, w, "350")
+    write_sql(page, w, re.search(r"```sql\n(.*?)```", tutorial, re.S).group(1), "350", name="West sales" if language == "en" else "مبيعات الغربية")
+    keep_question(page, w, "350", asked=False)
 
 
 with sync_playwright() as p:

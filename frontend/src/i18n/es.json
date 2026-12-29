@@ -2755,6 +2755,7 @@
   "question.add_to_board_title": "Añadir «{name}» a un panel",
   "question.board_list": "Paneles",
   "question.new_board_name": "Nombre del nuevo panel",
+  "question.new_board_made": "Este panel se creó, pero la tarjeta aún no se ha añadido.",
   "question.edit": "Editar",
   "question.in_use": "«{name}» no se traslada a la papelera mientras un panel la muestre.",
   "question.in_use_next": "Elimine primero su tarjeta de cada panel que la use.",
