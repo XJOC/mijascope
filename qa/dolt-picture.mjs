@@ -88,17 +88,17 @@ const project = await ask('POST', '/admin/projects', { name: 'Shop', slug: 'shop
 const folder = await ask('POST', '/admin/folders', { parent_id: null, name: 'Shop', sort_order: 0 });
 const board = await ask('POST', '/admin/dashboards', { folder_id: folder.id, title: 'Price list history', description: '', filters: [] });
 
-// Position order fills a 24-column board: line and table on top, authors and
-// the number under them.
+// Position order fills a 24-column board: line and number on top, table on the
+// right, authors under the line.
 const cards = [
-  { title: 'Average price after each commit', chart_type: 'line', width: 12, height: 2, x: 'Date', y: ['Average price'],
+  { title: 'Average price after each commit', chart_type: 'line', width: 16, height: 2, x: 'Date', y: ['Average price'],
     sql_query: 'SELECT DATE(commit_date) AS `Date`, ROUND(AVG(price), 2) AS `Average price` FROM dolt_history_products GROUP BY commit_hash, commit_date ORDER BY commit_date' },
-  { title: 'Biggest price changes', chart_type: 'table', width: 12, height: 2, x: 'Product', y: ['Change %'],
-    sql_query: "SELECT to_name AS `Product`, from_price AS `Before`, to_price AS `After`, ROUND((to_price - from_price) * 100 / from_price, 1) AS `Change %` FROM dolt_diff_products WHERE diff_type = 'modified' AND from_price <> to_price ORDER BY ABS((to_price - from_price) / from_price) DESC, to_commit_date DESC LIMIT 5" },
-  { title: 'Commits by author', chart_type: 'pie', width: 16, height: 1, x: 'Author', y: ['Commits'],
-    sql_query: "SELECT committer AS `Author`, COUNT(*) AS `Commits` FROM dolt_log WHERE email IN ('nora@example.com', 'sam@example.com', 'lina@example.com') GROUP BY committer ORDER BY `Commits` DESC" },
   { title: 'Price changes on record', chart_type: 'kpi', width: 8, height: 1, x: null, y: ['Price changes'],
     sql_query: "SELECT COUNT(*) AS `Price changes` FROM dolt_diff_products WHERE diff_type = 'modified' AND from_price <> to_price" },
+  { title: 'Biggest price changes', chart_type: 'table', width: 8, height: 3, x: 'Product', y: ['Change %'],
+    sql_query: "SELECT to_name AS `Product`, from_price AS `Before`, to_price AS `After`, ROUND((to_price - from_price) * 100 / from_price, 1) AS `Change %` FROM dolt_diff_products WHERE diff_type = 'modified' AND from_price <> to_price ORDER BY ABS((to_price - from_price) / from_price) DESC, to_commit_date DESC LIMIT 8" },
+  { title: 'Commits by author', chart_type: 'bar', width: 16, height: 2, x: 'Author', y: ['Commits'],
+    sql_query: "SELECT committer AS `Author`, COUNT(*) AS `Commits` FROM dolt_log WHERE email IN ('nora@example.com', 'sam@example.com', 'lina@example.com') GROUP BY committer ORDER BY `Commits` DESC" },
 ];
 for (const [position, { x, y, ...card }] of cards.entries()) {
   const run = await ask('POST', `/projects/${project.id}/preview-sql`, { sql: card.sql_query, filters: [], values: {} });
@@ -109,7 +109,7 @@ for (const [position, { x, y, ...card }] of cards.entries()) {
 mkdirSync('picture', { recursive: true });
 const browser = await chromium.launch();
 const [name, value] = cookie.split(/=(.*)/);
-const slugs = ['average-price', 'biggest-changes', 'commits-by-author', 'price-changes'];
+const slugs = ['average-price', 'price-changes', 'biggest-changes', 'commits-by-author'];
 // The whole dashboard at two window sizes, then each card on its own.
 for (const theme of ['light', 'dark']) {
   for (const [width, height] of [[1600, 900], [1440, 810]]) {
