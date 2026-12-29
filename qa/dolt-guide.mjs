@@ -21,7 +21,7 @@ const AR = {
 };
 const NAMES = ['Average price after each commit', 'Price changes on record', 'Biggest price changes', 'Commits by author'];
 // A value each result must show.
-const SEEN = ['42', '67', 'Headphones', 'Sam Stock'];
+const SEEN = ['34.17', '67', 'Headphones', 'Sam Stock'];
 
 const docker = (args, input) => execFileSync('docker', args, { input, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }).trim();
 const root = sql => docker(['run', '--rm', '-i', '--network', 'host', 'mariadb:11.8', 'mariadb', '--skip-ssl', '-h127.0.0.1', '-P3306', '-uroot', '-psample-root', '-N', '-B', 'shop'], sql);
