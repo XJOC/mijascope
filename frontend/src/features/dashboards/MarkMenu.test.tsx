@@ -24,8 +24,8 @@ function menu(target: MarkTarget, applied: Record<string, string[]> = {}, board?
 describe('the mark menu', () => {
   it('lists the filter first and the rows second, under the value and the card figure', () => {
     const html = menu(drillTarget('city', 'الرياض', [city], true) as MarkTarget);
-    expect(html.indexOf('فلترة اللوحة بـ «الرياض»')).toBeGreaterThan(-1);
-    expect(html.indexOf('عرض الصفوف')).toBeGreaterThan(html.indexOf('فلترة اللوحة'));
+    expect(html.indexOf('تصفية اللوحة بـ «الرياض»')).toBeGreaterThan(-1);
+    expect(html.indexOf('عرض الصفوف')).toBeGreaterThan(html.indexOf('تصفية اللوحة'));
     expect(html).toContain('1,500');
     expect(html.match(/role="menuitem"/g)).toHaveLength(2);
   });
@@ -33,7 +33,7 @@ describe('the mark menu', () => {
   it('reads "remove" for a filter that already holds the value', () => {
     const html = menu(drillTarget('city', 'الرياض', [city], true) as MarkTarget, { city: ['الرياض'] });
     expect(html).toContain('إزالة فلتر «الرياض»');
-    expect(html).not.toContain('فلترة اللوحة بـ');
+    expect(html).not.toContain('تصفية اللوحة بـ');
   });
 
   it('names both values of a split mark, and offers a filter for each', () => {
@@ -41,7 +41,7 @@ describe('the mark menu', () => {
     const [mark] = splitTargets({ columns: ['city'], rows: [['جدة']], truncated: false }, 'city', { column: 'pay', cells: ['نقدي'] }, [city, pay], true);
     const html = menu(mark as MarkTarget, { pay: ['نقدي'] });
     expect(html).toContain('جدة، نقدي');
-    expect(html).toContain('فلترة اللوحة بـ «جدة»');
+    expect(html).toContain('تصفية اللوحة بـ «جدة»');
     expect(html).toContain('إزالة فلتر «نقدي»');
     expect(html).toContain('صفوف «جدة، نقدي»');
     expect(html.match(/role="menuitem"/g)).toHaveLength(3);
@@ -52,7 +52,7 @@ describe('the mark menu', () => {
     const rowsOnly = menu(drillTarget('region', 'x', [city], true) as MarkTarget);
     expect(rowsOnly.match(/role="menuitem"/g)).toHaveLength(1);
     expect(rowsOnly).toContain('عرض الصفوف');
-    expect(rowsOnly).not.toContain('فلترة');
+    expect(rowsOnly).not.toContain('تصفية');
   });
 });
 
@@ -181,7 +181,7 @@ describe('board link preview', () => {
       expect(html).not.toContain('متابعة الشحن');
       expect(html).not.toContain('مدينة التسليم');
       expect(html).not.toContain('فتح لوحة');
-      expect(html).toContain('فلترة اللوحة');
+      expect(html).toContain('تصفية اللوحة');
       expect(html).toContain('عرض الصفوف');
     }
     expect(menu(target, {}, { kind: 'unavailable' })).toContain('الوجهة غير متاحة');

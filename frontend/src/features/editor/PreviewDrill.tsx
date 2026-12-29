@@ -57,7 +57,7 @@ interface Picked {
   type: ChartType;
 }
 
-/** "سبتمبر 2026" for a mark's own group, and for a total "حتى سبتمبر 2026", to the group's end, or "من سبتمبر 2026 فصاعدًا". */
+/** "سبتمبر 2026" for a mark's own group, and for a total "حتى سبتمبر 2026", to the group's end, or "من سبتمبر 2026 فصاعداً". */
 function markWords(def: BuilderDef, reach: Reach, { column, value }: PickRequest['target'], from: QueryResult | null): string {
   const at = from?.columns.indexOf(column) ?? -1;
   const month = isMonthColumn(from?.rows.map((row) => row[at] ?? null) ?? []);

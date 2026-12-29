@@ -32,7 +32,7 @@ describe('the click settings of a card', () => {
     expect(html).toContain('checked=""');
     expect(html).not.toContain('disabled=""');
     expect(html).toContain(t('editor.click_hint'));
-    expect(html).toContain('النقر على «city» يفلتر «المدينة»');
+    expect(html).toContain('النقر على «city» يضبط فلتر «المدينة»');
     expect(html).not.toContain('يفتح الصفوف');
   });
 
@@ -55,7 +55,7 @@ describe('the click settings of a card', () => {
   it('says nothing about the connection once the switch is off', () => {
     const html = render({ click: 'off' }, true);
     expect(html).not.toContain('checked=""');
-    expect(html).not.toContain('يفلتر «المدينة»');
+    expect(html).not.toContain('يضبط فلتر «المدينة»');
     expect(html).not.toContain('يفتح الصفوف');
   });
 

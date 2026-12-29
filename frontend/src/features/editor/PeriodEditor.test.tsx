@@ -59,7 +59,7 @@ const february: QueryResult = {
 };
 
 test('the notice says the whole dashboard is affected, in both languages', () => {
-  for (const word of ['اللوحة كلها', 'رابطًا عامًا', 'تنبيهًا', 'تقريرًا مجدولًا']) {
+  for (const word of ['اللوحة كلها', 'رابطاً عاماً', 'تنبيهاً', 'تقريراً مجدولاً']) {
     expect(ar['timeEditor.private']).toContain(word);
   }
   for (const word of ['whole dashboard', 'public link', 'alert', 'scheduled report']) {
