@@ -78,12 +78,12 @@ export function BreakdownPanel({ anchor, index, breakdown, onChange, onRemove, o
   const ready = name.ready && (!ranges || isWidth(width));
   const pickPeriod = (bucket: Bucket) => {
     const next = { ...breakdown, bucket };
-    onChange({ ...next, as: name.standing(defaultBreakdownName(next, taken)) }, reading);
+    onChange({ ...next, as: name.standing(defaultBreakdownName(env.dialect, next, taken)) }, reading);
   };
   const done = () => {
     if (!ready) return;
     const typed = ranges ? readingOf({ ...def, bin_width: width === '' ? undefined : Number(width) }) : reading;
-    onChange({ ...breakdown, as: name.toSave(defaultBreakdownName(breakdown, taken)) }, typed);
+    onChange({ ...breakdown, as: name.toSave(defaultBreakdownName(env.dialect, breakdown, taken)) }, typed);
     onClose();
   };
   return (

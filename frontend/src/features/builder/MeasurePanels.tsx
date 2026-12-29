@@ -103,14 +103,14 @@ export function MeasurePanel({ anchor, index, measure, onChange, onRemove, onClo
   const current = 'column' in measure ? measure.column : undefined;
   // One that no column here fits is not offered.
   const fns = measureFns(env.dialect).filter((fn) => fn === 'count' || fn === measure.fn || columnOptions(env, fn).length > 0);
-  const pick = (next: BuilderMeasure) => onChange({ ...next, as: name.standing(defaultMeasureName(next, taken)) });
+  const pick = (next: BuilderMeasure) => onChange({ ...next, as: name.standing(defaultMeasureName(env.dialect, next, taken)) });
   const changeFn = (fn: MeasureFn) => {
     const column = fn === 'count' ? undefined : keptColumn(columnOptions(env, fn), current);
     pick(fn === 'count' || column === undefined ? { fn: 'count', as: measure.as } : { fn, column, as: measure.as });
   };
   const done = () => {
     if (!name.ready) return;
-    onChange({ ...measure, as: name.toSave(defaultMeasureName(measure, taken)) });
+    onChange({ ...measure, as: name.toSave(defaultMeasureName(env.dialect, measure, taken)) });
     onClose();
   };
   return (

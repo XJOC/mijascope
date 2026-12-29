@@ -5,6 +5,7 @@ import { firstDir } from './columnKind';
 import { defaultCondition } from './conditionModel';
 import { defaultBreakdownName, defaultMeasureName } from './defaultNames';
 import { hasSummary, saveBreakdown, saveJoin, saveMeasure, saveSort, takenResultNames } from './defOps';
+import type { Dialect } from './dialect';
 import type { PanelState } from './panelState';
 import { isTableColumnRef, sameRef } from './refs';
 
@@ -90,13 +91,13 @@ function chosenEditor(def: BuilderDef, column: PickedColumn, action: ColumnActio
 }
 
 /** A count reads no column, so nothing is left to pick. */
-export function countRows(def: BuilderDef): ActionResult {
+export function countRows(d: Dialect, def: BuilderDef): ActionResult {
   const index = def.measures.findIndex((measure) => measure.fn === 'count');
   if (index >= 0) return { open: { kind: 'measure', index } };
-  return { def: saveMeasure(def, null, { fn: 'count', as: defaultMeasureName({ fn: 'count' }, takenResultNames(def)) }) };
+  return { def: saveMeasure(def, null, { fn: 'count', as: defaultMeasureName(d, { fn: 'count' }, takenResultNames(def)) }) };
 }
 
-export function applyColumnAction(def: BuilderDef, schema: Schema, column: PickedColumn, action: ColumnAction): ActionResult {
+export function applyColumnAction(d: Dialect, def: BuilderDef, schema: Schema, column: PickedColumn, action: ColumnAction): ActionResult {
   const editor = chosenEditor(def, column, action);
   if (editor !== null) return { open: editor };
   const { ref, join } = column;
@@ -106,11 +107,11 @@ export function applyColumnAction(def: BuilderDef, schema: Schema, column: Picke
   switch (action.zone) {
     case 'measure': {
       const base = { fn: action.fn, column: ref };
-      return { def: saveMeasure(joined, null, { ...base, as: defaultMeasureName(base, taken) }) };
+      return { def: saveMeasure(joined, null, { ...base, as: defaultMeasureName(d, base, taken) }) };
     }
     case 'breakdown': {
       const base: Pick<BuilderBreakdown, 'column' | 'bucket'> = { column: ref, bucket: kind === 'date' ? 'month' : null };
-      return { def: saveBreakdown(joined, null, { ...base, as: defaultBreakdownName(base, taken) }) };
+      return { def: saveBreakdown(joined, null, { ...base, as: defaultBreakdownName(d, base, taken) }) };
     }
     case 'condition':
       return { open: { kind: 'cond', index: null, draft: defaultCondition(ref, kind), join } };

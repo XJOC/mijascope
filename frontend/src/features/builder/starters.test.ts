@@ -37,7 +37,7 @@ test('an order somebody asks for takes the place of the opening one, and one mor
   const schema = shopSchema();
   const opened = rowsOf('orders', schema);
   const by = (def: typeof opened, name: string, more = false) => {
-    const next = applyColumnAction(def, schema, { ref: { table: 'orders', name }, join: null }, { zone: 'sort', more });
+    const next = applyColumnAction(MYSQL, def, schema, { ref: { table: 'orders', name }, join: null }, { zone: 'sort', more });
     return 'def' in next ? next.def : def;
   };
   expect(inOpeningOrder(opened, schema)).toBe(true);

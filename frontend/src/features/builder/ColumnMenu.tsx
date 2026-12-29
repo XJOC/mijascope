@@ -97,7 +97,7 @@ interface ColumnMenuProps {
 /** What a column can do, beside its head: the question changes at once, or an editor asks for what is missing. */
 export function ColumnMenu({ column, anchor, onStep, onOpen, onLabels, onClose }: ColumnMenuProps) {
   const env = useBuilderEnv();
-  const { def, schema, labels, limited, onDef } = env;
+  const { def, schema, labels, limited, dialect, onDef } = env;
   const item = columnItem(def, schema, labels, column);
   if (item === null) return null;
   const then = (run: () => void) => () => {
@@ -106,7 +106,7 @@ export function ColumnMenu({ column, anchor, onStep, onOpen, onLabels, onClose }
   };
   const choose = (action: ColumnAction) => {
     onStep(action.zone);
-    const result = applyColumnAction(def, schema, item.column, action);
+    const result = applyColumnAction(dialect, def, schema, item.column, action);
     if ('open' in result) onOpen(result.open, anchor);
     else onDef?.(result.def);
   };

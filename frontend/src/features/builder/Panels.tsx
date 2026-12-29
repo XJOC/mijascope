@@ -61,11 +61,11 @@ function useFlow({ open, setOpen, onDef }: RouterProps) {
  */
 function Pickers(props: RouterProps) {
   const { env, anchor, go, close, done } = useFlow(props);
-  const { def, schema } = env;
+  const { def, schema, dialect } = env;
   const { state } = props.open;
   const take = (result: ActionResult) => ('open' in result ? go(result.open) : done(result.def));
   if (state.kind === 'measure-fn') {
-    return <MeasureFnPanel anchor={anchor} onPick={(fn) => (fn === 'count' ? take(countRows(def)) : go({ kind: 'pick', action: { zone: 'measure', fn } }))} onClose={close} />;
+    return <MeasureFnPanel anchor={anchor} onPick={(fn) => (fn === 'count' ? take(countRows(dialect, def)) : go({ kind: 'pick', action: { zone: 'measure', fn } }))} onClose={close} />;
   }
   if (state.kind !== 'pick') return null;
   const { action } = state;
@@ -73,7 +73,7 @@ function Pickers(props: RouterProps) {
     <ColumnPanel
       anchor={anchor}
       action={action}
-      onPick={(picked) => take(applyColumnAction(def, schema, picked, action))}
+      onPick={(picked) => take(applyColumnAction(dialect, def, schema, picked, action))}
       {...(action.zone === 'measure' ? { onBack: () => go({ kind: 'measure-fn' }) } : {})}
       onClose={close}
     />

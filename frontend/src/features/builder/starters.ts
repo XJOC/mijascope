@@ -23,10 +23,10 @@ export function inOpeningOrder(def: BuilderDef, schema: Schema): boolean {
 }
 
 /** One calculation, split one way, both called what the builder itself would call them. */
-function asked(base: BuilderDef, amount: ColumnRef | null, split: Pick<BuilderBreakdown, 'column' | 'bucket'>): BuilderDef {
+function asked(d: Dialect, base: BuilderDef, amount: ColumnRef | null, split: Pick<BuilderBreakdown, 'column' | 'bucket'>): BuilderDef {
   const measure = amount === null ? { fn: 'count' as const } : { fn: 'sum' as const, column: amount };
-  const as = defaultMeasureName(measure, []);
-  return saveBreakdown({ ...base, measures: [{ ...measure, as }] }, null, { ...split, as: defaultBreakdownName(split, [as]) });
+  const as = defaultMeasureName(d, measure, []);
+  return saveBreakdown({ ...base, measures: [{ ...measure, as }] }, null, { ...split, as: defaultBreakdownName(d, split, [as]) });
 }
 
 /** Up to three whole questions the tables can answer as they are: one amount by month, and counts by a named column. */
@@ -41,14 +41,14 @@ export function starters(d: Dialect, schema: Schema): BuilderDef[] {
     const date = table.columns.find((c) => columnKind(c.type) === 'date');
     const amount = table.columns.find((c) => !c.primary_key && columnKind(c.type) === 'number' && !/(^|_)id$/i.test(c.name) && !table.relations.some((r) => r.column === c.name));
     if (date && amount && !questions.some(sums)) {
-      add(asked(base, { table: table.name, name: amount.name }, { column: { table: table.name, name: date.name }, bucket: 'month' }));
+      add(asked(d, base, { table: table.name, name: amount.name }, { column: { table: table.name, name: date.name }, bucket: 'month' }));
     }
     for (const relation of [undefined, ...table.relations.slice(0, 3)]) {
       const target = relation ? schema.tables.find((t) => t.name === relation.ref_table) : table;
       const dimension = target?.columns.find((c) => !c.primary_key && isShortText(d, c.type));
       if (!target || !dimension || questions.some((q) => !sums(q) && q.joins.length === Number(!!relation))) continue;
       const joins: BuilderJoin[] = relation ? [{ table: target.name, from: table.name, column: relation.column, ref_column: relation.ref_column, kind: 'left' }] : [];
-      const counted = asked({ ...base, joins }, null, { column: { table: target.name, name: dimension.name }, bucket: null });
+      const counted = asked(d, { ...base, joins }, null, { column: { table: target.name, name: dimension.name }, bucket: null });
       add({ ...counted, sort: counted.measures.map(({ as }) => ({ by: { result: as }, dir: 'desc' })), limit: 10 });
     }
     if (questions.length === 3) break;
