@@ -1009,7 +1009,7 @@ mijhar/
         └── styles/             # tokens
 ```
 
-**أوامر `mijhar`** (الملف التنفيذي الذي يبنيه `bi-server`): `create-admin --email`، و`backup <path>`.
+**أوامر `mijhar`** (الملف التنفيذي الذي يبنيه `bi-server`): `create-admin --email`، و`backup <path>`، و`healthcheck` لمن يفحص من داخل الحاوية: يسأل `/api/v1/health` على `BIND_ADDR`، ورمز خروجه 0 إن أجاب الخادم.
 
 **لا `trait Engine`:** `source.rs` يستدعي دوال `mysql::*` عبر `match` مباشر على `SourceKind`. وجود مجلد `mysql/` ليس سبباً لتجريد؛ يُعاد النظر حين يوجد محركان فعلاً وتتكرر الفروع.
 

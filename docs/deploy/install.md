@@ -33,7 +33,7 @@ Everything Mijhar keeps is in the `mijhar-data` volume: the database `mijhar.db`
 
 The image is built for `linux/amd64` and `linux/arm64`. Replace `latest` with a version such as `v2.0.0` to pin it. `latest` is the newest stable release; pre-releases such as `v2.0.0-beta.1` never take it and are pulled only by their version.
 
-The runtime image includes Debian's glibc, time zones and the shell tools used for [backup and restore](backup.md). Run health checks from the host. The image omits the package manager and general debugging tools.
+The runtime image includes Debian's glibc, time zones and the shell tools used for [backup and restore](backup.md). The image omits the package manager and general debugging tools, `curl` included. To check its health from inside the container, run `mijhar healthcheck` (from the next release): it exits with 0 only if the server answers. Docker’s own check is `--health-cmd "mijhar healthcheck"`.
 
 ### From other devices on your network
 
