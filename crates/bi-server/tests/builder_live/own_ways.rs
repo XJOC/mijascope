@@ -3,6 +3,7 @@
 use bi_store::builder::generate_sql_for;
 use serde_json::json;
 
+use crate::rows::plain;
 use crate::{open, question};
 
 /// What is not the same, on purpose: each database compares text in its own
@@ -50,5 +51,39 @@ async fn each_kind_reads_text_in_its_own_way() {
         let got = asked.rows(&sql, &[]).await.unwrap();
         let first = ["apple", "apple", "Café"][at];
         assert_eq!(got[0], json!([first]), "{name}");
+    }
+}
+
+/// SQLite keeps a time as the text it was given, with its zone when it names
+/// one. It is counted under the day written there, by which a condition finds
+/// it too: in UTC an order made in Riyadh at half past midnight is of the day
+/// before.
+#[tokio::test]
+async fn a_time_that_names_its_zone_is_of_the_day_it_says() {
+    let at = json!({ "table": "zoned", "name": "at" });
+    let periods = [
+        ("day", ["2024-03-01", "2024-12-31"]),
+        ("week", ["2024-02-25", "2024-12-29"]),
+        ("month", ["2024-03-01", "2024-12-01"]),
+        ("quarter", ["2024-01-01", "2024-10-01"]),
+    ];
+    for asked in open().await.unwrap() {
+        if asked.server.kind != "sqlite" {
+            continue;
+        }
+        let dialect = asked.server.dialect().unwrap();
+        for (bucket, [first, last]) in &periods {
+            let counted = json!({
+                "measures": [{ "fn": "count", "as": "n" }],
+                "breakdowns": [{ "column": at, "bucket": bucket, "as": "part" }],
+                "sort": [{ "by": { "result": "part" }, "dir": "asc" }],
+            });
+            let sql = generate_sql_for(dialect, &question("zoned", &counted).unwrap()).unwrap();
+            let got = plain(&asked.rows(&sql, &[]).await.unwrap());
+            assert_eq!(got, plain(&[json!([first, 2]), json!([last, 1])]), "{sql}");
+        }
+        let of = json!({ "conditions": [{ "column": at, "op": "on", "values": ["2024-03-01"] }] });
+        let sql = generate_sql_for(dialect, &question("zoned", &of).unwrap()).unwrap();
+        assert_eq!(asked.rows(&sql, &[]).await.unwrap().len(), 2, "{sql}");
     }
 }
