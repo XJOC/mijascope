@@ -13,7 +13,7 @@ docker run -d --name mijhar --restart unless-stopped \
   ghcr.io/xjoc/mijhar:latest
 ```
 
-1. Open <http://localhost:8080>. Type the address exactly like this: Mijhar accepts changes only from the address it was started with, which is `http://localhost:8080` unless `PUBLIC_URL` says otherwise. `127.0.0.1` is another address to the browser.
+1. Open <http://localhost:8080>.
 2. The setup page asks for your email, your name and a password (10 to 128 characters). It creates the admin and signs you in (section 6).
 3. Open [Database connections](http://localhost:8080/settings/databases) and select **Add database**. Enter a display name and select the database type.
    - For MySQL or MariaDB, enter the host, port, user, password and database name. On Docker Desktop, use `host.docker.internal` to reach a database on this computer.
@@ -25,7 +25,7 @@ The identifier and the limits of a result (rows, size and time) are on the line 
 
 Inside the container, `localhost` refers to Mijhar itself. On Linux without Docker Desktop, add `--add-host=host.docker.internal:host-gateway` to the command and let the database listen on an address the container can reach.
 
-`-p 127.0.0.1:8080:8080` opens the port to this computer only. Everything Mijhar keeps is in the `mijhar-data` volume: the database `mijhar.db` and the key file `secret.key`, which Mijhar makes on its first start. Both survive restarting, removing the container and updating the image (section 10).
+`-p 127.0.0.1:8080:8080` opens the port to this computer only. To use Mijhar from another device on your private network, run the command with `-p 8080:8080` instead and open the computer's address there, such as `http://192.168.1.20:8080`. Create the admin account right away: until then, anyone who can reach the page can take it. Everything Mijhar keeps is in the `mijhar-data` volume: the database `mijhar.db` and the key file `secret.key`, which Mijhar makes on its first start. Both survive restarting, removing the container and updating the image (section 10).
 
 * The log: `docker logs mijhar`. Its first lines name the key file.
 * Stop and start: `docker stop mijhar`, `docker start mijhar`. With `--restart unless-stopped` it also starts again with Docker.
@@ -37,7 +37,7 @@ The runtime image includes Debian's glibc, time zones and the shell tools used f
 
 ## 2. On a server: Docker with a settings file
 
-To share Mijhar with colleagues, run it on a server behind a reverse proxy that serves HTTPS (section 7): the session cookie is `Secure`, and browsers send it over plain HTTP only to `localhost`. Put the server's settings in a file named `mijhar.env` (section 3). At least `PUBLIC_URL`, the address your colleagues open:
+To share Mijhar with colleagues, run it on a server behind a reverse proxy that serves HTTPS (section 7). Without it, anyone between them and the server can read their passwords and your data. Put the server's settings in a file named `mijhar.env` (section 3). At least `PUBLIC_URL`, the address your colleagues open:
 
 ```sh
 PUBLIC_URL=https://bi.example.com
@@ -63,13 +63,19 @@ curl http://127.0.0.1:8080/api/v1/health
 
 The answer is `{"status":"ok"}`. The log is in `docker logs mijhar`. Then create the first admin (section 6) before you publish the address.
 
+**Only want a quick look?** Run the command of section 1 on the server, then open a tunnel from your computer. Mijhar opens at <http://localhost:8080>, and the traffic travels inside SSH:
+
+```sh
+ssh -L 8080:localhost:8080 you@server
+```
+
 ## 3. Settings file
 
 Copy `.env.example` from the repository and fill in what you need. Every variable is documented there, and every one is optional. The main ones:
 
 | Variable | Meaning |
 | --- | --- |
-| `PUBLIC_URL` | The address users open, with no path (for example `https://bi.example.com`). Default `http://localhost:8080`. Requests that change data are rejected from any other origin. |
+| `PUBLIC_URL` | The address users open, with no path (for example `https://bi.example.com`). Without it, Mijhar opens at `localhost` and at its address on a private network, on any port. A name or an internet address needs it. Once set, sign-in and changes work from this address only. Links in mail and the address Google returns to start with it, so set it before you use either. |
 | `OIDC_ISSUER_URL`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | Optional server-managed provider. A configured client overrides dashboard management. Register `<PUBLIC_URL>/api/v1/auth/oidc/callback` as the redirect URL with it. |
 | `OIDC_ONLY` | Defaults to `false`. Set to `true` for provider-only sign-in. This closes both local web sign-in and web setup. See sections 6 and 8 before changing it. |
 | `ALLOWED_EMAIL_DOMAINS` | Optional: the email domains whose people may sign in with the provider, such as `example.com,example.org`. When it is set it wins over **Settings › Sign-in** in the app, which then shows the list read-only. Leave it out to manage the list on that screen (section 8). |
