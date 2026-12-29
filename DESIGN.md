@@ -985,7 +985,7 @@ One centred card serves both pages, so a second visit looks like the first with 
 - **One primary button** per card (the sign-in button), full width, 44px. While sending it keeps its place, reads "<verb>…", and takes `aria-disabled` and `aria-busy` (never `disabled`, so it stays focusable).
 - **Divider and OIDC button:** when `/auth/methods` says `oidc`, a divider with "أو" and a secondary full-width button sit under the form. The password form is always shown.
 - **Errors speak once:** a single alert block above the button (coral icon, bold sentence, one plain follow-up line), `role="alert"`. Field errors (bad email, blank name, password length) sit under their field with the same icon and colour. A failed setup submit moves focus to the first invalid field in form order, the password field included.
-- **Wrong address:** a server without `PUBLIC_URL`, opened by a name or an internet address, shows the alert in place of the form. Its follow-up shows the exact line to set, LTR in JetBrains Mono in a `panel-2` box of its own. A line too long for the card breaks after the `=`, and one press selects it whole.
+- **Wrong address:** a server without `PUBLIC_URL`, opened by a name or an internet address, shows the alert in place of the form. Its follow-up shows the exact line to set, LTR in JetBrains Mono in a `panel-2` box of its own. A line too long for the card breaks after the `=` first, and one press selects it whole.
 - **States:** a skeleton card while `/auth/methods` loads; "could not reach the server" with a retry button on failure; setup already done (also the server's 404) shows a card with a link to sign-in. `/auth/methods` is asked once per visit; `setup: true` sends the sign-in page to setup.
 
 ### Auth rules
