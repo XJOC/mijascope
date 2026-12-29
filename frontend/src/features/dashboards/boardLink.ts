@@ -1,7 +1,7 @@
 import type { DashboardFilter, FilterValues } from '../../api/types';
 import { isDateText } from '../builder/validateText';
 import { parseDateValue } from '../mail/relativeDates';
-import type { MarkTarget } from './drill';
+import { shownValue, type MarkTarget } from './drill';
 import { isListFilter } from './filters';
 
 export type BoardLinkMapping = {
@@ -39,7 +39,7 @@ function accepts(filter: DashboardFilter, value: string): boolean {
 /** Return only explicit overrides. Dropping one invalid mapping could silently broaden the destination. */
 export function boardLinkValues(
   link: BoardLinkMapping,
-  mark: Pick<MarkTarget, 'column' | 'value'> | null,
+  mark: Pick<MarkTarget, 'column' | 'value' | 'shown'> | null,
   applied: FilterValues,
   source: readonly DashboardFilter[],
   destination: readonly DashboardFilter[],
@@ -48,11 +48,13 @@ export function boardLinkValues(
     return null;
   }
   const target = destination.find((filter) => filter.name === link.target);
-  if (!target || !accepts(target, mark.value)) {
+  // The destination's fixed list may hold the word of a yes or no this board's filter is given as a digit.
+  const given = target && [mark.value, shownValue(mark)].find((value) => accepts(target, value));
+  if (given === undefined) {
     return null;
   }
 
-  const mapped = new Map([[link.target, [mark.value]]]);
+  const mapped = new Map([[link.target, [given]]]);
   for (const pair of link.filters) {
     if (mapped.has(pair.target) || !Object.hasOwn(applied, pair.source)) {
       return null;

@@ -68,6 +68,7 @@ async fn verify_mark(
     body: &OpenBody,
 ) -> Result<(), AppError> {
     let target = &route.target;
+    let numeric_bool = target.source.kind.numeric_bool();
     let revision = cache::generation(&state.pool).await?;
     browser.recheck(&state.pool).await?;
     if !route.protected
@@ -77,7 +78,7 @@ async fn verify_mark(
             &target.signed_key(&browser.user, applied)?,
         )
     {
-        return mark(&chunks, &body.column, &body.value);
+        return mark(&chunks, &body.column, &body.value, numeric_bool);
     }
 
     let _slot = target.checked_slot(state, browser, applied).await?;
@@ -95,14 +96,17 @@ async fn verify_mark(
     target.check_filters(state, browser, applied).await?;
     let output = result?;
     require(!output.truncated)?;
-    mark(&output.chunks, &body.column, &body.value)
+    mark(&output.chunks, &body.column, &body.value, numeric_bool)
 }
 
 /// A hit is provisional until the entire result, including its cut flag, was read.
+/// `value` is what the destination is given. For a yes or no that is 1 or 0
+/// where the card's database keeps a number (`numeric_bool`), or its word.
 pub(super) fn mark<B: AsRef<[u8]>>(
     chunks: &[B],
     column: &str,
     value: &str,
+    numeric_bool: bool,
 ) -> Result<(), AppError> {
     let layout = Cell::new(None);
     let mut found = false;
@@ -128,8 +132,8 @@ pub(super) fn mark<B: AsRef<[u8]>>(
                 }
                 found |= match row.get(index).ok_or(())? {
                     Value::Text(text) | Value::Number(text) => text == value,
-                    Value::Bool(true) => value == "true",
-                    Value::Bool(false) => value == "false",
+                    Value::Bool(true) => value == "true" || numeric_bool && value == "1",
+                    Value::Bool(false) => value == "false" || numeric_bool && value == "0",
                     Value::Null => false,
                 };
                 Ok(())

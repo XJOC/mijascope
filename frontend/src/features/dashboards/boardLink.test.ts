@@ -76,6 +76,20 @@ describe('board link values', () => {
   });
 });
 
+describe('a yes or no', () => {
+  const paid = { ...link, column: 'paid', filters: [] };
+  const yes = { column: 'paid', value: '1', shown: 'true' };
+  const given = (allowed_values: string[], pressed = yes) =>
+    boardLinkValues(paid, pressed, {}, [], [filter('delivery_city', { allowed_values })])?.delivery_city;
+
+  it('is given as this board\'s filter is, or as the fixed list of the other board spells it', () => {
+    expect(given([])).toEqual(['1']);
+    expect(given(['1', '0'])).toEqual(['1']);
+    expect(given(['true', 'false'])).toEqual(['true']);
+    expect(given(['yes', 'no'])).toBeUndefined();
+  });
+});
+
 describe('mapped filter types', () => {
   it('keeps a multiple selection in order and rejects the whole list if one value is stale', () => {
     const from = [{ ...month, multiple: true }];

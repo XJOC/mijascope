@@ -27,7 +27,7 @@ export type BoardPreview = {
 
 export function boardPreview(
   link: BoardLink,
-  mark: Pick<MarkTarget, 'column' | 'value'>,
+  mark: Pick<MarkTarget, 'column' | 'value' | 'shown'>,
   applied: FilterValues,
   source: readonly DashboardFilter[],
   destination: Pick<Dashboard, 'id' | 'title' | 'filters'>,
