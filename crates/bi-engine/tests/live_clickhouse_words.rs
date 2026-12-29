@@ -107,6 +107,10 @@ async fn limits_filters_and_values_have_words_of_their_own() {
              SELECT count(), any(most) FROM customers WHERE id > least",
             json!([[7, 10]]),
         ),
+        (
+            "SELECT name FROM customers ORDER BY name DESC COLLATE 'ar' LIMIT 2",
+            json!([["عميل 9"], ["عميل 8"]]),
+        ),
         // The line of the totals is none of the rows.
         (
             "SELECT customer_id, count() FROM orders WHERE customer_id <= 2 \

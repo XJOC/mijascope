@@ -109,13 +109,14 @@ fn call_arrays(tokens: Vec<TokenWithSpan>) -> Vec<TokenWithSpan> {
 }
 
 /// Makes `count() AND (x)` of `count() FILTER (WHERE x)`, `'7 day'` of
-/// `INTERVAL '7 day'`, `USING (id)` of `USING id`, and `orders AS o` of
-/// `orders AS o FINAL`.
+/// `INTERVAL '7 day'`, `USING (id)` of `USING id`, `orders AS o` of
+/// `orders AS o FINAL`, and `name DESC` of `name DESC COLLATE 'ar'`.
 fn reword(tokens: &[TokenWithSpan]) -> Vec<TokenWithSpan> {
     let mut settled = Vec::with_capacity(tokens.len());
     for (i, token) in tokens.iter().enumerate() {
         let (before, next) = (&tokens[..i], tokens.get(i + 1).map(|next| &next.token));
         let same_place = |new| TokenWithSpan::new(new, token.span);
+        let follows = |word| before.last().is_some_and(|before| keyword(before) == word);
         match keyword(token) {
             Keyword::FILTER if next == Some(&Token::LParen) => {
                 settled.push(same_place(Token::make_keyword("AND")));
@@ -123,11 +124,10 @@ fn reword(tokens: &[TokenWithSpan]) -> Vec<TokenWithSpan> {
             Keyword::WHERE if ends_in_filter(before) => {}
             Keyword::INTERVAL if next.is_some_and(names_its_unit) => {}
             Keyword::FINAL if ends_in_short_name(before) => {}
-            _ if matches!(token.token, Token::Word(_))
-                && before
-                    .last()
-                    .is_some_and(|before| keyword(before) == Keyword::USING) =>
-            {
+            Keyword::COLLATE if matches!(next, Some(Token::SingleQuotedString(_))) => {}
+            _ if matches!(token.token, Token::SingleQuotedString(_))
+                && follows(Keyword::COLLATE) => {}
+            _ if matches!(token.token, Token::Word(_)) && follows(Keyword::USING) => {
                 settled.push(same_place(Token::LParen));
                 settled.push(token.clone());
                 settled.push(same_place(Token::RParen));

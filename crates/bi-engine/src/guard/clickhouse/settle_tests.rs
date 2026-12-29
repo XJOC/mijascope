@@ -5,7 +5,7 @@ use super::super::tests::{accepts, rejects};
 use crate::EngineError::{SqlForbiddenFunction, SqlForeignDatabase};
 
 /// `{t}` is a table and `{v}` a value.
-const FORMS: [&str; 16] = [
+const FORMS: [&str; 17] = [
     "SELECT * FROM a ANY LEFT JOIN {t} AS y ON a.id = {v}",
     "SELECT * FROM a AS x LEFT ANY JOIN {t} AS y ON x.id = {v}",
     "SELECT * FROM a AS x INNER ALL JOIN {t} AS y ON x.id = {v}",
@@ -19,6 +19,7 @@ const FORMS: [&str; 16] = [
     "SELECT id FROM (SELECT id FROM {t} LIMIT 1 BY city LIMIT 5, 10) LIMIT 1 BY {v}",
     "SELECT count() FILTER (WHERE id > {v}) FROM {t}",
     "SELECT id FROM {t} WHERE day > now() - INTERVAL '7 day' AND id = {v}",
+    "SELECT id FROM {t} ORDER BY name DESC NULLS LAST COLLATE 'ar', {v}, city COLLATE 'ar'",
     "SELECT kind, count FROM {t} ARRAY JOIN ['a', 'b'] AS kind, [views, {v}] AS count",
     "SELECT kind, count FROM {t} AS x ARRAY JOIN x.kinds AS kind, [[1, 2], [{v}]] AS count",
     "SELECT count FROM {t} LEFT ARRAY JOIN [1, {v}] AS count LEFT JOIN {t} AS y USING id",
@@ -87,5 +88,6 @@ fn each_of_the_words_may_be_a_name() {
         "SELECT any(id), any, all, semi, anti FROM t",
         "SELECT tags[1], [1, 2][1], m['a'], [[1], [2]][1][1] FROM t",
         "SELECT now() - INTERVAL '7' DAY, now() - INTERVAL 7 DAY",
+        "SELECT collate, 'ar' FROM t WHERE collate = 'ar' ORDER BY collate",
     ]);
 }
