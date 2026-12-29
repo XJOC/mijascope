@@ -902,6 +902,7 @@
   "builder.keep_right": "Alle Zeilen der hinzugefügten Tabelle behalten",
   "builder.right_note": "Nicht übereinstimmende Zeilen aus der hinzugefügten Tabelle behalten leere Quellfelder.",
   "builder.conditions_any": "Mindestens eine Bedingung erfüllen",
+  "builder.conditions_always": "(immer)",
   "builder.conditions_mode": "Bedingungen verknüpfen",
   "builder.filter_note": "Frage- und Dashboard-Filter gelten weiterhin.",
   "builder.bin_size": "Intervallbreite",

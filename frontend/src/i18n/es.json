@@ -927,6 +927,7 @@
   "builder.keep_right": "Conservar todas las filas de la tabla añadida",
   "builder.right_note": "Las filas sin coincidencia de la tabla añadida conservan los campos de origen vacíos.",
   "builder.conditions_any": "Coincidir con cualquier condición",
+  "builder.conditions_always": "(siempre)",
   "builder.conditions_mode": "Combinar condiciones",
   "builder.filter_note": "Los filtros de la pregunta y del panel se siguen aplicando.",
   "builder.bin_size": "Tamaño de intervalo",

@@ -927,6 +927,7 @@
   "builder.keep_right": "Manter todas as linhas da tabela adicionada",
   "builder.right_note": "Linhas sem correspondência da tabela adicionada mantêm os campos de origem vazios.",
   "builder.conditions_any": "Corresponder a qualquer condição",
+  "builder.conditions_always": "(sempre)",
   "builder.conditions_mode": "Combinar condições",
   "builder.filter_note": "Os filtros da pergunta e do painel ainda se aplicam.",
   "builder.bin_size": "Largura do intervalo",

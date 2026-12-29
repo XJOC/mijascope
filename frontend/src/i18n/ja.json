@@ -877,6 +877,7 @@
   "builder.keep_right": "追加されたテーブルのすべての行を保持",
   "builder.right_note": "追加したテーブルで一致しない行は、元のテーブルの列が空になります。",
   "builder.conditions_any": "いずれかの条件に一致",
+  "builder.conditions_always": "（常に適用）",
   "builder.conditions_mode": "条件の組み合わせ",
   "builder.filter_note": "質問とダッシュボードのフィルターは引き続き適用されます。",
   "builder.bin_size": "区間の幅",

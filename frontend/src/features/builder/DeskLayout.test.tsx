@@ -206,6 +206,19 @@ test('conditions say how they hold together, and a breakdown says how it is read
   expect(render(def)).not.toContain(t('desk.running'));
 });
 
+test('where any one condition is enough, the one that always applies says so', () => {
+  const def = contractDef();
+  const always = t('builder.conditions_always');
+  const [first, second, board] = def.conditions;
+  if (!first || !second || !board) throw new Error('missing fixture');
+  expect(render({ ...def, any_of: 2 })).not.toContain(always);
+  const html = render({ ...def, conditions: [first, second, { column: { table: 'orders', name: 'total' }, op: 'gt', values: ['100'] }, board], any_of: 2 });
+  // Once, on the third: a note speaks for the filter.
+  expect(html.split(always)).toHaveLength(2);
+  expect(html.indexOf(always)).toBeGreaterThan(html.indexOf('100'));
+  expect(html).toContain(t('builder.filter_note'));
+});
+
 test('quick calculations reject invalid operands and protect division', () => {
   expect(formula(MYSQL, 'amount', 'divide', '0', true)).toBe('');
   expect(formula(MYSQL, 'amount', 'plus', '1 + 10', true)).toBe('');

@@ -1604,6 +1604,7 @@
   "builder.keep_right": "كل صفوف الجدول المضاف",
   "builder.right_note": "تبقى الصفوف غير المطابقة من الجدول المضاف وتظهر أعمدة المصدر فارغة.",
   "builder.conditions_any": "يكفي تحقق شرط واحد",
+  "builder.conditions_always": "(دائمًا)",
   "builder.conditions_mode": "طريقة الجمع بين الشروط",
   "builder.filter_note": "تُطبَّق فلاتر السؤال واللوحة دائمًا.",
   "builder.bin_size": "عرض النطاق",

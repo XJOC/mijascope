@@ -952,6 +952,7 @@
   "builder.keep_right": "Сохранить все строки добавленной таблицы",
   "builder.right_note": "Строки добавленной таблицы без совпадений сохраняют пустые поля исходной таблицы.",
   "builder.conditions_any": "Любое из условий",
+  "builder.conditions_always": "(всегда)",
   "builder.conditions_mode": "Сочетание условий",
   "builder.filter_note": "Фильтры вопроса и дашборда продолжают действовать.",
   "builder.bin_size": "Ширина интервала",

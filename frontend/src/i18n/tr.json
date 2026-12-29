@@ -902,6 +902,7 @@
   "builder.keep_right": "Eklenen tablonun tüm satırlarını koru",
   "builder.right_note": "Eklenen tablodaki eşleşmeyen satırlarda kaynak alanlar boş kalır.",
   "builder.conditions_any": "Herhangi bir koşulla eşleşsin",
+  "builder.conditions_always": "(her zaman)",
   "builder.conditions_mode": "Koşulları birleştir",
   "builder.filter_note": "Soru ve pano filtreleri uygulanmaya devam eder.",
   "builder.bin_size": "Aralık genişliği",

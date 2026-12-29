@@ -877,6 +877,7 @@
   "builder.keep_right": "保留所添加表的所有行",
   "builder.right_note": "所添加表中未匹配的行，其源表字段将为空。",
   "builder.conditions_any": "符合任一条件",
+  "builder.conditions_always": "（始终适用）",
   "builder.conditions_mode": "条件组合方式",
   "builder.filter_note": "问题和仪表板筛选器仍然适用。",
   "builder.bin_size": "分箱宽度",
