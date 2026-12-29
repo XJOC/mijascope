@@ -1,0 +1,34 @@
+name: mariadb
+
+on:
+  push:
+    branches: [qa/mariadb]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RELEASE: v2.20.2
+
+jobs:
+  facts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ["10.11", "11.4", "11.8", "12.3", "13.1"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: MariaDB and the published server
+        run: |
+          docker run -d --name db -p 127.0.0.1:3306:3306 -e MARIADB_ROOT_PASSWORD=sample-root -e MARIADB_DATABASE=shop mariadb:${{ matrix.version }} > /dev/null
+          mkdir published && curl -fsSL "https://github.com/XJOC/mijhar/releases/download/$RELEASE/mijhar-$RELEASE-linux-amd64.tar.gz" | tar -xz -C published --strip-components=1
+          ./published/mijhar --version
+          for _ in $(seq 90); do docker exec db mariadb -h127.0.0.1 -uroot -psample-root -e 'select 1' shop > /dev/null 2>&1 && break; sleep 1; done
+          docker exec -i db mariadb -h127.0.0.1 -uroot -psample-root shop < qa/shop.sql
+      - run: node qa/mariadb.mjs published/mijhar db
