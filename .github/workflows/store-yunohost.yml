@@ -1,0 +1,29 @@
+name: YunoHost wishlist entry
+
+on:
+  push:
+    branches: [qa/store-yunohost]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: parse the list and check it against the catalog's own schema
+        run: |
+          pip install --quiet toml jsonschema
+          curl -fsSL -o schema.json https://raw.githubusercontent.com/YunoHost/apps/main/schemas/wishlist.toml.schema.json
+          python3 - <<'PY'
+          import json, toml, jsonschema
+          data = toml.load('qa/yunohost/wishlist.toml')
+          jsonschema.validate(data, json.load(open('schema.json')))
+          keys = list(data)
+          at = keys.index('mijascope')
+          print(len(keys), 'entries, valid; neighbours:', keys[at - 1], '| mijascope |', keys[at + 1])
+          PY
