@@ -35,10 +35,6 @@ SEEN = """() => {
 }"""
 
 
-def named(key):
-    return re.compile("^\\s*" + re.escape(SAY[key]) + "\\s*$")
-
-
 class Walk:
     def __init__(self, page):
         self.page, self.count, self.presses, self.started, self.runs = page, 0, 0, time.time(), []
@@ -66,7 +62,8 @@ class Walk:
         target.first.click(timeout=12000)
 
     def button(self, key, scope="main"):
-        return self.page.locator(f"{scope} button:visible, {scope} a:visible").filter(has_text=named(key))
+        inside = self.page.locator(scope)
+        return inside.get_by_role("button", name=SAY[key], exact=True).or_(inside.get_by_role("link", name=SAY[key], exact=True))
 
     def expect(self, key, there=True):
         found = self.page.locator("body").inner_text().find(SAY[key]) >= 0
