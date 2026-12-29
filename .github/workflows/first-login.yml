@@ -1,0 +1,43 @@
+name: first login
+
+on:
+  push:
+    branches: [qa/first-login]
+
+permissions:
+  contents: read
+
+env:
+  RUST_VERSION: 1.100.1
+
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal && rustup default "$RUST_VERSION"
+          (cd frontend && npm ci --no-audit --no-fund && npm run build) > web.log 2>&1 || { tail -30 web.log; exit 1; }
+          cargo build --locked -p bi-server
+      - name: Safari
+        run: |
+          echo "127.0.0.1 bi.test nas nas.local" | sudo tee -a /etc/hosts
+          sudo safaridriver --enable
+          safaridriver -p 4444 & sleep 3
+          # Something on these machines already listens on 8080.
+          PORT=8085 python3 -u qa/first_login.py safari target/debug/mijhar "$(ipconfig getifaddr en0)" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "${PIPESTATUS[0]}"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: shots-${{ matrix.os }}
+          path: shots
