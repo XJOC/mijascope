@@ -107,6 +107,17 @@ test('the type list offers SQLite, and a SQLite project has no screen method and
   expect(html).not.toContain(t('projects.env_url_key_hint'));
 });
 
+test('a ClickHouse database is entered on the screen, which says the ports that are encrypted', () => {
+  const html = render({ ...EMPTY_PROJECT, kind: 'clickhouse', port: '8123' });
+  expect(html).toContain('<option value="clickhouse"');
+  expect(radio(html, 'screen')).toContain('checked');
+  expect(html).toContain('value="8123"');
+  expect(html).toContain(t('projects.method_note_clickhouse'));
+  expect(html).not.toContain(t('projects.method_note'));
+  expect(html).toContain(t('projects.db_name'));
+  expect(render({ ...EMPTY_PROJECT, kind: 'clickhouse', method: 'env' })).toContain(t('projects.env_url_key_hint_clickhouse'));
+});
+
 test('MySQL and PostgreSQL keep their database name field', () => {
   expect(render()).toContain(t('projects.db_name'));
   expect(render({ ...EMPTY_PROJECT, kind: 'postgres', method: 'env' })).toContain(t('projects.db_name_postgres'));

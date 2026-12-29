@@ -129,10 +129,20 @@ describe('query source shape', () => {
     expect(linkProblem([upper, child], access)).toBe(1);
   });
 
+  it('keeps the case of every name on ClickHouse, where two names that differ by it are two columns', () => {
+    const clickhouse = { ...access, databases: [{ ...db, kind: 'clickhouse' as const }] };
+    const brackets = { ...parent, querySql: parent.querySql.replace('branches', '[branches]') };
+    const upperTable = { ...parent, querySql: parent.querySql.replace('branches', 'BRANCHES') };
+    for (const other of [brackets, upperTable]) expect(linkProblem([other, child], clickhouse)).toBe(1);
+    const upperKey = { ...child, querySql: child.querySql.replaceAll('city_id', 'REGION_ID') };
+    expect(linkProblem([parent, upperKey], clickhouse)).toBeUndefined();
+    expect(linkProblem([parent, upperKey], access)).toBe(1);
+  });
+
   it('offers two distinct keys on one table, with optional labels, quoted names and ASC', () => {
     const sql = 'select distinct `region id` from `branches` where `region id` is not null order by `region id` asc;';
     expect(linkProblem([{ ...parent, querySql: sql }, child], access)).toBeUndefined();
-    for (const kind of ['postgres', 'sqlite'] as const) {
+    for (const kind of ['postgres', 'sqlite', 'clickhouse'] as const) {
       const project = { ...db, kind };
       const quoted = { ...parent, querySql: sql.replaceAll('`', '"') };
       expect(linkProblem([quoted, child], { ...access, databases: [project] })).toBeUndefined();

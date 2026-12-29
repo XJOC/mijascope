@@ -1,5 +1,6 @@
 import type { Project, ProjectConnectionInput, ProjectFields, SourceKind } from '../../../api/types';
 import { isBlank, isEnvKey, isSlug, parsePositiveInt, type FieldErrors } from '../validate';
+import { KINDS, usualPort } from './kinds';
 
 export type TextKey = 'name' | 'slug' | 'env_url_key' | 'db_name' | 'host' | 'port' | 'user' | 'password';
 export type LimitKey = 'max_connections' | 'max_rows' | 'max_bytes' | 'query_timeout_ms';
@@ -19,8 +20,6 @@ export type ProjectForm = Record<TextKey | LimitKey, string> & {
 /** What the form sends. It does not ask whether the database is enabled, so the page that sends it says that. */
 export type ProjectBody = Omit<ProjectFields, 'is_active'>;
 
-export const DEFAULT_PORT = '3306';
-
 /** The name SQLite gives the one database of a file; the server accepts no other (PROJECT_PLAN.md, 2.34). */
 export const SQLITE_DB_NAME = 'main';
 
@@ -39,7 +38,7 @@ export const EMPTY_PROJECT: ProjectForm = {
   method: 'screen',
   env_url_key: '',
   host: '',
-  port: DEFAULT_PORT,
+  port: usualPort('mysql'),
   user: '',
   password: '',
   db_name: '',
@@ -74,6 +73,26 @@ export function suggestedSlug(form: Pick<ProjectForm, 'kind' | 'db_name' | 'env_
   return next;
 }
 
+/** What somebody wrote or chose. Null is a field that still follows another one. */
+export type TypedForm = Omit<ProjectForm, 'slug' | 'port'> & { slug: string | null; port: string | null };
+
+export function asTyped(form: ProjectForm): TypedForm {
+  return { ...form, slug: form.slug === '' ? null : form.slug, port: form.port === usualPort(form.kind) ? null : form.port };
+}
+
+/**
+ * The form as it stands on the screen. The identifier follows the database's own name until somebody writes one, and the
+ * port its kind. A kind that is reached through a variable alone leaves the chosen method for the kind picked after it.
+ */
+export function shownForm(typed: TypedForm, others: readonly Project[]): ProjectForm {
+  return {
+    ...typed,
+    method: KINDS[typed.kind].port === null ? 'env' : typed.method,
+    port: typed.port ?? usualPort(typed.kind),
+    slug: typed.slug ?? suggestedSlug(typed, others),
+  };
+}
+
 export function projectToForm(project: Project): ProjectForm {
   return {
     name: project.name,
@@ -82,7 +101,7 @@ export function projectToForm(project: Project): ProjectForm {
     method: project.connection === null ? 'env' : 'screen',
     env_url_key: project.env_url_key ?? '',
     host: project.connection?.host ?? '',
-    port: project.connection === null ? DEFAULT_PORT : String(project.connection.port),
+    port: project.connection === null ? usualPort(project.kind) : String(project.connection.port),
     user: project.connection?.user ?? '',
     password: '',
     db_name: project.db_name,

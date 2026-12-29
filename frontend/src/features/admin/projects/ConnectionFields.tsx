@@ -1,10 +1,10 @@
 import { useId } from 'react';
 
-import type { SourceKind } from '../../../api/types';
 import { Field, inputClass } from '../../../components/form';
 import { t, type MessageKey } from '../../../i18n';
 import type { FieldErrors } from '../validate';
 import { FORM_GRID, THIRD, TWO_THIRDS } from './formGrid';
+import { KINDS } from './kinds';
 import type { ConnectionMethod, LimitKey, ProjectForm, TextKey } from './projectInput';
 
 export type FormErrors = FieldErrors<TextKey | LimitKey>;
@@ -68,7 +68,7 @@ export function ConnectionFields({ form, change, errors, hasPassword, passwordNe
           <div className={TWO_THIRDS}>
             <Field
               label={t('projects.env_url_key')}
-              hint={t(form.kind === 'sqlite' ? 'projects.env_url_key_hint_sqlite' : 'projects.env_url_key_hint')}
+              hint={t(KINDS[form.kind].urlHint)}
               error={errors.env_url_key}
             >
               {textInput(binding, 'env_url_key', true)}
@@ -156,17 +156,10 @@ const METHODS: readonly { value: ConnectionMethod; label: MessageKey }[] = [
   { value: 'env', label: 'projects.method_env' },
 ];
 
-/** Only MySQL and MariaDB projects can connect from the fields on this screen (PROJECT_PLAN.md, 2.22). */
-const NOT_FROM_SCREEN: Partial<Record<SourceKind, MessageKey>> = {
-  postgres: 'projects.method_screen_postgres',
-  sqlite: 'projects.method_screen_sqlite',
-};
-
 function MethodChoice({ form, change }: Binding) {
   const groupName = useId();
-  const refused = NOT_FROM_SCREEN[form.kind];
-  // The variable's own field says where its URL is kept.
-  const note = refused ?? (form.method === 'screen' ? 'projects.method_note' : undefined);
+  const { port, note } = KINDS[form.kind];
+  const refused = port === null;
   return (
     <div>
       <div className="flex flex-wrap gap-x-7">
@@ -177,7 +170,7 @@ function MethodChoice({ form, change }: Binding) {
               name={groupName}
               value={option.value}
               checked={form.method === option.value}
-              disabled={option.value === 'screen' && refused !== undefined}
+              disabled={option.value === 'screen' && refused}
               onChange={() => change({ method: option.value })}
               className="size-4 shrink-0 accent-accent"
             />
@@ -185,7 +178,8 @@ function MethodChoice({ form, change }: Binding) {
           </label>
         ))}
       </div>
-      {note !== undefined && <p className="text-label text-muted text-pretty">{t(note)}</p>}
+      {/* The variable's own field says where its URL is kept. */}
+      {(refused || form.method === 'screen') && <p className="text-label text-muted text-pretty">{t(note)}</p>}
     </div>
   );
 }
