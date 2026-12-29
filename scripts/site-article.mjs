@@ -13,7 +13,9 @@ function inline(text) {
 }
 
 function table([head, , ...rows]) {
-  const cells = row => row.split('|').slice(1, -1).map(cell => inline(cell.trim()));
+  // A range reads from its lowest figure to its highest in both languages.
+  const cells = row => row.split('|').slice(1, -1)
+    .map(cell => inline(cell.trim()).replace(/\([\d.,–]+\)/, '<span dir="ltr">$&</span>'));
   const titles = cells(head).map(cell => cell ? `<th scope="col">${cell}</th>` : '<td></td>');
   const body = rows.map(cells).map(([name, ...values]) =>
     `<tr><th scope="row">${name}</th>${values.map(value => `<td>${value}</td>`).join('')}</tr>`);

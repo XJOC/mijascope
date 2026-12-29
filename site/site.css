@@ -163,7 +163,9 @@ thead th, tbody th { color: var(--ink); }
 thead th { font-weight: 600; }
 td { white-space: nowrap; }
 td strong { display: block; font-size: var(--copy); }
-pre { max-width: 60rem; overflow-x: auto; margin: var(--l) 0; padding: var(--l) var(--xl); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+td span { display: inline-block; font-size: .875rem; }
+:is(th, td):last-child { padding-inline-end: 0; }
+pre { max-width: 60rem; white-space: pre-wrap; margin: var(--l) 0; padding: var(--l) var(--xl); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
 .missing { display: grid; gap: var(--space); padding-block: var(--space); }
 .missing p { margin-block-start: var(--m); }
 .missing .button { width: fit-content; margin-block-start: var(--xl); }
@@ -213,7 +215,6 @@ footer .brand { margin-inline-end: auto; }
   #full { max-width: 390px; margin-inline: auto; }
 }
 @media (max-width: 380px) {
-  td { white-space: normal; }
   .actions .button { flex-basis: 100%; }
   #language { padding-inline: 0; }
 }
