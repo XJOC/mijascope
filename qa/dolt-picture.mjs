@@ -96,8 +96,8 @@ mkdirSync('picture', { recursive: true });
 const browser = await chromium.launch();
 for (const theme of ['light', 'dark']) {
   const context = await browser.newContext({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 2, locale: 'en-US', colorScheme: theme });
-  const login = await context.request.post(`${ORIGIN}/api/v1/auth/login`, { headers: { origin: ORIGIN }, data: ADMIN });
-  if (!login.ok()) throw new Error(`login: ${login.status()} ${await login.text()}`);
+  const [name, value] = cookie.split(/=(.*)/);
+  await context.addCookies([{ name, value, url: ORIGIN }]);
   const page = await context.newPage();
   await page.goto(`${ORIGIN}/dashboards/${board.id}`, { waitUntil: 'networkidle' });
   await sleep(4000);
