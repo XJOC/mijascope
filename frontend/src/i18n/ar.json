@@ -1676,7 +1676,7 @@
   "builder.note_blank": "اختر جدولاً واكتب عنواناً قبل الحفظ",
   "builder.note_broken": "في السؤال اختيار لا يعمل. أصلحه قبل الحفظ",
   "builder.note_unread": "يتاح الحفظ بعد قراءة جداول القاعدة الجديدة",
-  "builder.note_dashboard": "اختر اللوحة التي تُحفظ فيها البطاقة",
+  "builder.note_dashboard": "اختر لوحة للبطاقة أو أنشئ لوحة جديدة",
   "builder.note_detached": "مفصولة عن المنشئ، لم تُحفظ بعد",
   "builder.op.after": "بعد",
   "builder.op.before": "قبل",

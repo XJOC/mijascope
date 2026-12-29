@@ -998,7 +998,7 @@
   "builder.note_blank": "Escolha uma tabela e digite um título antes de salvar",
   "builder.note_broken": "Uma opção da pergunta não funciona. Corrija-a antes de salvar",
   "builder.note_unread": "Será possível salvar depois que as tabelas do novo banco de dados forem lidas",
-  "builder.note_dashboard": "Escolha o painel em que o cartão será salvo",
+  "builder.note_dashboard": "Escolha um painel para o cartão ou crie um",
   "builder.note_detached": "Desvinculado do construtor, ainda não salvo",
   "builder.op.after": "depois de",
   "builder.op.before": "antes de",

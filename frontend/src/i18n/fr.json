@@ -998,7 +998,7 @@
   "builder.note_blank": "Choisissez une table et donnez un titre avant d'enregistrer",
   "builder.note_broken": "Un choix de la question ne fonctionne pas. Corrigez-le avant d'enregistrer",
   "builder.note_unread": "L'enregistrement sera possible une fois les tables de la nouvelle base de données lues",
-  "builder.note_dashboard": "Choisissez le tableau de bord où enregistrer la carte",
+  "builder.note_dashboard": "Choisissez un tableau de bord pour la carte ou créez-en un",
   "builder.note_detached": "Détachée du générateur, pas encore enregistrée",
   "builder.op.after": "après le",
   "builder.op.before": "avant le",

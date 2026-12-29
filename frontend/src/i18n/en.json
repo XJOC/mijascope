@@ -1564,7 +1564,7 @@
   "builder.note_blank": "Pick a table and write a title before saving",
   "builder.note_broken": "A choice in the question does not work. Fix it before saving",
   "builder.note_unread": "Saving waits until the new database's tables are read",
-  "builder.note_dashboard": "Pick the dashboard the card is saved in",
+  "builder.note_dashboard": "Pick a dashboard for the card, or create one",
   "builder.note_detached": "Detached from the builder, not saved yet",
   "builder.op.after": "after",
   "builder.op.before": "before",

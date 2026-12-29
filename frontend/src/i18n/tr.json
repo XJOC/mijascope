@@ -973,7 +973,7 @@
   "builder.note_blank": "Kaydetmeden önce bir tablo seçin ve bir başlık yazın",
   "builder.note_broken": "Sorudaki bir seçim çalışmıyor. Kaydetmeden önce düzeltin",
   "builder.note_unread": "Yeni veritabanının tabloları okunduktan sonra kaydedebilirsiniz",
-  "builder.note_dashboard": "Kartın kaydedileceği panoyu seçin",
+  "builder.note_dashboard": "Kart için bir pano seçin veya yeni bir pano oluşturun",
   "builder.note_detached": "Oluşturucudan ayrıldı, henüz kaydedilmedi",
   "builder.op.after": "sonra",
   "builder.op.before": "önce",

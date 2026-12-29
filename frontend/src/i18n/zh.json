@@ -948,7 +948,7 @@
   "builder.note_blank": "保存前请选择数据表并填写标题",
   "builder.note_broken": "问题中有一个选项无法使用。请在保存前修复",
   "builder.note_unread": "读取新数据库的数据表后即可保存",
-  "builder.note_dashboard": "选择卡片保存所在的仪表板",
+  "builder.note_dashboard": "为卡片选择一个仪表板，或新建一个",
   "builder.note_detached": "已从构建器分离，尚未保存",
   "builder.op.after": "晚于",
   "builder.op.before": "早于",

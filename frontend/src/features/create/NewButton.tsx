@@ -117,7 +117,7 @@ function Creating({ kind, choices, databases, onClose }: CreatingProps) {
       <Suspense fallback={null}>
         {kind === 'draft'
           ? <DraftPreview folders={choices.buildable} databases={databases} onClose={onClose} />
-          : <CreateDialog kind={kind} choices={choices} onClose={onClose} />}
+          : <CreateDialog kind={kind} choices={choices} onClose={(made) => onClose(made === null ? null : `/${kind}s/${String(made)}`)} />}
       </Suspense>
     </ErrorBoundary>
   );
