@@ -39,10 +39,9 @@ store.chmod(0o444)
 PY
   docker run -d --name mijascope-trial \
     -p 127.0.0.1:18080:8080 \
-    -e PUBLIC_URL=http://localhost:18080 \
     --mount "type=bind,src=$PWD/mijascope-trial/orders.db,dst=/orders.db,readonly" \
     -e SALES_DB_FILE=sqlite:///orders.db \
-    ghcr.io/xjoc/mijhar:v2.20.0
+    ghcr.io/xjoc/mijhar:v2.20.1
 )
 ```
 
@@ -56,7 +55,7 @@ Start in the folder with the [extracted executable](deploy/install.md#4-install-
 ```sh
 (
   cd mijascope-trial || exit 1
-  BIND_ADDR=127.0.0.1:18080 PUBLIC_URL=http://localhost:18080 \
+  BIND_ADDR=127.0.0.1:18080 \
     DATABASE_PATH="$PWD/mijhar.db" SALES_DB_FILE="sqlite://$PWD/orders.db" \
     ../mijhar
 )
@@ -68,7 +67,7 @@ Leave the terminal open while you use the app. Keep the trial directory private.
 
 ## Connect the sample
 
-1. Open [localhost:18080](http://localhost:18080/) and create the local admin account. Use the exact address in the link.
+1. Open [localhost:18080](http://localhost:18080/) and create the local admin account.
 2. Open [Database connections](http://localhost:18080/settings/databases). Enter **Store** for the name, `store` for the identifier and select **SQLite**.
 3. Enter `SALES_DB_FILE` in the environment variable field. The command that started the app already supplied its value. Select **Add database**.
 4. Under **All databases**, open **Store** and select **Test connection**. Wait for **Connection succeeded**.

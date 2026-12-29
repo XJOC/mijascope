@@ -39,10 +39,9 @@ store.chmod(0o444)
 PY
   docker run -d --name mijascope-trial \
     -p 127.0.0.1:18080:8080 \
-    -e PUBLIC_URL=http://localhost:18080 \
     --mount "type=bind,src=$PWD/mijascope-trial/orders.db,dst=/orders.db,readonly" \
     -e SALES_DB_FILE=sqlite:///orders.db \
-    ghcr.io/xjoc/mijhar:v2.20.0
+    ghcr.io/xjoc/mijhar:v2.20.1
 )
 ```
 
@@ -56,7 +55,7 @@ PY
 ```sh
 (
   cd mijascope-trial || exit 1
-  BIND_ADDR=127.0.0.1:18080 PUBLIC_URL=http://localhost:18080 \
+  BIND_ADDR=127.0.0.1:18080 \
     DATABASE_PATH="$PWD/mijhar.db" SALES_DB_FILE="sqlite://$PWD/orders.db" \
     ../mijhar
 )
@@ -68,7 +67,7 @@ PY
 
 ## اربط بيانات المتجر
 
-1. افتح [localhost:18080](http://localhost:18080/) بالعنوان نفسه وأنشئ حساب المدير المحلي.
+1. افتح [localhost:18080](http://localhost:18080/) وأنشئ حساب المدير المحلي.
 2. افتح [اتصالات قواعد البيانات](http://localhost:18080/settings/databases). اكتب **المتجر** في حقل الاسم و`store` في حقل المعرّف، واختر **SQLite**.
 3. اكتب `SALES_DB_FILE` في حقل اسم متغير البيئة. حدّدنا قيمة المتغير في أمر التشغيل. اضغط **إضافة قاعدة**.
 4. من **كل قواعد البيانات** افتح **المتجر** واضغط **اختبار الاتصال**. انتظر ظهور **الاتصال ناجح**.

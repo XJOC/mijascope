@@ -31,7 +31,13 @@ Everything Mijhar keeps is in the `mijhar-data` volume: the database `mijhar.db`
 * Stop and start: `docker stop mijhar`, `docker start mijhar`. With `--restart unless-stopped` it also starts again with Docker.
 * Check that it runs: `curl http://localhost:8080/api/v1/health` answers `{"status":"ok"}`.
 
-**From other devices on your private network.** `-p 127.0.0.1:8080:8080` opens the port to this computer only. To open it to your network as well:
+The image is built for `linux/amd64` and `linux/arm64`. Replace `latest` with a version such as `v2.0.0` to pin it. `latest` is the newest stable release; pre-releases such as `v2.0.0-beta.1` never take it and are pulled only by their version.
+
+The runtime image includes Debian's glibc, time zones and the shell tools used for [backup and restore](backup.md). Run health checks from the host. The image omits the package manager and general debugging tools.
+
+### From other devices on your network
+
+`-p 127.0.0.1:8080:8080` opens the port to this computer only. To open it to your private network as well:
 
 1. Create the admin account on this computer first. Until it exists, anyone who can reach the page can take it.
 2. Run `docker rm -f mijhar`. Your data stays in the volume.
@@ -39,10 +45,6 @@ Everything Mijhar keeps is in the `mijhar-data` volume: the database `mijhar.db`
 4. On the other device, open that address: `http://192.168.1.20:8080`.
 
 Do not leave the address out of the option. `-p 8080:8080` opens the port on every network the computer is on, the internet included.
-
-The image is built for `linux/amd64` and `linux/arm64`. Replace `latest` with a version such as `v2.0.0` to pin it. `latest` is the newest stable release; pre-releases such as `v2.0.0-beta.1` never take it and are pulled only by their version.
-
-The runtime image includes Debian's glibc, time zones and the shell tools used for [backup and restore](backup.md). Run health checks from the host. The image omits the package manager and general debugging tools.
 
 ## 2. On a server: Docker with a settings file
 
@@ -227,7 +229,18 @@ After signing in as admin and [testing the database connection](#1-on-your-own-c
 
 ## 7. HTTPS
 
-The reverse proxy (nginx, Caddy or another) serves HTTPS on `PUBLIC_URL` and forwards every path to `127.0.0.1:8080`, passing the `Host` header unchanged. The server sends its scripts and styles already compressed and the data as it is, so turn on gzip in the proxy for `application/json` and `text/csv`. See `docs/deploy/https.md`.
+The reverse proxy (nginx, Caddy or another) serves HTTPS on `PUBLIC_URL` and forwards every path to `127.0.0.1:8080`, passing the `Host` header unchanged. The server sends its scripts and styles already compressed and the data as it is, so turn on gzip in the proxy for `application/json` and `text/csv`.
+
+With [Caddy](https://caddyserver.com/docs/quick-starts/reverse-proxy) this is the whole `/etc/caddy/Caddyfile`. Caddy gets the certificate and renews it by itself, once the name points to the server and ports 80 and 443 are open:
+
+```
+bi.example.com {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8080
+}
+```
+
+For nginx, copy the example in [the HTTPS guide](https.md#nginx). The text around it is in Arabic.
 
 ## 8. Sign-in with OIDC
 
