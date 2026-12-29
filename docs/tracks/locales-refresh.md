@@ -9,6 +9,7 @@
 3. **لغات جديدة:** `ko.json` و`id.json` و`it.json` و`fa.json`، وسطورها في `languages.ts`، وأرقام الفارسية في `index.ts`، وتجهيز خط الصفحة في `startup.ts`.
 4. **الفحص:** `scripts/check-rules.sh` و`scripts/i18n-baseline` و`justfile` وتحذير في `.github/workflows/release.yml`.
 5. **الوثائق:** `README.md` و`README.ar.md` و`docs/translating.md` و`docs/metabase-inventory.md` و`docs/progress.md` والتقرير.
+6. **بعد مراجعة الشاشات:** فاصل الآلاف بالإسبانية والإيطالية في `features/dashboards/charts/format.ts` واختباره، وأرقام صفحة نقل التخطيطات في `features/admin/layouts/layouts.ts`، والتفاف الكورية بين الكلمات في `styles/tokens.css`.
 
 ## القبول
 
