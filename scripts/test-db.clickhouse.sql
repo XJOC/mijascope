@@ -52,6 +52,11 @@ CREATE TABLE shop.hidden (id Int32) ENGINE = MergeTree ORDER BY id;
 CREATE VIEW shop.asked_with AS SELECT toString(getSetting('readonly')) AS level,
   toString(getSetting('cancel_http_readonly_queries_on_client_close')) AS cancels;
 CREATE TABLE other_db.secret (id Int32) ENGINE = MergeTree ORDER BY id;
+-- One row for each number, once `FINAL` or the server puts its rows together.
+CREATE TABLE shop.versions (id Int32, price Int32, version Int32)
+  ENGINE = ReplacingMergeTree(version) ORDER BY id;
+INSERT INTO shop.versions VALUES (1, 10, 1), (2, 20, 1);
+INSERT INTO shop.versions VALUES (1, 15, 2);
 
 -- Cells the page spells in its own way, each beside the ones it could be taken
 -- for: a press on one opens its rows and no others.
@@ -94,3 +99,4 @@ GRANT SELECT ON shop.asked_with TO reader, steady, locked, capped;
 GRANT SELECT ON shop.`odd"name` TO reader, steady, locked, capped;
 GRANT SELECT ON shop.`مبيعات` TO reader, steady, locked, capped;
 GRANT SELECT ON shop.marks TO reader, steady, locked, capped;
+GRANT SELECT ON shop.versions TO reader, steady, locked, capped;

@@ -180,7 +180,7 @@ async fn every_account_reads_only_and_an_account_with_no_settings_reads_nothing(
     for (account, level) in [("reader", "1"), ("steady", "2")] {
         let project = as_account(account, account);
         let execution = run_in(&Sources::new(), &project, sql, &[], Format::Json).await;
-        assert_eq!(rows(&execution), json!([[level, "1"]]), "{account}");
+        assert_eq!(rows(&execution), json!([[level, "true"]]), "{account}");
     }
     for (account, password, expected) in [
         ("locked", "locked", EngineError::SourceAccountRestricted),

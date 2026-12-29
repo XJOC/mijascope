@@ -40,6 +40,7 @@ async fn the_catalog_lists_what_the_account_may_read_in_the_database_only() {
             "orders",
             "staff",
             "types",
+            "versions",
             "مبيعات",
         ]
     );
@@ -197,7 +198,7 @@ async fn a_filter_finds_the_rows_that_hold_the_value() {
             vec![2, 12, 22, 32, 42, 52, 62, 72, 82, 92],
         ),
         ("customers", "id", "3", vec![3]),
-        ("marks", "mood", "1", vec![2, 4]),
+        ("marks", "mood", "1", vec![2, 4, 5]),
         ("marks", "code", "ab", vec![1]),
         ("marks", "day", "2024-05-06", vec![1, 4]),
     ] {

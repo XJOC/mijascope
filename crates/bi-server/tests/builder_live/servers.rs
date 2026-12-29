@@ -133,15 +133,20 @@ async fn fill_clickhouse(url: &str, shop: &Shop) -> Outcome<()> {
 }
 
 /// ClickHouse takes one statement in a request. The shared tables name no
-/// engine, and some of them no key.
+/// engine, and those with no key are kept in no order.
 async fn run_over_http(url: &str, db_name: &str, script: &str) -> Outcome<()> {
     let http = reqwest::Client::new();
-    for statement in script.split(';').filter(|text| !text.trim().is_empty()) {
-        let request = http.post(url).body(statement.to_owned()).query(&[
-            ("database", db_name),
-            ("default_table_engine", "MergeTree"),
-            ("create_table_empty_primary_key_by_default", "1"),
-        ]);
+    for statement in script.split(';').map(str::trim).filter(|s| !s.is_empty()) {
+        let in_order = !statement.starts_with("CREATE TABLE") || statement.contains("PRIMARY KEY");
+        let engine = if in_order {
+            ""
+        } else {
+            " ENGINE = MergeTree ORDER BY tuple()"
+        };
+        let request = http
+            .post(url)
+            .body(format!("{statement}{engine}"))
+            .query(&[("database", db_name), ("default_table_engine", "MergeTree")]);
         let answer = request.send().await?;
         if !answer.status().is_success() {
             return Err(format!("{}\n{statement:.200}", answer.text().await?).into());

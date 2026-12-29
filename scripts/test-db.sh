@@ -237,7 +237,7 @@ ask_postgres() {
 ask_clickhouse() {
   MIJHAR_TEST_URL="http://reader:reader@127.0.0.1:$1" \
     cargo test --no-fail-fast -p bi-engine --features bi-engine/live-clickhouse \
-    --test live_clickhouse --test live_clickhouse_explorer --test pressing "${@:2}"
+    --test live_clickhouse --test live_clickhouse_explorer --test live_clickhouse_words --test pressing "${@:2}"
 }
 
 ask_builder() {
