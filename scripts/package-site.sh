@@ -35,7 +35,8 @@ done
 stage=$(mktemp -d "$PWD/target/site-build.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 git archive HEAD frontend | tar -x -C "$stage"
-mkdir "$stage/frontend/mirror"
+mkdir "$stage/frontend/mirror" "$stage/site"
+cp "$out/home.js" "$stage/site/"
 cp site/demo/* "$stage/frontend/mirror/"
 lock="$PWD/Cargo.lock"
 (

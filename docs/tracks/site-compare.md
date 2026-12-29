@@ -16,6 +16,7 @@
 - `scripts/site-article.mjs` جديد. يحوّل ملف المقارنة إلى HTML.
 - `scripts/site-pages.mjs` يكتب الصفحات الأربع.
 - `site/site.js` ما تحتاج إليه كل صفحة، و`site/home.js` جديد لما يخص الصفحة الرئيسية وحدها.
+- `frontend/demo/explore.test.ts` يقرأ مدن الصفحة الرئيسية من `home.js`.
 - `site/index.html` يحمّل `home.js`، ورابط «المقارنة كاملة» يفتح الصفحة الجديدة.
 - `site/site.css` تنسيق المقال والجداول.
 - `site/sitemap.xml` العنوانان الجديدان.
