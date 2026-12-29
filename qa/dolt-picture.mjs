@@ -121,7 +121,7 @@ for (const theme of ['light', 'dark']) {
     await page.screenshot({ path: `picture/dashboard-${width}-${theme}.png` });
     if (width === 1440) {
       for (const [i, card] of cards.entries()) {
-        const cell = page.locator('.grid-cols-24 > *').filter({ hasText: card.title });
+        const cell = page.locator('section[data-card]').filter({ hasText: card.title });
         await cell.screenshot({ path: `picture/card-${slugs[i]}-${theme}.png` });
       }
       console.log(theme, (await page.innerText('body')).replace(/\n+/g, ' | '));
