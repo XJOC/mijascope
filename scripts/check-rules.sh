@@ -6,6 +6,7 @@
 # Usage: scripts/check-rules.sh [repo-dir]   check the files git tracks
 #        scripts/check-rules.sh --self-test  prove each rule fails on a bad file
 #        scripts/check-rules.sh --i18n-report  each language's completeness (just i18n)
+#        scripts/check-rules.sh --i18n-check   fail on a missing or outdated translation (just i18n-check)
 #
 # Plain bash 3.2 and POSIX tools only: it has to run on a stock macOS and on
 # Linux without installing anything.
@@ -19,6 +20,8 @@ APPROVED_DEPS="scripts/approved-deps.txt"
 I18N_DIR="frontend/src/i18n"
 AR_MESSAGES="$I18N_DIR/ar.json"
 EN_MESSAGES="$I18N_DIR/en.json"
+# The commit whose translations all said what its English said (docs/translating.md).
+I18N_BASELINE_FILE="scripts/i18n-baseline"
 
 SELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 
@@ -227,8 +230,26 @@ check_i18n_keys() {
   done
 }
 
-# Each language's share of the reference keys, then the keys it lacks.
+# The keys whose text in $2 is not what it was in commit $1.
+i18n_changed_keys() {
+  comm -3 <(git show "$1:$2" 2>/dev/null | sed 's/,$//' | sort) <(sed 's/,$//' "$2" | sort) | sed 's/^[[:space:]]*/  /' | i18n_keys /dev/stdin
+}
+
+# The keys of $2 that kept their text since commit $1 while the English changed.
+i18n_outdated() {
+  comm -12 <(i18n_changed_keys "$1" "$EN_MESSAGES") <(i18n_keys "$2") | comm -23 - <(i18n_changed_keys "$1" "$2")
+}
+
+i18n_baseline() {
+  base=$(cat "$I18N_BASELINE_FILE" 2>/dev/null)
+  if git cat-file -e "$base^{commit}" 2>/dev/null; then printf '%s' "$base"; fi
+}
+
+# Each language's share of the reference keys, then the keys it lacks and the
+# keys whose English changed under them.
 i18n_report() {
+  base=$(i18n_baseline)
+  if [ -z "$base" ]; then echo "outdated translations are not listed: the commit in $I18N_BASELINE_FILE is not in this clone"; fi
   ref=$(printf '%s\n%s\n' "$(i18n_keys "$AR_MESSAGES")" "$(i18n_keys "$EN_MESSAGES")" | sort -u)
   total=$(printf '%s\n' "$ref" | wc -l | tr -d ' ')
   for f in "$I18N_DIR"/*.json; do
@@ -236,7 +257,15 @@ i18n_report() {
     lacks=$(printf '%s' "$missing" | grep -c .)
     echo "${f##*/}: $(( (total - lacks) * 100 / total ))% ($((total - lacks)) of $total keys)"
     if [ "$lacks" -gt 0 ]; then printf '%s\n' "$missing" | sed 's/^/  missing: /'; fi
+    if [ -n "$base" ] && [ "$f" != "$EN_MESSAGES" ]; then i18n_outdated "$base" "$f" | sed 's/^/  outdated: /'; fi
   done
+}
+
+# For the moment before a release: a track may leave languages behind, a release should not.
+i18n_check() {
+  report=$(i18n_report)
+  printf '%s\n' "$report"
+  if printf '%s\n' "$report" | grep -Eq '^(  (missing|outdated):|outdated translations are not)'; then exit 1; fi
 }
 
 # Files that may hold Arabic letters in code, each with its reason. A shown
@@ -431,6 +460,25 @@ expect_result() {
   if ! printf '%s\n' "$out" | grep -Eq ": ${rule%%|*}: "; then printf 'no %s violation:\n%s\n' "${rule%%|*}" "$out"; fi
 }
 
+# English changes under two French texts and French follows one of them.
+expect_outdated() {
+  (
+    make_fixture "$1"
+    cd "$1" || exit
+    printf '{\n  "a": "1",\n  "b": "1",\n  "c": "1"\n}\n' | tee "$EN_MESSAGES" "$AR_MESSAGES" >"$I18N_DIR/fr.json"
+    git add -A
+    GIT_AUTHOR_NAME=a GIT_COMMITTER_NAME=a GIT_AUTHOR_EMAIL=a@example.invalid GIT_COMMITTER_EMAIL=a@example.invalid \
+      git -c commit.gpgsign=false commit -q --no-verify -m "chore: sample"
+    git rev-parse HEAD >"$I18N_BASELINE_FILE"
+    if ! (i18n_check) >/dev/null; then echo "an up to date language failed"; fi
+    printf '{\n  "a": "2",\n  "b": "2",\n  "c": "1"\n}\n' >"$EN_MESSAGES"
+    printf '{\n  "a": "2",\n  "b": "1",\n  "c": "1"\n}\n' >"$I18N_DIR/fr.json"
+    found=$(i18n_outdated "$(i18n_baseline)" "$I18N_DIR/fr.json")
+    if [ "$found" != "b" ]; then echo "expected b, got: $found"; fi
+    if (i18n_check) >/dev/null; then echo "an outdated language passed"; fi
+  )
+}
+
 self_test() {
   tmp=$(mktemp -d "${TMPDIR:-/tmp}/check-rules.XXXXXX") || exit 2
   trap 'rm -rf "$tmp"' EXIT
@@ -449,6 +497,8 @@ self_test() {
     reason=$(expect_result "$tmp/$name" "$rule")
     if [ -n "$reason" ]; then echo "self-test $name: $reason"; failed=1; fi
   done
+  reason=$(expect_outdated "$tmp/outdated")
+  if [ -n "$reason" ]; then echo "self-test outdated: $reason"; failed=1; fi
   if [ "$failed" -ne 0 ]; then exit 1; fi
   echo "check-rules self-test: OK"
 }
@@ -456,6 +506,7 @@ self_test() {
 case "${1:-}" in
   --self-test) self_test ;;
   --i18n-report) i18n_report ;;
-  -h | --help) sed -n '2,11p' "$0" ;;
+  --i18n-check) i18n_check ;;
+  -h | --help) sed -n '2,12p' "$0" ;;
   *) run_checks "${1:-.}" ;;
 esac

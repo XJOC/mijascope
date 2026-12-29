@@ -23,6 +23,10 @@ check-web:
 i18n:
     scripts/check-rules.sh --i18n-report
 
+# قبل كل إصدار: يفشل عند ترجمة ناقصة، أو ترجمة تغيّر أصلها الإنجليزي ولم تتغيّر
+i18n-check:
+    scripts/check-rules.sh --i18n-check
+
 # نسخة المتصفح من جدول الفروق بين القواعد في المنشئ (crates/bi-store/src/builder/dialect.rs)
 dialects:
     cargo run -q -p bi-store --example dialects > frontend/src/features/builder/dialects.json
