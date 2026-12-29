@@ -101,7 +101,7 @@ docker run -d --name mijhar --restart unless-stopped -p 127.0.0.1:8080:8080 -v m
 
 ## حجم التنزيل والذاكرة على Linux
 
-حجم حزمة Linux المضغوطة في [الإصدار ٢٫٢٠٫٠](https://github.com/XJOC/mijhar/releases/tag/v2.20.0) هو **13.81 MB** لمعمارية arm64 و**14.51 MB** لمعمارية amd64. بلغت الذاكرة المقيمة لعملية الخادم **14.03 MiB** على جهاز Linux بمعمارية arm64 في GitHub Actions قبل تشغيل أي استعلام للّوحات. هذا وسيط خمس تشغيلات جديدة، قسنا الذاكرة في كل منها بعد ثانية من أول فحص صحة ناجح.
+حجم حزمة Linux المضغوطة في [الإصدار ٢٫٢٠٫١](https://github.com/XJOC/mijhar/releases/tag/v2.20.1) هو **13.81 MB** لمعمارية arm64 و**14.52 MB** لمعمارية amd64. بلغت الذاكرة المقيمة لعملية الخادم **14.16 MiB** على جهاز Linux بمعمارية arm64 في GitHub Actions قبل تشغيل أي استعلام للّوحات. هذا وسيط خمس تشغيلات جديدة، قسنا الذاكرة في كل منها بعد ثانية من أول فحص صحة ناجح.
 
 [القياسات حسب الإصدار](docs/releases/history.md) · [اختبار حمل سابق على MySQL](docs/reports/readme-281.md) · [المقارنة مع Metabase](docs/metabase-comparison.ar.md)
 
