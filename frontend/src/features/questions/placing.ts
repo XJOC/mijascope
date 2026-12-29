@@ -8,7 +8,7 @@ import { defaultHeight } from '../editor/widgetInput';
 import { nextPosition } from '../editor/widgetList';
 
 /** The body that puts the question after the last card of the tab, or of a dashboard without tabs. */
-export function placing(view: DashboardView, question: Pick<QuestionSummary, 'id' | 'chart_type'>, tabId: number | null): NewCardPlace {
+export function placing(view: Pick<DashboardView, 'id' | 'widgets'>, question: Pick<QuestionSummary, 'id' | 'chart_type'>, tabId: number | null): NewCardPlace {
   const cards = tabWidgets(view.widgets, tabId === null ? null : { id: tabId });
   return {
     dashboard_id: view.id,

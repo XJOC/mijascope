@@ -2632,7 +2632,7 @@
   "question.add_to_board": "添加到仪表板",
   "question.add_to_board_title": "将“{name}”添加到仪表板",
   "question.board_list": "仪表板",
-  "question.no_board_to_add": "您有权编辑的文件夹中还没有仪表板。请先创建仪表板。",
+  "question.new_board_name": "新仪表板的名称",
   "question.edit": "编辑",
   "question.in_use": "有仪表板显示“{name}”时，无法将其移至回收站。",
   "question.in_use_next": "请先从使用该问题的所有仪表板中移除其卡片。",

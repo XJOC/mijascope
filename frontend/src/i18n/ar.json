@@ -3670,7 +3670,7 @@
   "question.add_to_board": "أضف إلى لوحة",
   "question.add_to_board_title": "أضف «{name}» إلى لوحة",
   "question.board_list": "اللوحات",
-  "question.no_board_to_add": "لا لوحة في مجلد تبني فيه. أنشئ لوحة أولاً.",
+  "question.new_board_name": "اسم اللوحة الجديدة",
   "question.edit": "تعديل السؤال",
   "question.in_use": "لا يُنقل «{name}» إلى المهملات وهو على لوحة.",
   "question.in_use_next": "احذف بطاقته من كل لوحة تستعمله أولاً.",
