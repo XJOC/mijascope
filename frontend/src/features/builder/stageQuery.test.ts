@@ -29,6 +29,7 @@ test('the sample of a running total adds up in the direction of the answer', () 
 
 test('join counts compare matching output rows and left rows even for an inner join', () => {
   const def = contractDef();
+  def.joins = def.joins.map((join) => ({ ...join, kind: 'inner' }));
   const counts = joinCounts(MYSQL, def, 0);
   expect(counts.before.joins).toHaveLength(0);
   expect(builderSql(MYSQL, counts.all)).toContain('LEFT JOIN');
