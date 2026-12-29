@@ -3397,6 +3397,7 @@
   "question.add_to_board_title": "Add “{name}” to a dashboard",
   "question.board_list": "Dashboards",
   "question.new_board_name": "New dashboard name",
+  "question.new_board_made": "This dashboard was created. The card is not on it yet.",
   "question.edit": "Edit question",
   "question.in_use": "“{name}” is not moved to the trash while a dashboard shows it.",
   "question.in_use_next": "Remove its card from every dashboard that uses it first.",

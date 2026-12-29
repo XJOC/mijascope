@@ -135,6 +135,10 @@ export function AddToDashboardDialog({ question, onClose }: { question: Question
   const { query, view, tabId, setTab, locked } = useTarget(isNew ? null : chosen);
   const fresh = useNewBoard(folder);
   const add = useAdd(question, tabId, fresh.make);
+  // The card was refused after its new board was made: the next try goes on that board, whose name is settled.
+  const left = fresh.made && !add.pending;
+  // Whoever sees the folder will see the card. With no list to name the folder, the field does.
+  const place = none && folder ? `${t('create.folder')}: ${pathName(folder)}` : undefined;
   const target = isNew ? null : view;
   const ready = !add.pending && (isNew ? fresh.named : target !== undefined && !locked);
 
@@ -157,8 +161,7 @@ export function AddToDashboardDialog({ question, onClose }: { question: Question
     >
       {!none && <PickList label={t('question.board_list')} items={items} chosen={chosen} onChoose={setChosen} />}
       {isNew && (
-        // Whoever sees the folder will see the card. With no list to name the folder, the field does.
-        <Field label={t('question.new_board_name')} hint={none && folder ? `${t('create.folder')}: ${pathName(folder)}` : undefined}>
+        <Field label={t('question.new_board_name')} hint={left ? t('question.new_board_made') : place}>
           {(field) => (
             <input {...field} value={fresh.name} disabled={add.pending || fresh.made} autoComplete="off" onChange={(event) => fresh.setName(event.target.value)} className={inputClass} />
           )}

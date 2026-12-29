@@ -2631,6 +2631,7 @@
   "question.add_to_board_title": "「{name}」をダッシュボードに追加",
   "question.board_list": "ダッシュボード",
   "question.new_board_name": "新しいダッシュボードの名前",
+  "question.new_board_made": "このダッシュボードは作成されましたが、カードはまだ追加されていません。",
   "question.edit": "編集",
   "question.in_use": "ダッシュボードに表示されている間は、「{name}」をゴミ箱に移動できません。",
   "question.in_use_next": "先に、この質問を使っているすべてのダッシュボードからカードを削除してください。",
