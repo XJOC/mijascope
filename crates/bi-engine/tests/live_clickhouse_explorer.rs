@@ -181,6 +181,9 @@ async fn a_search_reads_any_column_as_text_and_every_sign_as_itself() {
         ("marks", "price", "47.1", vec![1, 3]),
         ("marks", "price", "47.10", vec![1]),
         ("marks", "money", "100.0000", vec![4]),
+        // The other row has no value, and is not one that holds `null`.
+        ("types", "c_dec", "6.78", vec![1]),
+        ("types", "c_dec", "null", vec![]),
         ("marks", "day", "2024-05", vec![1, 2, 4]),
         ("marks", "list", "b\"c", vec![1, 5]),
     ] {
