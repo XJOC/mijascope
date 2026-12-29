@@ -1,5 +1,5 @@
-# Takes a picture of a dashboard over Dolt history with the published image.
-# It lives on this branch only and never reaches main.
+# Runs qa/dolt-picture.mjs: a MijaScope dashboard over the history of a Dolt
+# database, with the published images. The pictures are kept as an artifact.
 name: dolt picture
 
 on:

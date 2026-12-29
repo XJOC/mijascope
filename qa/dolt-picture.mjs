@@ -1,10 +1,20 @@
-// A dashboard over the history of a Dolt database, drawn by the published
-// image, and pictures of it in both themes. All data is generated.
+// Builds a MijaScope dashboard over the history of a Dolt database and takes
+// pictures of it. All data is generated; names and addresses are made up.
 //
-//   node qa/dolt-picture.mjs
+// It starts Dolt and MijaScope in Docker, makes a `shop` database with a few
+// months of commits, creates the dashboard through MijaScope's HTTP API, and
+// saves the pictures into ./picture. It needs Linux (host networking), Docker,
+// Node.js 22, and the ports 3307 and 8080 free:
+//
+//   npm install playwright@1
+//   npx playwright install --with-deps chromium
+//   node dolt-picture.mjs          # removes its two containers when done
+//   KEEP=1 node dolt-picture.mjs   # leaves them running so you can look around
+//
+// The passwords below are throwaway values for this local demo.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
-import { exit } from 'node:process';
+import { env } from 'node:process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
 
@@ -12,16 +22,20 @@ const ROOT = { user: 'root', password: 'sample-root' };
 const READER = { user: 'reader', password: 'sample-read' };
 const ADMIN = { email: 'admin@example.com', password: 'generated-admin-word' };
 const ORIGIN = 'http://127.0.0.1:8080';
+const DB_PORT = 3307;
+const [DB, APP] = ['dolt-picture-db', 'dolt-picture-mijascope'];
 
 const docker = (args, input) => execFileSync('docker', args, { input, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }).trim();
-docker(['run', '-d', '--name', 'db', '-p', '127.0.0.1:3306:3306', '-e', `DOLT_ROOT_PASSWORD=${ROOT.password}`, '-e', 'DOLT_ROOT_HOST=%', 'dolthub/dolt-sql-server:latest']);
+process.on('exit', () => { if (!env.KEEP) for (const name of [DB, APP]) try { docker(['rm', '-f', '-v', name]); } catch { /* never started */ } });
+docker(['run', '-d', '--name', DB, '-p', `127.0.0.1:${DB_PORT}:3306`, '-e', `DOLT_ROOT_PASSWORD=${ROOT.password}`, '-e', 'DOLT_ROOT_HOST=%', 'dolthub/dolt-sql-server:2.9.1']);
 const client = (sql, db = 'shop') =>
-  docker(['run', '--rm', '-i', '--network', 'host', 'mariadb:11.8', 'mariadb', '--skip-ssl', '-h127.0.0.1', '-P3306', `-u${ROOT.user}`, `-p${ROOT.password}`, '-N', '-B', ...(db ? [db] : [])], sql);
+  docker(['run', '--rm', '-i', '--network', 'host', 'mariadb:11.8', 'mariadb', '--skip-ssl', '-h127.0.0.1', `-P${DB_PORT}`, `-u${ROOT.user}`, `-p${ROOT.password}`, '-N', '-B', ...(db ? [db] : [])], sql);
 for (let i = 0; ; i += 1) {
   try { client('SELECT 1', ''); break; } catch (error) { if (i === 60) throw error; await sleep(2000); }
 }
 
 const PEOPLE = { nora: 'Nora Price <nora@example.com>', sam: 'Sam Stock <sam@example.com>', lina: 'Lina Buyer <lina@example.com>' };
+// One commit per step, dated and signed, so the history looks like real work.
 const commit = (day, who, message, changes) => {
   const at = `${day}T09:00:00`;
   client(`SET @@dolt_committer_date = '${at}'; ${changes} CALL dolt_commit('-Am', '${message}', '--date', '${at}', '--author', '${PEOPLE[who]}');`);
@@ -53,10 +67,10 @@ steps.forEach(([day, who, message, factor, ids], k) => commit(`2026-${day}`, who
 client(`CREATE USER '${READER.user}'@'%' IDENTIFIED BY '${READER.password}'; GRANT SELECT ON shop.* TO '${READER.user}'@'%';`, '');
 console.log(client('SELECT dolt_version()'), client('SELECT date, committer, message FROM dolt_log ORDER BY date'));
 
-docker(['run', '-d', '--name', 'scope', '--network', 'host', '-e', `PUBLIC_URL=${ORIGIN}`, 'ghcr.io/xjoc/mijhar:v2.20.2']);
+docker(['run', '-d', '--name', APP, '--network', 'host', '-e', 'BIND_ADDR=127.0.0.1:8080', '-e', `PUBLIC_URL=${ORIGIN}`, 'ghcr.io/xjoc/mijhar:v2.20.2']);
 for (let i = 0; ; i += 1) {
   if ((await fetch(`${ORIGIN}/api/v1/health`).catch(() => null))?.ok) break;
-  if (i === 100) { console.log(docker(['logs', 'scope'])); exit(1); }
+  if (i === 100) throw new Error(docker(['logs', APP]));
   await sleep(200);
 }
 
@@ -66,11 +80,11 @@ async function ask(method, path, body) {
   const set = answer.headers.getSetCookie().find(one => one.startsWith('mijhar_session='));
   if (set) cookie = set.split(';')[0];
   const text = await answer.text();
-  if (!answer.ok) throw new Error(`${method} ${path}: ${answer.status} ${text} ${body?.sql ?? ''}\n${docker(['logs', 'scope']).slice(-1500)}`);
+  if (!answer.ok) throw new Error(`${method} ${path}: ${answer.status} ${text} ${body?.sql ?? ''}\n${docker(['logs', APP]).slice(-1500)}`);
   return text ? JSON.parse(text) : null;
 }
 await ask('POST', '/auth/setup', { ...ADMIN, name: 'Admin' });
-const project = await ask('POST', '/admin/projects', { name: 'Shop', slug: 'shop', kind: 'mysql', db_name: 'shop', env_url_key: null, connection: { host: '127.0.0.1', port: 3306, ...READER }, max_connections: 2, max_rows: 5000, max_bytes: 1048576, query_timeout_ms: 10000, is_active: true });
+const project = await ask('POST', '/admin/projects', { name: 'Shop', slug: 'shop', kind: 'mysql', db_name: 'shop', env_url_key: null, connection: { host: '127.0.0.1', port: DB_PORT, ...READER }, max_connections: 2, max_rows: 5000, max_bytes: 1048576, query_timeout_ms: 10000, is_active: true });
 const folder = await ask('POST', '/admin/folders', { parent_id: null, name: 'Shop', sort_order: 0 });
 const board = await ask('POST', '/admin/dashboards', { folder_id: folder.id, title: 'Price list history', description: '', filters: [] });
 
@@ -82,8 +96,8 @@ const cards = [
   { title: 'Price changes on record', chart_type: 'kpi', width: 8, height: 1, x: null, y: ['Price changes'],
     sql_query: "SELECT COUNT(*) AS `Price changes` FROM dolt_diff_products WHERE diff_type = 'modified' AND from_price <> to_price" },
   { title: 'Biggest price changes', chart_type: 'table', width: 8, height: 2, x: 'Product', y: ['Change %'],
-    sql_query: "SELECT to_name AS `Product`, from_price AS `Before`, to_price AS `After`, ROUND((to_price - from_price) * 100 / from_price, 1) AS `Change %` FROM dolt_diff_products WHERE diff_type = 'modified' AND from_price <> to_price ORDER BY ABS((to_price - from_price) / from_price) DESC, to_commit_date DESC LIMIT 7" },
-  { title: 'Commits by author', chart_type: 'hbar', width: 16, height: 1, x: 'Author', y: ['Commits'],
+    sql_query: "SELECT to_name AS `Product`, from_price AS `Before`, to_price AS `After`, ROUND((to_price - from_price) * 100 / from_price, 1) AS `Change %` FROM dolt_diff_products WHERE diff_type = 'modified' AND from_price <> to_price ORDER BY ABS((to_price - from_price) / from_price) DESC, to_commit_date DESC LIMIT 5" },
+  { title: 'Commits by author', chart_type: 'bar', width: 16, height: 1, x: 'Author', y: ['Commits'],
     sql_query: "SELECT committer AS `Author`, COUNT(*) AS `Commits` FROM dolt_log WHERE email IN ('nora@example.com', 'sam@example.com', 'lina@example.com') GROUP BY committer ORDER BY `Commits` DESC" },
 ];
 for (const [position, { x, y, ...card }] of cards.entries()) {
@@ -94,15 +108,26 @@ for (const [position, { x, y, ...card }] of cards.entries()) {
 
 mkdirSync('picture', { recursive: true });
 const browser = await chromium.launch();
+const [name, value] = cookie.split(/=(.*)/);
+const slugs = ['average-price', 'price-changes', 'biggest-changes', 'commits-by-author'];
+// The whole dashboard at two window sizes, then each card on its own.
 for (const theme of ['light', 'dark']) {
-  const context = await browser.newContext({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 2, locale: 'en-US', colorScheme: theme });
-  const [name, value] = cookie.split(/=(.*)/);
-  await context.addCookies([{ name, value, url: ORIGIN }]);
-  const page = await context.newPage();
-  await page.goto(`${ORIGIN}/dashboards/${board.id}`, { waitUntil: 'networkidle' });
-  await sleep(4000);
-  await page.screenshot({ path: `picture/dashboard-${theme}.png` });
-  console.log(theme, (await page.innerText('body')).replace(/\n+/g, ' | '));
-  await context.close();
+  for (const [width, height] of [[1600, 900], [1440, 810]]) {
+    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, locale: 'en-US', colorScheme: theme });
+    await context.addCookies([{ name, value, url: ORIGIN }]);
+    const page = await context.newPage();
+    await page.goto(`${ORIGIN}/dashboards/${board.id}`, { waitUntil: 'networkidle' });
+    await sleep(3000);
+    await page.screenshot({ path: `picture/dashboard-${width}-${theme}.png` });
+    if (width === 1440) {
+      for (const [i, card] of cards.entries()) {
+        const cell = page.locator('.grid-cols-24 > *').filter({ hasText: card.title });
+        await cell.screenshot({ path: `picture/card-${slugs[i]}-${theme}.png` });
+      }
+      console.log(theme, (await page.innerText('body')).replace(/\n+/g, ' | '));
+    }
+    await context.close();
+  }
 }
 await browser.close();
+if (env.KEEP) console.log(`Open ${ORIGIN} and sign in as ${ADMIN.email} with ${ADMIN.password}`);
