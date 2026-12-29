@@ -4,7 +4,7 @@
 // In the sources, `data-ar` holds the Arabic of an element that contains
 // only text, and `data-ar-<name>` the Arabic value of the attribute `<name>`.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { article } from './site-article.mjs';
+import { ARTICLES, article } from './site-article.mjs';
 
 const TAG = /<[a-z][^<>]*>/gi;
 const MARK = / data-ar(?:-([a-z-]+))?="([^"]*)"/g;
@@ -69,7 +69,9 @@ const shared = Object.fromEntries(Object.entries({
   measures: /<ul>\s*<li>\s*<h3[\s\S]*?<\/ul>/,
   footer: /<footer[\s\S]*<\/footer>/,
 }).map(([name, part]) => [name, part.exec(home)?.[0]]));
-const comparison = fill(readFileSync('site/metabase.html', 'utf8'), 'home', shared);
-const text = file => article(readFileSync(`docs/${file}`, 'utf8'));
-write('metabase/', fill(inside('metabase', english(comparison)), 'article', text('metabase-comparison.md')));
-write('ar/metabase/', fill(inside('metabase', arabic(comparison)), 'article', text('metabase-comparison.ar.md')));
+const text = file => article(readFileSync(`docs/${file}.md`, 'utf8'));
+for (const [folder, document] of Object.entries(ARTICLES)) {
+  const page = fill(readFileSync(`site/${folder}.html`, 'utf8'), 'home', shared);
+  write(`${folder}/`, fill(inside(folder, english(page)), 'article', text(document)));
+  write(`ar/${folder}/`, fill(inside(folder, arabic(page)), 'article', text(`${document}.ar`)));
+}
