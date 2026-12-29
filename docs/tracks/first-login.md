@@ -38,7 +38,7 @@
 - `PROJECT_PLAN.md` سطرا الكوكي و`Origin` ورد `/auth/methods`.
 - `Cargo.toml` و`Cargo.lock` و`docs/releases/v2.20.1.md` و`docs/progress.md` رقم الإصدار وملاحظاته.
 - `README.md` و`README.ar.md` و`docs/try-store.md` و`docs/try-store.ar.md` رقم الإصدار، وحذف شرط «بالعنوان نفسه».
-- `site/index.html` سطر التثبيت على خادم، و`docs/launch-plan.md` الخطوة ٢.
+- `site/index.html` سطر التثبيت على خادم، و`docs/launch-plan.md` الخطوة ٢ وأدلة التثبيت بضغطة.
 - `docs/tracks/first-login.md` و`docs/reports/first-login.md`.
 
 ## الحدود
