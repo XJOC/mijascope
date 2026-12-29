@@ -1,0 +1,28 @@
+# Takes a picture of a dashboard over Dolt history with the published image.
+# It lives on this branch only and never reaches main.
+name: dolt picture
+
+on:
+  push:
+    branches: ["qa/dolt-picture"]
+
+permissions:
+  contents: read
+
+jobs:
+  picture:
+    name: picture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the browser
+        run: |
+          npm install --prefix qa --no-save --no-package-lock playwright@1
+          qa/node_modules/.bin/playwright install --with-deps chromium
+      - run: node qa/dolt-picture.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dolt-picture
+          path: picture/
