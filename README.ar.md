@@ -4,10 +4,10 @@
 
 # مِجهَر (MijaScope)
 
-**استكشف ما وراء الأرقام.**
+**لوحات بياناتك في 18 ميجا.**
 
-حوّل بياناتك إلى لوحات تفاعلية على خادمك. اتصل بقواعدك بصلاحية القراءة فقط، وانتقل من الرسم إلى الصفوف التي تفسّر الرقم.<br />
-[جرّب اللوحة في المتصفح](https://mijascope.pages.dev/?lang=ar#demo) · [أنشئ لوحة من ملف SQLite](docs/try-store.ar.md) · [نزّل مِجهَر لنظام Linux](https://github.com/XJOC/mijhar/releases/latest)
+بديل خفيف مفتوح المصدر عن Metabase، بواجهة عربية كاملة. شغّله على خادمك ليقرأ MySQL وMariaDB وPostgreSQL وSQLite دون أن يغيّرها.<br />
+[جرّب اللوحة في المتصفح](https://mijascope.pages.dev/ar/#demo) · [أنشئ لوحة من ملف SQLite](docs/try-store.ar.md) · [نزّل مِجهَر لنظام Linux](https://github.com/XJOC/mijhar/releases/latest)
 
 [![الإصدار](https://img.shields.io/github/v/release/XJOC/mijhar?style=flat-square&color=4cb5d5&label=الإصدار)](https://github.com/XJOC/mijhar/releases)
 [![الرخصة](https://img.shields.io/badge/الرخصة-MIT-4cb5d5?style=flat-square)](LICENSE)
@@ -25,6 +25,16 @@
 مبيعات حسب القناة · بيانات تجريبية · نسخة التطوير · [عرض&nbsp;الجوال](docs/assets/mobile-ar-light.png)
 
 </div>
+
+## أخف من Metabase
+
+| | مِجهَر ٢٫٢٠٫٠ | Metabase 0.66.3.5 |
+| --- | ---: | ---: |
+| حجم التنزيل | **18 ميجابايت** | 867 ميجابايت |
+| أول تشغيل | **0.3 ثانية** | 38 ثانية |
+| الذاكرة عند الخمول | **16 ميجابايت** | 1.7 جيجابايت |
+
+وسيط خمس جولات لكل أداة بالإعدادات الافتراضية، على خوادم Linux نظيفة بأربعة معالجات وذاكرة 16 جيجابايت، قبل وصل أي قاعدة. ويعمل مِجهَر على خادم بذاكرة 1 جيجابايت، وهناك نفدت ذاكرة Metabase في الجولات الخمس كلها. [كيف قسنا، وما يتفوّق فيه Metabase](docs/metabase-comparison.ar.md)
 
 ## الجديد في ٢٫٢٠
 
@@ -83,7 +93,7 @@ docker run -d --name mijhar --restart unless-stopped -p 127.0.0.1:8080:8080 -v m
 
 حجم حزمة Linux المضغوطة في [الإصدار ٢٫٢٠٫٠](https://github.com/XJOC/mijhar/releases/tag/v2.20.0) هو **13.81 MB** لمعمارية arm64 و**14.51 MB** لمعمارية amd64. بلغت الذاكرة المقيمة لعملية الخادم **14.03 MiB** على جهاز Linux بمعمارية arm64 في GitHub Actions قبل تشغيل أي استعلام للّوحات. هذا وسيط خمس تشغيلات جديدة، قسنا الذاكرة في كل منها بعد ثانية من أول فحص صحة ناجح.
 
-[القياسات حسب الإصدار](docs/releases/history.md) · [اختبار حمل سابق على MySQL](docs/reports/readme-281.md) · [مقارنة سابقة مع Metabase في Docker](docs/reports/readme-launch.md)
+[القياسات حسب الإصدار](docs/releases/history.md) · [اختبار حمل سابق على MySQL](docs/reports/readme-281.md) · [المقارنة مع Metabase](docs/metabase-comparison.ar.md)
 
 ## الترقية إلى ٢٫٢٠
 
