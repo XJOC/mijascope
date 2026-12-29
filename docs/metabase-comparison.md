@@ -6,9 +6,9 @@ MijaScope is a light, open-source alternative to Metabase. Choose **MijaScope** 
 
 ## What we measured
 
-MijaScope v2.20.0 and Metabase v0.66.3.5, the newest releases on December 29, 2026. Each figure is the median of five runs, with the lowest and highest in brackets.
+MijaScope v2.20.0 and Metabase v0.66.3.5, the newest releases when we measured on December 29, 2026. Each figure is the median of five runs, with the lowest and highest in brackets.
 
-| | Processor | MijaScope | Metabase |
+| | CPU | MijaScope | Metabase |
 | --- | --- | ---: | ---: |
 | Download | amd64 | **17.71 MB** | **866.72 MB** |
 | Download | arm64 | **16.88 MB** | **866.65 MB** |
