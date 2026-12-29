@@ -1,8 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { request } from './api';
-import { render } from './sql';
+import { execute, render } from './sql';
 import { state } from './state';
+import type { BuilderDef } from '../src/api/builder';
 import type { DashboardView, Me, Question } from '../src/api/types';
+
+// The database runs in a worker of the browser. `check.mjs` tries the built one.
+vi.mock('./sql', async (original) => ({
+  ...await original<typeof import('./sql')>(),
+  execute: vi.fn(() => Promise.resolve({ columns: [], rows: [], truncated: false })),
+}));
 
 const send = (method: string, path: string, input?: unknown) => request(path, { method, body: JSON.stringify(input) });
 const get = (path: string) => send('GET', path);
@@ -37,7 +44,20 @@ describe('isolated website session', () => {
     expect(state.dashboards[0]?.widgets[4]?.title).toBe('Edited');
     expect(state.saved.find(s => s.id === 14)?.title).toBe('Edited');
   });
+  it('writes a question as its own database reads it', async () => {
+    const day = { table: 'orders', name: 'day' };
+    const builder: BuilderDef = {
+      version: 1, table: 'orders', joins: [], computed: [], conditions: [], measures: [{ fn: 'count', as: 'orders' }],
+      breakdowns: [{ column: day, bucket: 'month', as: 'month' }], columns: [], sort: [], limit: null,
+    };
+    expect((await send('POST', '/projects/1/preview-sql', { builder, values: {} })).ok).toBe(true);
+    expect(vi.mocked(execute).mock.lastCall?.[0]).toContain("DATE(`orders`.`day`, 'start of month') AS `month`");
+  });
   it('quotes text filters and drops absent optional filters', () => {
     expect(render('SELECT {{name}} [[WHERE city = {{city}}]]', { name: ["O'Neil"] })).toBe("SELECT 'O''Neil' ");
+  });
+  it('fills a filter whatever its name is', () => {
+    const sql = 'SELECT 1 [[WHERE city IN ({{ المدينة }})]] [[AND day >= {{from-day}}]]';
+    expect(render(sql, { المدينة: ['مكة', 'جدة'] })).toBe("SELECT 1 WHERE city IN ('مكة','جدة') ");
   });
 });

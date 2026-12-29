@@ -41,6 +41,8 @@ interface DatabaseSelectProps {
   onChange: (id: number) => void;
   /** The list holds only what this person's role uses, and says so. */
   usedOnly: boolean;
+  /** The question as it stands keeps some database out of the list, and that is said too. */
+  held: boolean;
 }
 
 /**
@@ -48,8 +50,9 @@ interface DatabaseSelectProps {
  * side. One that is off stays in the list, marked, so a card already on it opens as it is; its preview then says why it
  * does not run.
  */
-export function DatabaseSelect({ value, databases, onChange, usedOnly }: DatabaseSelectProps) {
+export function DatabaseSelect({ value, databases, onChange, usedOnly, held }: DatabaseSelectProps) {
   const id = useId();
+  const notes = [...(usedOnly ? [t('build.databases_used')] : []), ...(held ? [t('build.databases_held')] : [])];
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-2">
       <label htmlFor={id} className="shrink-0 text-label font-medium text-ink-2">
@@ -63,7 +66,7 @@ export function DatabaseSelect({ value, databases, onChange, usedOnly }: Databas
           </option>
         ))}
       </select>
-      {usedOnly && <p className="w-full py-1 text-label-small text-muted">{t('build.databases_used')}</p>}
+      {notes.length > 0 && <p className="w-full py-1 text-label-small text-muted text-pretty">{notes.join(' ')}</p>}
     </div>
   );
 }

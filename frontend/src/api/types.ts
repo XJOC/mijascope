@@ -202,7 +202,7 @@ export interface UserUpdate {
   is_active: boolean;
 }
 
-/** Matches the `projects.kind` CHECK; the server accepts only "mysql" for now. */
+/** Matches the `projects.kind` CHECK. */
 export type SourceKind = 'mysql' | 'postgres' | 'sqlite';
 
 /** What the screen saved for a project that connects from its own fields; the password is never returned. */

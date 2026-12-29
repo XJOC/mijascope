@@ -2,17 +2,18 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { expect, test, vi } from 'vitest';
 
-import type { BuilderDef } from '../../api/builder';
+import type { BuilderCondition, BuilderDef } from '../../api/builder';
 import type { DashboardFilter } from '../../api/types';
-import { t } from '../../i18n';
+import { t, type MessageKey } from '../../i18n';
 import { formula } from './ComputedPanel';
 import { emptyDef } from './defOps';
+import { DIALECTS } from './dialect';
 import { buildLabelIndex } from './labels';
 import { findMissing } from './missing';
 import DeskLayout, { type DeskLayoutProps } from './DeskLayout';
 import { shopSchema } from './testSchema';
 import { schemaQuery } from './testShelf';
-import { bareDef, contractDef } from './testDefs';
+import { bareDef, contractDef, MYSQL } from './testDefs';
 
 // The start page is its own file with its own tests.
 vi.mock('./TableStart', () => ({ TableStart: () => 'start-stub' }));
@@ -24,6 +25,7 @@ function desk(change: Partial<DeskLayoutProps>): string {
     def: contractDef(),
     onDef: () => undefined,
     projectId: 1,
+    dialect: MYSQL,
     filters,
     schema: schemaQuery('ready'),
     labels: new Map(),
@@ -50,7 +52,7 @@ function desk(change: Partial<DeskLayoutProps>): string {
 }
 
 function render(def: BuilderDef, state: 'ready' | 'loading' | 'failed' = 'ready', labels = buildLabelIndex(undefined, shopSchema())): string {
-  return desk({ def, schema: schemaQuery(state), labels, missing: findMissing(def, shopSchema(), filters) });
+  return desk({ def, schema: schemaQuery(state), labels, missing: findMissing(MYSQL, def, shopSchema(), filters) });
 }
 
 const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
@@ -137,10 +139,26 @@ test('a column that left the table turns its pill red, struck through, and the s
   expect(text(html)).toContain(t('builder.remedy.condition'));
 });
 
-test('a filter the dashboard lost is marked the same way', () => {
-  const def: BuilderDef = { ...bareDef(), conditions: [{ column: { table: 'orders', name: 'status' }, op: 'filter', filter: 'region' }] };
-  const html = render(def);
-  expect(text(html)).toContain(t('builder.missing_filter').split('{filter}')[0] ?? '');
+test.each<[string, BuilderCondition, MessageKey]>([
+  ['the dashboard lost', { column: { table: 'orders', name: 'status' }, op: 'filter', filter: 'region' }, 'builder.missing_filter'],
+  ['of another kind', { column: { table: 'orders', name: 'created_at' }, op: 'filter_month', filter: 'city' }, 'builder.missing_filter_kind'],
+])('a filter %s marks its condition, and calls no column gone that is still there', (_, condition, note) => {
+  const html = render({ ...bareDef(), conditions: [condition] });
+  expect(html).toContain('bg-down-wash text-down');
+  expect(text(html)).toContain(t(note).split('{filter}')[1] ?? note);
+  expect(html).not.toContain('line-through');
+  expect(text(html)).not.toContain(t('builder.gone'));
+  // Its editor has no other column to pick, only a fixed value in the filter's place.
+  expect(text(html)).toContain(t('builder.remedy.filter'));
+  expect(text(html)).not.toContain(t('builder.remedy.condition'));
+});
+
+test('what is wrong with a filter calls it what its pill calls it, and a lost one by the name that is left', () => {
+  const note = (condition: BuilderCondition) => /<p[^>]*text-down[^>]*>(.*?)<\/p>/.exec(render({ ...bareDef(), conditions: [condition] }))?.[1] ?? '';
+  const kind = note({ column: { table: 'orders', name: 'created_at' }, op: 'filter_month', filter: 'city' });
+  expect(kind.replace(/<[^>]+>/g, '')).toContain(t('roles.quoted').replace('{name}', 'المدينة'));
+  expect(kind).not.toContain('city');
+  expect(text(note({ column: { table: 'orders', name: 'status' }, op: 'filter', filter: 'region' }))).toContain('region');
 });
 
 test('a pill says the admin name alone, and the original where there is none', () => {
@@ -189,8 +207,17 @@ test('conditions say how they hold together, and a breakdown says how it is read
 });
 
 test('quick calculations reject invalid operands and protect division', () => {
-  expect(formula('amount', 'divide', '0', true)).toBe('');
-  expect(formula('amount', 'plus', '1 + 10', true)).toBe('');
-  expect(formula('amount', 'divide', 'units', false)).toBe('amount / NULLIF(units, 0)');
-  expect(formula('amount', 'discount', '15', true)).toBe('amount * (1 - 15 / 100)');
+  expect(formula(MYSQL, 'amount', 'divide', '0', true)).toBe('');
+  expect(formula(MYSQL, 'amount', 'plus', '1 + 10', true)).toBe('');
+  expect(formula(MYSQL, 'amount', 'divide', 'units', false)).toBe('amount / NULLIF(units, 0)');
+  expect(formula(MYSQL, 'amount', 'discount', '15', true)).toBe('amount * (1 - 15 / 100)');
+});
+
+test('where whole numbers divide to a whole number, a quick calculation keeps the fraction', () => {
+  expect(formula(DIALECTS.postgres, 'amount', 'divide', 'units', false)).toBe('CAST(amount AS NUMERIC) / NULLIF(units, 0)');
+  expect(formula(DIALECTS.sqlite, 'amount', 'divide', 'units', false)).toBe('CAST(amount AS REAL) / NULLIF(units, 0)');
+  for (const kind of ['postgres', 'sqlite'] as const) {
+    expect(formula(DIALECTS[kind], 'amount', 'discount', '15', true)).toBe('amount * (1 - 15 / 100.0)');
+    expect(formula(DIALECTS[kind], 'amount', 'plus', 'units', false)).toBe('amount + units');
+  }
 });

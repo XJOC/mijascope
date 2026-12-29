@@ -22,7 +22,7 @@ use crate::routes::admin::tabs as tabs_route;
 use crate::routes::admin::widgets::build::Saved;
 use crate::routes::admin::widgets::place::authorized_question;
 use crate::routes::admin::widgets::require_admin_source;
-use crate::routes::build::{BuildUser, require_no_sql, written};
+use crate::routes::build::{BuildUser, question_sql, require_no_sql};
 use crate::routes::catalog::placement::{self, CopiedMetric};
 use crate::routes::input::{JsonBody, PathParams, not_blank, require};
 use crate::state::AppState;
@@ -181,7 +181,7 @@ async fn check_own(
         return Saved::from(card).check_pivot(state, builder).await;
     }
     // An admin may have saved other SQL beside the same definition.
-    require_no_sql(written(def, &database)? != card.sql_query)
+    require_no_sql(question_sql(def, &database)? != card.sql_query)
 }
 
 /// All or nothing, under the write lock, and only while the board is still what

@@ -133,9 +133,7 @@ function WidgetLoader({ dashboardId, widgetId }: WidgetLoaderProps) {
       </PagePadding>
     );
   }
-  // A new card on a MySQL database starts in the question builder; any other starts as SQL.
-  const kind = databases.find((item) => item.id === databaseId)?.kind;
-  const entry = { builder: kind === 'mysql', table: null, needsDashboard: false };
+  const entry = { builder: true, table: null, needsDashboard: false };
   return (
     <CardEditor
       key={widgetId ?? 'new'}

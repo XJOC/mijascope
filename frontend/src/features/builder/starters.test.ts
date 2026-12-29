@@ -6,21 +6,22 @@ import { applyColumnAction } from './columnActions';
 import { isWritten } from './defaultNames';
 import { saveMeasure } from './defOps';
 import { inOpeningOrder, rowsOf, starters } from './starters';
+import { MYSQL } from './testDefs';
 import { shopSchema } from './testSchema';
 import { validateBuilderDef } from './validate';
 
 test('the catalog supplies valid questions, including the actual key of a related table', () => {
   const schema = shopSchema();
-  const examples = starters(schema);
+  const examples = starters(MYSQL, schema);
   expect(examples.flatMap((def) => def.measures)).toContainEqual({ fn: 'sum', column: { table: 'orders', name: 'total' }, as: 'sum_total' });
   // Named as a person's own choices are, so they follow a change the same way.
   expect(examples.flatMap((def) => [...def.measures, ...def.breakdowns]).filter(isWritten)).toEqual([]);
   expect(examples.some((def) => def.joins[0]?.column === 'customer_id')).toBe(true);
   for (const def of examples) {
-    expect(findMissing(def, schema, [])).toEqual([]);
+    expect(findMissing(MYSQL, def, schema, [])).toEqual([]);
     expect(validateBuilderDef(def)).toEqual([]);
   }
-  expect(starters({ tables: [] })).toEqual([]);
+  expect(starters(MYSQL, { tables: [] })).toEqual([]);
 });
 
 test('a table opens on its newest rows, unless it has no date or is too large to be read by itself', () => {
@@ -36,7 +37,7 @@ test('an order somebody asks for takes the place of the opening one, and one mor
   const schema = shopSchema();
   const opened = rowsOf('orders', schema);
   const by = (def: typeof opened, name: string, more = false) => {
-    const next = applyColumnAction(def, schema, { ref: { table: 'orders', name }, join: null }, { zone: 'sort', more });
+    const next = applyColumnAction(MYSQL, def, schema, { ref: { table: 'orders', name }, join: null }, { zone: 'sort', more });
     return 'def' in next ? next.def : def;
   };
   expect(inOpeningOrder(opened, schema)).toBe(true);

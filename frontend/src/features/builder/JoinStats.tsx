@@ -13,7 +13,7 @@ interface Counts { before: number; all: number; hits: number }
 /** "أثر الربط": how many rows there were before the join, and what it did to them. */
 export function JoinStats({ index }: { index: number }) {
   const env = useBuilderEnv();
-  const request = joinCounts(env.def, index);
+  const request = joinCounts(env.dialect, env.def, index);
   const [counts, setCounts] = useState<Counts | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);

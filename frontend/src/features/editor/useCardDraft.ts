@@ -1,12 +1,13 @@
 import { useState, type Dispatch, type SetStateAction } from 'react';
 
-import type { DashboardFilter, FilterValues } from '../../api/types';
+import type { DashboardFilter, FilterValues, WorkspaceDatabase } from '../../api/types';
 import type { MessageKey } from '../../i18n';
 import { builderSql } from '../builder/builderSql';
 import { emptyDef, withTable } from '../builder/defOps';
 import { readFilterValues } from '../dashboards/filters';
 import { useSubject } from '../questions/words';
 import { useWorkspaceTree } from '../workspace/useWorkspaceTree';
+import { dialectOf } from './cardAccess';
 import { builderStatus, editorStatus, type EditorStatus } from './editorStatus';
 import { periodIssue } from './periodEditor';
 import { analysisPreview, usesBuilderSummary } from './previewInput';
@@ -18,7 +19,7 @@ import { emptyWidget, setupProblem, summaryBuilder, validateWidget, widgetToForm
 
 /** How the editor was opened when there is nothing saved yet. */
 export interface CardEntry {
-  /** A new card on a MySQL project starts in the question builder. */
+  /** It starts in the question builder, and not in SQL. */
   builder: boolean;
   /** A table to start the question from, when the explorer sent one. */
   table: string | null;
@@ -37,6 +38,8 @@ export interface DraftSave {
 export interface DraftHost {
   /** The saved content; null for a new card or question. */
   saved: SavedContent | null;
+  /** The databases it may be put on, each of which has its own way to write a question's SQL. */
+  databases: readonly WorkspaceDatabase[];
   /** The filters the SQL and the builder may name: the dashboard's, or the question's. */
   filters: readonly DashboardFilter[];
   /** Where cancel goes. */
@@ -50,8 +53,16 @@ export interface DraftHost {
   asksName?: boolean;
 }
 
+/**
+ * The form with the SQL its question writes on the database it is on now. That is not always the text it holds: a
+ * card saved by an older generator opens with the new one, so the next save stores it.
+ */
+function withSql(form: WidgetForm, databases: DraftHost['databases']): WidgetForm {
+  return form.builder === null ? form : { ...form, sql_query: builderSql(dialectOf(databases, form.project_id), form.builder) };
+}
+
 /** The content as saved: what was saved as it is, a new one empty, in the builder when it starts there. */
-function startingForm(saved: SavedContent | null, databaseId: number, entry: CardEntry): WidgetForm {
+function startingForm({ saved, databases }: DraftHost, databaseId: number, entry: CardEntry): WidgetForm {
   if (saved !== null) {
     return widgetToForm(saved);
   }
@@ -59,19 +70,13 @@ function startingForm(saved: SavedContent | null, databaseId: number, entry: Car
     return emptyWidget(databaseId);
   }
   const def = entry.table === null ? emptyDef() : withTable(emptyDef(), entry.table);
-  return { ...emptyWidget(databaseId, def), sql_query: builderSql(def) };
-}
-
-/**
- * A card that opens in the builder shows the SQL its question writes now, which the saved text may not match
- * (a newer generator): the form carries the new text, so the next save stores it.
- */
-function openedForm(saved: WidgetForm): WidgetForm {
-  return saved.builder === null ? saved : { ...saved, sql_query: builderSql(saved.builder) };
+  return withSql(emptyWidget(databaseId, def), databases);
 }
 
 interface StatusInput {
   form: WidgetForm;
+  /** It is on another database than the one it was opened on. */
+  moved: boolean;
   /** A blank title holds the save: nothing offers a name and nobody will ask for one. */
   nameless: boolean;
   preview: Preview;
@@ -85,7 +90,7 @@ interface StatusInput {
 }
 
 /** One primary at a time: the builder's rule for a builder card, the editor's for a SQL one. */
-function draftStatus({ form, nameless, preview, builder, entry, sqlNewerThanRun, access, dirty, issue }: StatusInput): EditorStatus {
+function draftStatus({ form, moved, nameless, preview, builder, entry, sqlNewerThanRun, access, dirty, issue }: StatusInput): EditorStatus {
   const invalid = validateWidget(form);
   const state = {
     dirty,
@@ -98,7 +103,7 @@ function draftStatus({ form, nameless, preview, builder, entry, sqlNewerThanRun,
   };
   const auto = form.visual_config.period ? !builder.runnable : builder.verdict?.auto === true;
   const status = builder.active
-    ? builderStatus(state, { auto, broken: builder.broken, needsDashboard: entry.needsDashboard })
+    ? builderStatus(state, { auto, broken: builder.broken, needsDashboard: entry.needsDashboard, unread: moved && builder.schema.data === undefined })
     : editorStatus(state);
   // A card taken out of the builder says so until it is saved, since going back is still possible.
   const detached = !builder.active && builder.canReattach && status.note === 'editor.note_dirty';
@@ -120,14 +125,15 @@ interface RunInput {
 }
 
 function useDraftRuns({ form, saved, access, host, values, setForm }: RunInput) {
-  const { filters, runPath } = host;
+  const { databases, filters, runPath } = host;
   const { visual_config: visual } = form;
   const card = useSubject() === 'card';
   const tree = useWorkspaceTree();
   const source = tree.isSuccess ? summaryBuilder(form, tree.data.databases, access) : null;
   const analysis = analysisPreview({ ...form, builder: source }, filters, values);
   const raw = { ...usePreview(), analysis };
-  const builder = useBuilderCard({ form, setForm, isNew: !host.saved, preview: raw, filters, values, access });
+  const dialect = dialectOf(databases, form.project_id);
+  const builder = useBuilderCard({ form, setForm, isNew: !host.saved, dialect, preview: raw, filters, values, access });
   const periodSource = card && source && !builder.schema.isError
     ? { builder: source, schema: builder.schema.data, filters, values }
     : undefined;
@@ -154,15 +160,15 @@ function useDraftRuns({ form, saved, access, host, values, setForm }: RunInput) 
  * `databaseId` is where a new one starts.
  */
 export function useCardDraft(host: DraftHost, databaseId: number, entry: CardEntry, access: CardAccess) {
-  const { filters } = host;
+  const { databases, filters } = host;
   const [saved] = useState<WidgetForm>(() => {
-    const starting = startingForm(host.saved, databaseId, entry);
+    const starting = startingForm(host, databaseId, entry);
     // Without the saved SQL, the question's own text is what the card opens with, and nothing has changed yet.
-    return access === 'admin' && !usesBuilderSummary(starting.visual_config) ? starting : openedForm(starting);
+    return access === 'admin' && !usesBuilderSummary(starting.visual_config) ? starting : withSql(starting, databases);
   });
   // What the editor holds before anyone touches it: unsaved changes are measured from here, not from the stored
   // text, or a question written by an older generator or an import would open as changed.
-  const [opened, setOpened] = useState<WidgetForm>(() => openedForm(saved));
+  const [opened, setOpened] = useState<WidgetForm>(() => withSql(saved, databases));
   const [form, setForm] = useState<WidgetForm>(opened);
   const [values, setValues] = useState<FilterValues>(() =>
     saved.visual_config.period ? readFilterValues(filters, new URLSearchParams()) : {},
@@ -184,7 +190,8 @@ export function useCardDraft(host: DraftHost, databaseId: number, entry: CardEnt
   const dirty = host.alsoChanged === true || JSON.stringify(form) !== JSON.stringify(opened);
   const nameless = name === '' && host.asksName !== true;
   // A new question with a table is worth saving as it stands.
-  const status = draftStatus({ form, nameless, preview, builder, entry, sqlNewerThanRun, access, dirty: dirty || isNew, issue });
+  const moved = form.project_id !== saved.project_id;
+  const status = draftStatus({ form, moved, nameless, preview, builder, entry, sqlNewerThanRun, access, dirty: dirty || isNew, issue });
   return {
     form,
     setForm,
@@ -207,12 +214,14 @@ export function useCardDraft(host: DraftHost, databaseId: number, entry: CardEnt
     builder,
     run,
     /**
-     * Another database: the shown result came from the old one, so the
-     * preview runs again at once when there is SQL to run.
+     * Another database: the shown result came from the old one, so SQL runs again at once when there is any. A
+     * question is written anew and runs once its tables are read, or when it is asked for; until then it has no answer.
      */
     setDatabase: (database: number) => {
-      setForm((current) => ({ ...current, project_id: database }));
-      if (access !== 'looks' && form.sql_query.trim() !== '' && !builder.active) {
+      setForm((current) => withSql({ ...current, project_id: database }, databases));
+      if (builder.active) {
+        preview.reset();
+      } else if (access !== 'looks' && form.sql_query.trim() !== '') {
         runOn(database);
       }
     },

@@ -1,4 +1,5 @@
 import type { MessageKey } from '../../i18n';
+import { nameFits, type Dialect } from './dialect';
 import { exprRule, isDateText, isNumberText, likeValueRule, nameRule, textLength, valueRule } from './validateText';
 
 /** The kind of text a field holds, which decides the rules the contract applies to it. */
@@ -35,6 +36,14 @@ export function textProblem(kind: TextKind, text: string): MessageKey | null {
     return textLength(text) === 0 ? 'builder.err.required' : TOO_LONG[kind];
   }
   return BAD_CHARS[kind];
+}
+
+/**
+ * The same for a name in the answer. A database that keeps less of a name than the contract speaks first: shortened to
+ * the contract's length, the name would still be too long for it.
+ */
+export function nameProblem(d: Dialect, name: string): MessageKey | null {
+  return nameFits(d, name) ? textProblem('name', name) : 'builder.err.name_bytes';
 }
 
 export function numberProblem(text: string): MessageKey | null {

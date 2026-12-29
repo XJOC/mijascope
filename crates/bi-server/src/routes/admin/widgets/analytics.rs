@@ -18,7 +18,7 @@ use crate::auth::BrowserAccess;
 use crate::error::AppError;
 use crate::query::unattended::require_independent;
 use crate::rbac::locks::require_unlocked;
-use crate::routes::build::{BuildUser, require_no_sql, written};
+use crate::routes::build::{BuildUser, question_sql, require_answerable, require_no_sql, written};
 use crate::routes::catalog::placement;
 use crate::routes::input::require;
 use crate::routes::{board_links, periods, pivot};
@@ -66,7 +66,11 @@ pub(super) async fn generate(
         require(fields.chart_type == ChartType::Pivot)?;
         return pivot::written(state, project, def, visual).await;
     }
-    let sql = written(def, project)?;
+    let sql = if visual.period.is_some() {
+        written(def, project)?
+    } else {
+        question_sql(def, project)?
+    };
     require_no_sql(!fields.sql_query.is_empty() && (!admin || fields.sql_query != sql))?;
     Ok(sql)
 }
@@ -80,7 +84,10 @@ pub(super) async fn check_save(
     input: &WidgetInput,
 ) -> Result<Option<Dashboard>, AppError> {
     if let Some(project_id) = input.project_id {
-        project_must_exist(state, project_id).await?;
+        let project = project_must_exist(state, project_id).await?;
+        if let Some(def) = &input.builder {
+            require_answerable(def, &project)?;
+        }
     }
     let target = board_links::check_save(&state.pool, user, dashboard, input).await?;
     periods::validate(state, user, dashboard.id, saved, input).await?;

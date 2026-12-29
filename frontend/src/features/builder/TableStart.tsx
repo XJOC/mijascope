@@ -1,6 +1,7 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
+import type { BuilderDef } from '../../api/builder';
 import type { Schema, SchemaTable } from '../../api/types';
 import { ChartTypeIcon } from '../../components/ChartTypeIcon';
 import { Icon } from '../../components/icons';
@@ -112,15 +113,20 @@ function Ways({ title, children }: { title: string; children: ReactNode }) {
 
 /** Questions the tables answer as they are, the first tables' first, each worded as it will be named. */
 function Ready({ rows }: { rows: StartRow[] }) {
-  const { schema, labels, onDef } = useBuilderEnv();
-  const choices = starters({ tables: rows.map((row) => row.table) });
-  if (choices.length === 0) return null;
+  const { schema, labels, dialect, onDef } = useBuilderEnv();
+  const choices = new Map<string, BuilderDef>();
+  for (const def of starters(dialect, { tables: rows.map((row) => row.table) })) {
+    const name = suggestedName(def, { labels, schema });
+    // Customers by name and orders by the customer's name read the same, and the second is the one worth asking.
+    if (def.joins.length > 0 || !choices.has(name)) choices.set(name, def);
+  }
+  if (choices.size === 0) return null;
   return (
     <Ways title={t('builder.starters')}>
-      {choices.map((def) => (
-        <button key={JSON.stringify(def)} type="button" onClick={() => onDef?.(def)} className={WAY}>
+      {[...choices].map(([name, def]) => (
+        <button key={name} type="button" onClick={() => onDef?.(def)} className={WAY}>
           <ChartTypeIcon type={def.breakdowns.some((b) => b.bucket !== null) ? 'line' : 'hbar'} />
-          {suggestedName(def, { labels, schema })}
+          {name}
         </button>
       ))}
     </Ways>

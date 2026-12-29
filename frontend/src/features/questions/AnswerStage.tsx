@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, ReactNode, Ref } from 'react';
 
 import type { ChartType, Layout, VisualConfig } from '../../api/types';
 import { isKpiLike, isLoneFigure } from '../dashboards/cardKind';
@@ -45,6 +45,8 @@ const HEIGHT = {
 } as const;
 
 interface AnswerStageProps {
+  /** For whoever puts the focus on the stage while what stood on it is replaced. */
+  ref?: Ref<HTMLElement>;
   label: string;
   answer: Answer;
   /** How it is drawn now: the answer's own type, or one its reader switched to. */
@@ -66,18 +68,19 @@ interface AnswerStageProps {
 const BODY = '@container flex min-h-0 flex-1 flex-col overflow-auto';
 
 /** The box an answer is drawn in, on the question's page and on the builder's desk alike. */
-export function AnswerStage({ label, answer, form, drawn, shape, numbers = 0, last = false, over = null, className = '', children }: AnswerStageProps) {
+export function AnswerStage({ ref, label, answer, form, drawn, shape, numbers = 0, last = false, over = null, className = '', children }: AnswerStageProps) {
   // The brand's colour marks one number, with its trend or without, and nothing else.
   const figure = drawn && form === 'kpi' && numbers === 0;
   const several = drawn && numbers > 0;
   const height = several ? HEIGHT.numbers : !isKpiLike(form) ? HEIGHT.drawing : !isLoneFigure(answer) ? HEIGHT.trend : last ? HEIGHT.figure : HEIGHT.band;
   return (
     <section
+      ref={ref}
       aria-label={label}
       data-shape={shape}
       data-figure={figure || undefined}
       style={several ? ({ '--numbers': numbers } as CSSProperties) : undefined}
-      className={`answer-stage relative flex min-h-80 flex-1 flex-col overflow-hidden not-data-figure:bg-panel ${height} ${className}`}
+      className={`answer-stage relative flex min-h-80 flex-1 flex-col overflow-hidden not-data-figure:bg-panel focus-visible:outline-none ${height} ${className}`}
     >
       {/* Out of the flow, so long rows scroll inside the stage instead of stretching it. */}
       <div className="absolute inset-0 flex flex-col">
@@ -86,6 +89,8 @@ export function AnswerStage({ label, answer, form, drawn, shape, numbers = 0, la
           {children}
         </div>
       </div>
+      {/* The stage's own ring stands inside it: an outline would lie under a table's head, and be lost on a figure's ground. */}
+      {ref !== undefined && <span aria-hidden="true" className="pointer-events-none absolute inset-1 z-2 hidden rounded-xs border-2 border-accent in-focus-visible:block" />}
     </section>
   );
 }

@@ -76,10 +76,8 @@ function folderPlace(row: Extract<Row, { kind: 'folder' }>): ReactNode {
 }
 
 function tableKind(row: Extract<Row, { kind: 'table' }>): ReactNode {
-  if (row.approxRows === undefined) {
-    return t('find.kind_table');
-  }
-  return row.approxRows === null ? t('builder.view') : <Counted base="table.rows" count={row.approxRows} />;
+  // Nobody counts a view, and SQLite counts no table.
+  return row.approxRows == null ? t('find.kind_table') : <Counted base="table.rows" count={row.approxRows} />;
 }
 
 function shapeOf(row: Row, words: readonly string[], retrying: boolean): Shape {

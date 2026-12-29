@@ -4,8 +4,9 @@ import type { ComputedColumn, ComputedType } from '../../api/builder';
 import { inputClass } from '../../components/form';
 import { t } from '../../i18n';
 import { useBuilderEnv } from './BuilderContext';
-import { textProblem } from './fieldProblems';
+import { nameProblem, textProblem } from './fieldProblems';
 import { columnKind } from './columnKind';
+import { fill, type Dialect } from './dialect';
 import { refWords } from './labels';
 import { quoteName } from './sqlText';
 import { questionTables } from './validateRefs';
@@ -27,27 +28,27 @@ const TYPES: ComputedType[] = ['number', 'text', 'date'];
 const OPERATIONS = ['plus', 'minus', 'times', 'divide', 'discount'] as const;
 type Operation = (typeof OPERATIONS)[number];
 
-export function formula(left: string, operation: Operation, right: string, literal: boolean): string {
+export function formula(d: Dialect, left: string, operation: Operation, right: string, literal: boolean): string {
   if (!left || !right || (literal && !isNumberText(right))) return '';
-  if (operation === 'divide') return literal && Number(right) === 0 ? '' : `${left} / NULLIF(${right}, 0)`;
+  if (operation === 'divide') return literal && Number(right) === 0 ? '' : fill(d.divide, { a: left, b: right });
   if (operation === 'discount') {
     if (literal && (Number(right) < 0 || Number(right) > 100)) return '';
-    return `${left} * (1 - ${right} / 100)`;
+    return fill(d.discount, { a: left, b: right });
   }
   return `${left} ${{ plus: '+', minus: '-', times: '*' }[operation]} ${right}`;
 }
 
 function useCalculation() {
-  const { def, schema, labels } = useBuilderEnv();
+  const { def, schema, labels, dialect } = useBuilderEnv();
   const tables = questionTables(def);
   const fields = schema.tables.filter((item) => tables.includes(item.name)).flatMap((table) =>
     table.columns.filter((c) => columnKind(c.type) === 'number' && !nameRule(c.name))
-      .map((c) => ({ name: refWords({ table: table.name, name: c.name }, def, labels), sql: `${quoteName(table.name)}.${quoteName(c.name)}`, id: c.primary_key || /_id$/i.test(c.name) })));
+      .map((c) => ({ name: refWords({ table: table.name, name: c.name }, def, labels), sql: `${quoteName(dialect, table.name)}.${quoteName(dialect, c.name)}`, id: c.primary_key || /_id$/i.test(c.name) })));
   const [left, pick] = useState(fields.find((f) => !f.id)?.sql ?? fields[0]?.sql ?? '');
   const [operation, select] = useState<Operation>('plus');
   const [right, choose] = useState('');
   const [value, change] = useState('');
-  const result = formula(left, operation, right || value.trim(), !right);
+  const result = formula(dialect, left, operation, right || value.trim(), !right);
   const choices = fields.map((f) => <option key={f.sql} value={f.sql}>{f.name}</option>);
   const inputs = <>
     <Field label={t('builder.calc_field')}>{(id) =>
@@ -71,7 +72,7 @@ function useCalculation() {
 }
 
 export function ComputedPanel({ anchor, index, onSave, onRemove, onClose }: ComputedPanelProps) {
-  const { def } = useBuilderEnv();
+  const { def, dialect } = useBuilderEnv();
   const current = index === null ? undefined : def.computed[index];
   const [name, setName] = useState(current?.name ?? '');
   const [custom, setExpr] = useState(current?.expr ?? '');
@@ -80,7 +81,7 @@ export function ComputedPanel({ anchor, index, onSave, onRemove, onClose }: Comp
   const expr = quick ? calculation.result : custom;
   const [type, setType] = useState<ComputedType>(current?.type ?? 'number');
   const taken = def.computed.some((column, position) => position !== index && column.name === name);
-  const nameError = name === '' ? null : (taken ? 'builder.err.duplicate' : textProblem('name', name));
+  const nameError = name === '' ? null : (taken ? 'builder.err.duplicate' : nameProblem(dialect, name));
   const exprError = expr === '' ? null : textProblem('expr', expr);
   const ready = name !== '' && expr !== '' && nameError === null && exprError === null;
   const done = () => ready && onSave({ name, expr, type: quick ? 'number' : type });

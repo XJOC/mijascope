@@ -56,7 +56,7 @@ function valuesLead(tab: SourceTab, filters: QuestionFilterList): boolean {
 }
 
 /** The question's state: where it will be saved, its filters, and the shared draft over both. */
-function useQuestionDraft({ question, folderId: startFolder, databaseId, admin, access, entry }: QuestionEditorProps) {
+function useQuestionDraft({ question, folderId: startFolder, databaseId, databases, admin, access, entry }: QuestionEditorProps) {
   const [folderId, setFolderId] = useState(startFolder);
   const [tab, setTab] = useState<SourceTab>('sql');
   const filters = useQuestionFilters(question, admin);
@@ -75,6 +75,7 @@ function useQuestionDraft({ question, folderId: startFolder, databaseId, admin, 
   const draft = useCardDraft(
     {
       saved: question === null ? null : questionContent(question),
+      databases,
       filters: looks ? (question?.filters ?? []) : filters.named,
       backTo,
       runPath: question === null ? null : runPath(question.id),

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { columnKind, isDecimal } from './columnKind';
+import { columnKind, isDecimal, isShortText } from './columnKind';
+import { DIALECTS } from './dialect';
 
 describe('columnKind', () => {
   it.each([
@@ -22,12 +23,36 @@ describe('columnKind', () => {
     ['blob', 'other'],
     ['time', 'other'],
     ['', 'other'],
+    // As PostgreSQL names them.
+    ['integer', 'number'],
+    ['numeric', 'number'],
+    ['double precision', 'number'],
+    ['character varying', 'text'],
+    ['timestamp without time zone', 'date'],
+    ['timestamp with time zone', 'date'],
+    ['time without time zone', 'other'],
+    ['boolean', 'other'],
+    ['uuid', 'other'],
+    ['jsonb', 'other'],
+    ['integer[]', 'other'],
+    // As SQLite's tables declare them.
+    ['nvarchar', 'text'],
+    ['clob', 'text'],
   ])('reads %s as %s', (type, kind) => {
     expect(columnKind(type)).toBe(kind);
   });
 
+  it('splits by a text column where the database keeps names in one', () => {
+    expect(isShortText(DIALECTS.mysql, 'VARCHAR')).toBe(true);
+    // MySQL keeps notes in `text`. The others have one type for both.
+    expect(isShortText(DIALECTS.mysql, 'text')).toBe(false);
+    expect(isShortText(DIALECTS.postgres, 'text')).toBe(true);
+    expect(isShortText(DIALECTS.sqlite, 'text')).toBe(true);
+  });
+
   it('knows decimal columns', () => {
     expect(isDecimal('decimal')).toBe(true);
+    expect(isDecimal('numeric')).toBe(true);
     expect(isDecimal(' DECIMAL ')).toBe(true);
     expect(isDecimal('double')).toBe(false);
   });

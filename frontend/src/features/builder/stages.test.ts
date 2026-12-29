@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { removeCondition, saveComputed, saveCondition, withAlternatives } from './defOps';
 import { findMissing } from './missing';
 import { depth, nextStage, savedSource, stageSchema } from './stages';
-import { bareDef, contractDef } from './testDefs';
+import { bareDef, contractDef, MYSQL } from './testDefs';
 import { shopSchema } from './testSchema';
 
 test('the next stage can filter and reaggregate projected fields without changing the source', () => {
@@ -17,7 +17,7 @@ test('the next stage can filter and reaggregate projected fields without changin
   const fields = stageSchema(next, schema).tables[0]?.columns;
   expect(fields?.map((c) => c.name)).toEqual(['month', 'revenue', 'orders_count']);
   expect(fields?.map((c) => c.type)).toEqual(['date', 'decimal', 'decimal']);
-  expect(findMissing(next, stageSchema(next, schema), [])).toContainEqual(expect.objectContaining({ what: 'filter' }));
+  expect(findMissing(MYSQL, next, stageSchema(next, schema), [])).toContainEqual(expect.objectContaining({ what: 'filter' }));
 });
 
 test('a saved question is copied only when editable, independent and from the same database', () => {

@@ -71,9 +71,9 @@ export function DetailActions({ subject, databaseId }: { subject: Subject; datab
     if (subject.source === 'explorer' || subject.source === 'export') {
       return [{ to: `/data/${id}`, label: t('querylog.open_explorer') }];
     }
-    // A new card from nothing is the question builder, which reads MySQL alone.
-    const builds = tree.data?.databases.find((database) => database.id === databaseId)?.kind === 'mysql';
-    return subject.source === 'editor' && builds ? [{ to: `/editor/new?project=${id}`, label: t('querylog.open_blank_editor') }] : [];
+    // A database that was switched off or deleted since has no new card.
+    const open = tree.data?.databases.some((database) => database.id === databaseId);
+    return subject.source === 'editor' && open ? [{ to: `/editor/new?project=${id}`, label: t('querylog.open_blank_editor') }] : [];
   };
   const actions = subject.card === null ? withoutCard() : card(subject.card);
   if (actions.length === 0) {

@@ -44,7 +44,7 @@ function AskLink({ projectId, table }: Pick<AdminActionsProps, 'projectId' | 'ta
   const tree = useWorkspaceTree();
   const builds = admin || buildsSomewhere(tree.data?.projects ?? []);
   const database = tree.data?.databases.find((item) => item.id === projectId);
-  if (!builds || database?.kind !== 'mysql' || !database.is_active || !authorable(database)) {
+  if (!builds || !database?.is_active || !authorable(database)) {
     return null;
   }
   return (

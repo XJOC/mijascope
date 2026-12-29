@@ -1,4 +1,5 @@
 import type { BuilderCondition, BuilderDef, LastCondition } from '../../api/builder';
+import { fill, type Dialect } from './dialect';
 import { columnSql, periodStartSql, quoteText } from './sqlText';
 import { isDateText } from './validateText';
 
@@ -25,38 +26,38 @@ function listCondition(column: string, values: string[], negate: boolean): Condi
   return fixed(negate ? `(${text} OR ${column} IS NULL)` : text);
 }
 
-function lastCondition(column: string, condition: LastCondition): ConditionParts {
-  const unit = condition.unit.toUpperCase();
-  const start = periodStartSql(condition.unit);
+function lastCondition(d: Dialect, column: string, condition: LastCondition): ConditionParts {
+  const { unit, count } = condition;
+  const start = periodStartSql(d, unit);
+  const earlier = (periods: number) => fill(d.back[unit], { x: start, n: String(periods), n3: String(periods * 3) });
   if (!condition.current) {
-    return fixed(`${column} >= ${start} - INTERVAL ${String(condition.count)} ${unit}`, `${column} < ${start}`);
+    return fixed(`${column} >= ${earlier(count)}`, `${column} < ${start}`);
   }
   // The running period is the first of the `count`, so only count - 1 earlier ones come before it.
-  const back = condition.count - 1;
-  const from = back === 0 ? start : `${start} - INTERVAL ${String(back)} ${unit}`;
-  return fixed(`${column} >= ${from}`, `${column} < ${start} + INTERVAL 1 ${unit}`);
+  const from = count === 1 ? start : earlier(count - 1);
+  return fixed(`${column} >= ${from}`, `${column} < ${fill(d.next[unit], { x: start })}`);
 }
 
-function dayAfter(day: string): string {
-  return `${quoteText(day)} + INTERVAL 1 DAY`;
+function dayAfter(d: Dialect, day: string): string {
+  return fill(d.day_after, { x: quoteText(day) });
 }
 
-function betweenCondition(column: string, values: string[]): ConditionParts {
+function betweenCondition(d: Dialect, column: string, values: string[]): ConditionParts {
   const [first = '', second = ''] = values;
   // The format tells a range of days from a range of numbers: the definition carries no column type.
   if (isDateText(first)) {
-    return fixed(`${column} >= ${quoteText(first)}`, `${column} < ${dayAfter(second)}`);
+    return fixed(`${column} >= ${quoteText(first)}`, `${column} < ${dayAfter(d, second)}`);
   }
   return fixed(`${column} BETWEEN ${first} AND ${second}`);
 }
 
-function filterCondition(column: string, condition: BuilderCondition): ConditionParts {
+function filterCondition(d: Dialect, column: string, condition: BuilderCondition): ConditionParts {
   if (condition.op === 'filter') {
     return optional(`${column} IN ({{${condition.filter}}})`);
   }
   if (condition.op === 'filter_month') {
-    const start = `DATE_FORMAT({{${condition.filter}}}, '%Y-%m-01')`;
-    return optional(`${column} >= ${start} AND ${column} < ${start} + INTERVAL 1 MONTH`);
+    const start = fill(d.filter_month, { x: `{{${condition.filter}}}` });
+    return optional(`${column} >= ${start} AND ${column} < ${fill(d.next.month, { x: start })}`);
   }
   if (condition.op !== 'filter_range') {
     return fixed();
@@ -66,27 +67,28 @@ function filterCondition(column: string, condition: BuilderCondition): Condition
     parts.push(`${column} >= {{${condition.from}}}`);
   }
   if (condition.to !== undefined && condition.to !== null) {
-    parts.push(`${column} < {{${condition.to}}} + INTERVAL 1 DAY`);
+    parts.push(`${column} < ${fill(d.filter_day_after, { x: `{{${condition.to}}}` })}`);
   }
   return optional(...parts);
 }
 
-function dayCondition(column: string, condition: BuilderCondition & { values: string[] }): ConditionParts {
+function dayCondition(d: Dialect, column: string, condition: BuilderCondition & { values: string[] }): ConditionParts {
   const day = condition.values[0] ?? '';
   switch (condition.op) {
     case 'on':
-      return fixed(`${column} >= ${quoteText(day)}`, `${column} < ${dayAfter(day)}`);
+      return fixed(`${column} >= ${quoteText(day)}`, `${column} < ${dayAfter(d, day)}`);
     case 'before':
       return fixed(`${column} < ${quoteText(day)}`);
     default:
-      return fixed(`${column} >= ${dayAfter(day)}`);
+      return fixed(`${column} >= ${dayAfter(d, day)}`);
   }
 }
 
 const COMPARISONS = { gt: '>', gte: '>=', lt: '<', lte: '<=' } as const;
 
-export function conditionParts(def: BuilderDef, condition: BuilderCondition): ConditionParts {
-  const column = columnSql(def, condition.column);
+export function conditionParts(d: Dialect, def: BuilderDef, condition: BuilderCondition): ConditionParts {
+  const column = columnSql(d, def, condition.column);
+  const like = (text: string) => fixed(fill(d.like, { x: column, p: quoteText(text) }));
   switch (condition.op) {
     case 'is':
     case 'is_not':
@@ -95,9 +97,9 @@ export function conditionParts(def: BuilderDef, condition: BuilderCondition): Co
     case 'ne':
       return listCondition(column, condition.values, condition.op === 'ne');
     case 'contains':
-      return fixed(`${column} LIKE ${quoteText(`%${condition.values[0] ?? ''}%`)}`);
+      return like(`%${condition.values[0] ?? ''}%`);
     case 'starts_with':
-      return fixed(`${column} LIKE ${quoteText(`${condition.values[0] ?? ''}%`)}`);
+      return like(`${condition.values[0] ?? ''}%`);
     case 'empty':
       return fixed(`(${column} IS NULL OR ${column} = '')`);
     case 'not_empty':
@@ -112,14 +114,14 @@ export function conditionParts(def: BuilderDef, condition: BuilderCondition): Co
     case 'lte':
       return fixed(`${column} ${COMPARISONS[condition.op]} ${condition.values[0] ?? ''}`);
     case 'between':
-      return betweenCondition(column, condition.values);
+      return betweenCondition(d, column, condition.values);
     case 'on':
     case 'before':
     case 'after':
-      return dayCondition(column, condition);
+      return dayCondition(d, column, condition);
     case 'last':
-      return lastCondition(column, condition);
+      return lastCondition(d, column, condition);
     default:
-      return filterCondition(column, condition);
+      return filterCondition(d, column, condition);
   }
 }

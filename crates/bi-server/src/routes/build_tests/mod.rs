@@ -14,6 +14,7 @@ mod databases;
 mod field_access;
 mod folders;
 mod guards;
+mod kinds;
 mod locks;
 mod preview;
 mod question_locks;

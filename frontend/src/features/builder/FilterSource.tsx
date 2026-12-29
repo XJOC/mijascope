@@ -2,14 +2,18 @@ import type { BuilderCondition, FilterRangeCondition } from '../../api/builder';
 import type { DashboardFilter } from '../../api/types';
 import { t } from '../../i18n';
 import { useSubjectText } from '../questions/words';
+import { useBuilderEnv } from './BuilderContext';
 import type { ColumnKind } from './columnKind';
+import type { Dialect } from './dialect';
+import { listKinds } from './filterCheck';
 import { Field, FullSegmented, RadioRow, SELECT_CLASS } from './Options';
 import { Id } from './ui';
 
 /** The dashboard filters a column of this kind can read: text and number filters for those, date filters for dates. */
-export function filtersFor(kind: ColumnKind, filters: readonly DashboardFilter[]): DashboardFilter[] {
+export function filtersFor(d: Dialect, kind: ColumnKind, filters: readonly DashboardFilter[]): DashboardFilter[] {
   if (kind === 'text' || kind === 'number') {
-    return filters.filter((filter) => filter.kind === 'text' || filter.kind === 'number');
+    const kinds = listKinds(d.strict ? kind : undefined);
+    return filters.filter((filter) => kinds.includes(filter.kind));
   }
   return kind === 'date' ? filters.filter((filter) => filter.kind === 'date') : [];
 }
@@ -89,7 +93,7 @@ function DateSource({ filters, condition, onChange }: Omit<Props, 'kind'>) {
 
 /** "من فلتر اللوحة": the condition takes the viewer's pick, and is skipped when the viewer picks nothing. */
 export function FilterSource({ kind, filters, condition, onChange }: Props) {
-  const usable = filtersFor(kind, filters);
+  const usable = filtersFor(useBuilderEnv().dialect, kind, filters);
   return (
     <>
       {kind === 'date' ? (

@@ -1,4 +1,8 @@
 import type { BuilderDef } from '../../api/builder';
+import { DIALECTS } from './dialect';
+
+/** The database of a test that is about the question itself. */
+export const MYSQL = DIALECTS.mysql;
 
 /** The definition in PROJECT_PLAN section 8, for tests that change one thing at a time. */
 export function contractDef(): BuilderDef {

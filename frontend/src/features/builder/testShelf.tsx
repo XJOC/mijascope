@@ -6,6 +6,7 @@ import { ApiError } from '../../api/client';
 import type { Schema } from '../../api/types';
 import { BuilderEnvProvider, type BuilderEnv } from './BuilderContext';
 import { buildLabelIndex } from './labels';
+import { MYSQL } from './testDefs';
 import { shopSchema } from './testSchema';
 
 export const shopLabels = {
@@ -29,6 +30,6 @@ export function schemaQuery(state: 'ready' | 'loading' | 'failed', schema: Schem
 
 /** The builder's surroundings for a part drawn on its own. */
 export function inBuilder(def: BuilderDef, children: ReactNode, over: Partial<BuilderEnv> = {}, schema: Schema = shopSchema()) {
-  const env: BuilderEnv = { def, schema, labels: buildLabelIndex(shopLabels, schema), projectId: 1, filters: [], admin: true, ...over };
+  const env: BuilderEnv = { def, schema, labels: buildLabelIndex(shopLabels, schema), projectId: 1, dialect: MYSQL, filters: [], admin: true, ...over };
   return <BuilderEnvProvider value={env}>{children}</BuilderEnvProvider>;
 }

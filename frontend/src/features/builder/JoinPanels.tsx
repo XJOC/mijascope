@@ -178,7 +178,7 @@ interface JoinEditProps {
 
 /** Join kinds, each named by what it keeps (docs/design/builder.md, Joins). */
 export function JoinEditPanel({ anchor, index, join: initial, onChange, onRemove, onClose }: JoinEditProps) {
-  const { schema } = useBuilderEnv();
+  const { schema, limited } = useBuilderEnv();
   const [join, change] = useState(initial);
   const done = () => { if (validKeys(join)) onChange(join); };
   return (
@@ -230,8 +230,8 @@ export function JoinEditPanel({ anchor, index, join: initial, onChange, onRemove
             note={t('builder.right_note')} />
         </div>
         <JoinKeys join={join} change={change} />
-        {/* It counts the join the question has, so a changed one has to be saved first. */}
-        {join === initial && <JoinStats index={index} />}
+        {/* It counts the join the question has, so a changed one has to be saved first; and by a calculation, which takes SQL. */}
+        {join === initial && !limited && <JoinStats index={index} />}
       </PanelBody>
       <PanelFooter onRemove={onRemove} onDone={done} doneDisabled={!validKeys(join)} />
     </Panel>

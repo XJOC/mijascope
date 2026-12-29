@@ -12,7 +12,7 @@ use bi_store::repos::widgets;
 use super::{WidgetUpdate, analytics};
 use crate::error::AppError;
 use crate::rbac::locks::{card_locked, require_unlocked};
-use crate::routes::build::{BuildUser, require_no_sql, written};
+use crate::routes::build::{BuildUser, question_sql, require_no_sql};
 use crate::routes::input::require;
 use crate::routes::pivot;
 use crate::state::AppState;
@@ -219,7 +219,7 @@ pub(in crate::routes::admin) async fn written_card(
             saved.filter(|held| held.builder == Some(def) && held.project_id == fields.project_id);
         fields.sql_query = match kept {
             Some(held) => held.sql_query.to_owned(),
-            None => written(def, database)?,
+            None => question_sql(def, database)?,
         };
     }
     Ok(fields)

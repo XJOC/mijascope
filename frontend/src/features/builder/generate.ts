@@ -1,6 +1,7 @@
 import { COMPARISONS } from '../../api/builder';
 import type { BuilderBreakdown, BuilderDef, BuilderMeasure } from '../../api/builder';
 import { conditionParts } from './conditionSql';
+import { fill, type Dialect } from './dialect';
 import { isResultRef } from './refs';
 import { bucketSql, columnSql, measureColumnSql, quoteName } from './sqlText';
 
@@ -43,76 +44,79 @@ function listLines(keyword: string, items: Item[]): SqlLine[] {
   });
 }
 
-function breakdownSql(def: BuilderDef, breakdown: BuilderBreakdown): string {
-  const column = columnSql(def, breakdown.column);
-  if (def.bin_width) return `FLOOR(${column} / ${String(def.bin_width)}) * ${String(def.bin_width)}`;
-  return breakdown.bucket === null ? column : bucketSql(breakdown.bucket, column);
+function breakdownSql(d: Dialect, def: BuilderDef, breakdown: BuilderBreakdown): string {
+  const column = columnSql(d, def, breakdown.column);
+  if (def.bin_width) return fill(d.bins, { x: column, w: String(def.bin_width) });
+  return breakdown.bucket === null ? column : bucketSql(d, breakdown.bucket, column);
 }
 
-function measureSql(def: BuilderDef, measure: BuilderMeasure): string {
+function measureSql(d: Dialect, def: BuilderDef, measure: BuilderMeasure): string {
   const group = def.breakdowns[0];
-  const value = aggregateSql(def, measure);
+  const value = aggregateSql(d, def, measure);
   if (def.running && group && (measure.fn === 'sum' || measure.fn === 'count')) {
     const desc = def.sort.some((s) => isResultRef(s.by) && s.by.result === group.as && s.dir === 'desc');
-    return `SUM(${value}) OVER (ORDER BY ${breakdownSql(def, group)} ${desc ? 'DESC' : 'ASC'} ROWS UNBOUNDED PRECEDING)`;
+    return `SUM(${value}) OVER (ORDER BY ${breakdownSql(d, def, group)} ${desc ? d.desc : d.asc} ROWS UNBOUNDED PRECEDING)`;
   }
   return value;
 }
 
-function aggregateSql(def: BuilderDef, measure: BuilderMeasure): string {
+function aggregateSql(d: Dialect, def: BuilderDef, measure: BuilderMeasure): string {
   if (measure.fn === 'count') {
     return 'COUNT(*)';
   }
-  const column = measureColumnSql(def, measure.column);
-  return measure.fn === 'distinct' ? `COUNT(DISTINCT ${column})` : `${measure.fn.toUpperCase()}(${column})`;
+  const column = measureColumnSql(d, def, measure.column);
+  if (measure.fn === 'distinct') return `COUNT(DISTINCT ${column})`;
+  // Where the database has no such function its plain name stays, so that a text sent anyway is refused.
+  const name = (measure.fn === 'stddev' ? d.stddev : null) ?? measure.fn.toUpperCase();
+  return `${name}(${column})`;
 }
 
-function rowItems(def: BuilderDef): Item[] {
+function rowItems(d: Dialect, def: BuilderDef): Item[] {
   if (def.columns.length === 0) {
-    return [{ text: `${quoteName(def.table)}.*`, source: { kind: 'table' } }];
+    return [{ text: `${quoteName(d, def.table)}.*`, source: { kind: 'table' } }];
   }
   return def.columns.map((ref, index) => {
-    const alias = 'computed' in ref ? ` AS ${quoteName(ref.computed)}` : '';
-    return { text: `${columnSql(def, ref)}${alias}`, source: { kind: 'column', index } };
+    const alias = 'computed' in ref ? ` AS ${quoteName(d, ref.computed)}` : '';
+    return { text: `${columnSql(d, def, ref)}${alias}`, source: { kind: 'column', index } };
   });
 }
 
-function selectItems(def: BuilderDef): Item[] {
+function selectItems(d: Dialect, def: BuilderDef): Item[] {
   if (def.breakdowns.length + def.measures.length === 0) {
-    return rowItems(def);
+    return rowItems(d, def);
   }
   return [
     ...def.breakdowns.map((b, index): Item => ({
-      text: `${breakdownSql(def, b)} AS ${quoteName(b.as)}`,
+      text: `${breakdownSql(d, def, b)} AS ${quoteName(d, b.as)}`,
       source: { kind: 'breakdown', index },
     })),
     ...def.measures.map((m, index): Item => ({
-      text: `${measureSql(def, m)} AS ${quoteName(m.as)}`,
+      text: `${measureSql(d, def, m)} AS ${quoteName(d, m.as)}`,
       source: { kind: 'measure', index },
     })),
   ];
 }
 
-function joinLines(def: BuilderDef): SqlLine[] {
+function joinLines(d: Dialect, def: BuilderDef): SqlLine[] {
   return def.joins.map((join, index) => {
     const kind = join.kind === 'right_outer' ? 'RIGHT OUTER' : join.kind.toUpperCase();
     const on = [join, ...(join.and ?? [])]
       .map((pair) => {
-        const left = `${quoteName(join.from)}.${quoteName(pair.column)}`;
-        const right = `${quoteName(join.table)}.${quoteName(pair.ref_column)}`;
+        const left = `${quoteName(d, join.from)}.${quoteName(d, pair.column)}`;
+        const right = `${quoteName(d, join.table)}.${quoteName(d, pair.ref_column)}`;
         return !pair.comparison || pair.comparison === 'eq' ? `${right} = ${left}` : `${left} ${COMPARISONS[pair.comparison]} ${right}`;
       })
       .join(' AND ');
-    return { text: `${kind} JOIN ${quoteName(join.table)} ON ${on}`, source: { kind: 'join', index } };
+    return { text: `${kind} JOIN ${quoteName(d, join.table)} ON ${on}`, source: { kind: 'join', index } };
   });
 }
 
 /** Fixed conditions first, in order, then the blocks that wait for a filter value. */
-function whereLines(def: BuilderDef): SqlLine[] {
+function whereLines(d: Dialect, def: BuilderDef): SqlLine[] {
   const fixed: Item[] = [];
   const optional: Item[] = [];
   def.conditions.forEach((condition, index) => {
-    const parts = conditionParts(def, condition);
+    const parts = conditionParts(d, def, condition);
     const source: SqlSource = { kind: 'condition', index };
     if (def.any_of && parts.fixed.length) fixed.push({ text: `(${parts.fixed.join(' AND ')})`, source });
     else fixed.push(...parts.fixed.map((text) => ({ text, source })));
@@ -134,34 +138,34 @@ function whereLines(def: BuilderDef): SqlLine[] {
   return [...lines, ...optional.map((item): SqlLine => ({ text: `  ${item.text}`, source: item.source }))];
 }
 
-function orderItems(def: BuilderDef): Item[] {
+function orderItems(d: Dialect, def: BuilderDef): Item[] {
   return def.sort.map((sort, index) => {
-    const target = isResultRef(sort.by) ? quoteName(sort.by.result) : columnSql(def, sort.by);
-    return { text: `${target} ${sort.dir === 'desc' ? 'DESC' : 'ASC'}`, source: { kind: 'sort', index } };
+    const target = isResultRef(sort.by) ? quoteName(d, sort.by.result) : columnSql(d, def, sort.by);
+    return { text: `${target} ${sort.dir === 'desc' ? d.desc : d.asc}`, source: { kind: 'sort', index } };
   });
 }
 
-function sourceLines(def: BuilderDef): SqlLine[] {
-  const table = quoteName(def.table);
+function sourceLines(d: Dialect, def: BuilderDef): SqlLine[] {
+  const table = quoteName(d, def.table);
   const source = { kind: 'table' } as const;
   if (!def.source) return [{ text: `FROM ${table}`, source }];
   return [
     { text: 'FROM (', source },
-    ...generateSql(def.source).lines.map(({ text }) => ({ text: `  ${text}`, source })),
+    ...generateSql(d, def.source).lines.map(({ text }) => ({ text: `  ${text}`, source })),
     { text: `) AS ${table}`, source },
   ];
 }
 
-/** SQL for MySQL and MariaDB from a question, one clause per line in a fixed order (PROJECT_PLAN section 8). */
-export function generateSql(def: BuilderDef): GeneratedSql {
-  const groups = def.breakdowns.map((b, index): Item => ({ text: breakdownSql(def, b), source: { kind: 'breakdown', index } }));
+/** SQL from a question, one clause per line in a fixed order (PROJECT_PLAN section 8), as the database `d` reads it. */
+export function generateSql(d: Dialect, def: BuilderDef): GeneratedSql {
+  const groups = def.breakdowns.map((b, index): Item => ({ text: breakdownSql(d, def, b), source: { kind: 'breakdown', index } }));
   const lines: SqlLine[] = [
-    ...listLines('SELECT', selectItems(def)),
-    ...sourceLines(def),
-    ...joinLines(def),
-    ...whereLines(def),
+    ...listLines('SELECT', selectItems(d, def)),
+    ...sourceLines(d, def),
+    ...joinLines(d, def),
+    ...whereLines(d, def),
     ...listLines('GROUP BY', groups),
-    ...listLines('ORDER BY', orderItems(def)),
+    ...listLines('ORDER BY', orderItems(d, def)),
   ];
   if (def.limit !== null) {
     lines.push({ text: `LIMIT ${String(def.limit)}`, source: { kind: 'limit' } });

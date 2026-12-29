@@ -58,7 +58,7 @@ describe('editorStatus', () => {
 });
 
 describe('builderStatus', () => {
-  const facts: BuilderFacts = { auto: true, broken: false, needsDashboard: false };
+  const facts: BuilderFacts = { auto: true, broken: false, needsDashboard: false, unread: false };
   const built: [string, Partial<EditorState>, Partial<BuilderFacts>, ReturnType<typeof builderStatus>][] = [
     ['unsaved changes, the preview runs by itself', { dirty: true }, {}, { primary: 'save', saveDisabled: false, note: 'editor.note_dirty', noteWarn: false }],
     ['nothing ran yet but it will, by itself', { dirty: true, ran: false }, {}, { primary: 'save', saveDisabled: false, note: 'editor.note_dirty', noteWarn: false }],
@@ -70,6 +70,7 @@ describe('builderStatus', () => {
     ['a gone column holds the run and the save', { dirty: true }, { broken: true }, { primary: null, saveDisabled: true, note: 'builder.note_broken', noteWarn: true }],
     ['no table yet', { dirty: true, sqlBlank: true }, { broken: true }, { primary: null, saveDisabled: true, note: 'builder.note_blank', noteWarn: true }],
     ['a card from the explorer waits for its dashboard', { dirty: true }, { needsDashboard: true }, { primary: null, saveDisabled: true, note: 'builder.note_dashboard', noteWarn: true }],
+    ['moved to a database whose tables are not read', { dirty: true, ran: false }, { auto: false, unread: true }, { primary: null, saveDisabled: true, note: 'builder.note_unread', noteWarn: false }],
     ['no changes', {}, {}, { primary: null, saveDisabled: false, note: 'editor.note_saved', noteWarn: false }],
   ];
 

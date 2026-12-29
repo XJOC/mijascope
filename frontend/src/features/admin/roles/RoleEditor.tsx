@@ -162,7 +162,7 @@ export function RoleEditor({ data, role }: { data: RoleData; role: WrittenRole |
   const builds = useMemo(() => [...accessMap(index, grants.folders).values()].some((access) => access.level === 'build'), [index, grants.folders]);
   const blind = useMemo(() => {
     const canQuery = databases.some((db) => db.is_active && !db.field_suspended && grants.databases.has(db.id)
-      && (!isProtected(db, grants) || grants.scopes?.get(db.id) === 'all') && (db.kind === 'mysql' || !grants.builderOnly.has(db.id)));
+      && (!isProtected(db, grants) || grants.scopes?.get(db.id) === 'all'));
     return builds && !canQuery;
   }, [builds, databases, grants]);
   const actions = useMemo(() => ({ onLevel: draft.setLevel, onFold: draft.setOpen }), [draft.setLevel, draft.setOpen]);

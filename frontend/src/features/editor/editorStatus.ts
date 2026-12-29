@@ -60,6 +60,8 @@ export interface BuilderFacts {
   broken: boolean;
   /** A card opened from the table explorer has no dashboard until one is picked. */
   needsDashboard: boolean;
+  /** It moved to a database whose tables are not read, so nobody knows yet whether it is broken there. */
+  unread: boolean;
 }
 
 /**
@@ -72,12 +74,14 @@ export function builderStatus(state: EditorState, facts: BuilderFacts): EditorSt
   const waits = !facts.auto && (!state.ran || state.sqlNewerThanRun);
   const runFirst = state.lastRunFailed || waits;
   const blank = state.titleBlank || state.sqlBlank;
-  const saveDisabled = blank || facts.broken || facts.needsDashboard;
+  const saveDisabled = blank || facts.broken || facts.unread || facts.needsDashboard;
   let note: MessageKey = state.dirty ? 'editor.note_dirty' : 'editor.note_saved';
   if (blank) {
     note = 'builder.note_blank';
   } else if (facts.broken) {
     note = 'builder.note_broken';
+  } else if (facts.unread) {
+    note = 'builder.note_unread';
   } else if (facts.needsDashboard) {
     note = 'builder.note_dashboard';
   } else if (state.lastRunFailed) {
@@ -86,7 +90,7 @@ export function builderStatus(state: EditorState, facts: BuilderFacts): EditorSt
     note = state.ran ? 'editor.note_stale' : 'editor.note_not_run';
   }
   let primary: EditorStatus['primary'] = null;
-  if (runFirst && !facts.broken && !state.sqlBlank) {
+  if (runFirst && !facts.broken && !facts.unread && !state.sqlBlank) {
     primary = 'run';
   } else if (state.dirty && !saveDisabled && !runFirst) {
     primary = 'save';

@@ -224,7 +224,7 @@ Type or pipe the password on one line. The answer is `password set: you@example.
 After signing in as admin and [testing the database connection](#1-on-your-own-computer-one-command), create a project to hold your work. Adding a database leaves the project list unchanged.
 
 1. On **Home**, choose **New project** and give it a name. In that project, choose **New → New dashboard**. On mobile, tap **+** to open the New menu.
-2. Choose **New → SQL query**, name your question, select your database and enter a read-only query. Choose **Run**, then **Save question**. MySQL and MariaDB also support **New → Question** for the visual builder.
+2. Choose **New → SQL query**, name your question, select your database and enter a read-only query. Choose **Run**, then **Save question**. MySQL and MariaDB also support **New → Question** for the visual builder, and from the next release every database does.
 3. Open the saved question, select **Add to a dashboard**, choose your dashboard and confirm with **Add to dashboard**.
 
 ## 7. HTTPS
@@ -379,7 +379,7 @@ docker run -d --name mijhar --restart unless-stopped \
 * mount the **folder** that holds the three files, read-only, while the application runs: `-v /srv/app/db:/data:ro` and `sqlite:///data/sales.db`; or
 * for a file nothing writes to any more, make it self-contained once, then mount it as a single file: `sqlite3 sales.db "PRAGMA wal_checkpoint(TRUNCATE); PRAGMA journal_mode = DELETE;"`.
 
-What works as for the other databases: cards and their filters, the table explorer and its search and jumps along foreign keys, the rows behind a click, CSV and Excel export, public links, alerts and scheduled reports. **The question builder is for MySQL and MariaDB only**; a card on a SQLite database starts with SQL.
+What works as for the other databases: cards and their filters, the table explorer and its search and jumps along foreign keys, the rows behind a click, CSV and Excel export, public links, alerts and scheduled reports. **In the 2.20 releases the question builder is for MySQL and MariaDB only**, and a card on a SQLite database starts with SQL. From the next release the builder writes questions for SQLite and PostgreSQL too: it counts days in UTC on both, leaves the standard deviation out on SQLite, and reads a SQLite date that starts with `YYYY-MM-DD`.
 
 What to know about it:
 

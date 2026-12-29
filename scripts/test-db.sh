@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Runs the live tests of the engine and the server (crates/bi-engine and
 # crates/bi-server, feature `live-db`) against MySQL 8 and MariaDB 11 in
-# Docker, and the PostgreSQL ones against PostgreSQL 17, then removes the
-# containers.
+# Docker, and the PostgreSQL ones against PostgreSQL 17. Then the question
+# builder is asked on all three and on a SQLite file, and the containers are
+# removed.
 #
 # Engine queries use the SELECT-only reader. Schema race tests use a
 # separate account limited to projection_race for their setup and DDL.
@@ -28,7 +29,8 @@ if ! docker info >/dev/null 2>&1; then
   exit 2
 fi
 
-trap '"${COMPOSE[@]}" down -v >/dev/null 2>&1 || true' EXIT
+SQLITE_DIR="$(mktemp -d)"
+trap '"${COMPOSE[@]}" down -v >/dev/null 2>&1 || true; rm -rf -- "$SQLITE_DIR"' EXIT
 "${COMPOSE[@]}" up -d --wait
 
 # One row with a value in every type the engine converts, one row of NULLs,
@@ -189,3 +191,12 @@ run_tests "MariaDB 11" "$MARIADB_PORT" "$@"
 echo "test-db: PostgreSQL 17"
 MIJHAR_TEST_URL="postgres://reader:reader@127.0.0.1:$POSTGRES_PORT/mijhar_test" \
   cargo test -p bi-engine --features bi-engine/live-postgres "$@"
+
+# The builder's questions are compared between the servers, so they need all of
+# them at once. Last, because it sets the clock of MySQL and MariaDB to UTC.
+echo "test-db: the question builder on every kind"
+MIJHAR_TEST_MYSQL_URL="mysql://reader:reader@127.0.0.1:$MYSQL_PORT/mijhar_test" \
+MIJHAR_TEST_MARIADB_URL="mysql://reader:reader@127.0.0.1:$MARIADB_PORT/mijhar_test" \
+MIJHAR_TEST_POSTGRES_URL="postgres://reader:reader@127.0.0.1:$POSTGRES_PORT/mijhar_test" \
+MIJHAR_TEST_SQLITE_URL="sqlite://$SQLITE_DIR/builder.db" \
+  cargo test -p bi-server --features bi-server/live-builder --test builder_live "$@"

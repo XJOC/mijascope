@@ -2,6 +2,7 @@ import { createContext, useContext } from 'react';
 
 import type { BuilderDef } from '../../api/builder';
 import type { DashboardFilter, FilterValues, Schema } from '../../api/types';
+import type { Dialect } from './dialect';
 import type { LabelIndex } from './labels';
 
 /** What every part of the question steps reads: the schema, the admin's names, the dashboard's filters. */
@@ -11,6 +12,8 @@ export interface BuilderEnv {
   labels: LabelIndex;
   filters: readonly DashboardFilter[];
   projectId: number;
+  /** How the question's database writes SQL. */
+  dialect: Dialect;
   /** The admin suggests values with SQL; anyone else with a question. */
   admin: boolean;
   limited?: boolean;

@@ -1,4 +1,5 @@
 import type { BuilderDef, TableColumnRef } from '../../api/builder';
+import type { Dialect } from './dialect';
 import { generateSql } from './generate';
 import { quoteName } from './sqlText';
 
@@ -14,7 +15,7 @@ export interface PreviewText {
   capped: boolean;
 }
 
-function isCapped(def: BuilderDef): boolean {
+export function isCapped(def: BuilderDef): boolean {
   return def.measures.length + def.breakdowns.length === 0 && (def.limit === null || def.limit > PREVIEW_ROWS);
 }
 
@@ -24,14 +25,14 @@ export function previewQuestion(def: BuilderDef): BuilderDef {
 }
 
 /** The text the preview runs. Only this text gets the cap: the saved SQL is the question's own. */
-export function previewText(def: BuilderDef): PreviewText {
-  return { sql: generateSql(previewQuestion(def)).sql, capped: isCapped(def) };
+export function previewText(d: Dialect, def: BuilderDef): PreviewText {
+  return { sql: generateSql(d, previewQuestion(def)).sql, capped: isCapped(def) };
 }
 
 /** The distinct values of one column of a table, to pick from when writing a text condition. */
-export function valueSuggestionSql(column: TableColumnRef): string {
-  const table = quoteName(column.table);
-  const name = `${table}.${quoteName(column.name)}`;
+export function valueSuggestionSql(d: Dialect, column: TableColumnRef): string {
+  const table = quoteName(d, column.table);
+  const name = `${table}.${quoteName(d, column.name)}`;
   return `SELECT DISTINCT ${name} FROM ${table} WHERE ${name} IS NOT NULL ORDER BY 1 LIMIT ${String(VALUE_SUGGESTION_LIMIT)}`;
 }
 

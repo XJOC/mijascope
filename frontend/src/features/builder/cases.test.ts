@@ -1,14 +1,23 @@
 import { describe, expect, it } from 'vitest';
 
 import type { BuilderDef } from '../../api/builder';
-import type { DashboardFilter } from '../../api/types';
+import type { DashboardFilter, SourceKind } from '../../api/types';
 import rawCases from './cases.json';
+import moreCases from './cases.more.json';
+import postgres from './cases.postgres.json';
+import sqlite from './cases.sqlite.json';
+import { formula } from './ComputedPanel';
+import { answers, DIALECTS } from './dialect';
 import { filterProblems } from './filterCheck';
 import { generateSql } from './generate';
+import { quoteName } from './sqlText';
+import { joinCounts } from './stageQuery';
+import { contractDef } from './testDefs';
 import { validateBuilderDef } from './validate';
 
 // cases.json is shared with the Rust import tool, so its shape is the contract: a name, the definition,
-// the dashboard filters it needs, and the exact SQL.
+// the dashboard filters it needs, and the exact SQL on MySQL and MariaDB. cases.more.json holds what the import
+// has no use for, in the same shape.
 interface BuilderCase {
   name: string;
   filters?: Pick<DashboardFilter, 'name' | 'kind'>[];
@@ -17,22 +26,60 @@ interface BuilderCase {
 }
 
 const cases = rawCases as unknown as BuilderCase[];
+const all = [...cases, ...(moreCases as unknown as BuilderCase[])];
 
-describe('cases.json', () => {
-  it.each(cases.map((c) => [c.name, c] as const))('%s', (_name, c) => {
+/** What another kind of database makes of the same cases: SQL a person writes is its own there, and null is a refusal. */
+interface Expected {
+  exprs: Record<string, string>;
+  sql: Record<string, string | null>;
+}
+
+const EXPECTED: Record<Exclude<SourceKind, 'mysql'>, Expected> = { postgres, sqlite };
+const OTHERS = Object.keys(EXPECTED) as Exclude<SourceKind, 'mysql'>[];
+
+function withExprs(def: BuilderDef, exprs: Expected['exprs']): BuilderDef {
+  const computed = def.computed.map((column) => ({ ...column, expr: exprs[column.name] ?? column.expr }));
+  return { ...def, computed, ...(def.source && { source: withExprs(def.source, exprs) }) };
+}
+
+describe('the shared cases on MySQL', () => {
+  it.each(all.map((c) => [c.name, c] as const))('%s', (_name, c) => {
     expect(validateBuilderDef(c.def)).toEqual([]);
     expect(filterProblems(c.def, c.filters ?? [])).toEqual([]);
-    expect(generateSql(c.def).sql).toBe(c.sql);
+    expect(generateSql(DIALECTS.mysql, c.def).sql).toBe(c.sql);
   });
 
   it('has unique names', () => {
-    expect(new Set(cases.map((c) => c.name)).size).toBe(cases.length);
+    expect(new Set(all.map((c) => c.name)).size).toBe(all.length);
   });
 
   it('writes no line break at the end and no semicolon', () => {
-    for (const c of cases) {
+    for (const c of all) {
       expect(c.sql.endsWith('\n') || c.sql.endsWith(';')).toBe(false);
     }
+  });
+});
+
+describe.each(OTHERS)('the shared cases on %s', (kind) => {
+  const { exprs, sql } = EXPECTED[kind];
+
+  it.each(all.map((c) => [c.name, c] as const))('%s', (name, c) => {
+    const def = withExprs(c.def, exprs);
+    expect(answers(DIALECTS[kind], def)).toBe(sql[name] !== null);
+    if (sql[name] !== null) expect(generateSql(DIALECTS[kind], def).sql).toBe(sql[name]);
+  });
+
+  it('expects every case and no other', () => {
+    expect(Object.keys(sql).sort()).toEqual(all.map((c) => c.name).sort());
+  });
+
+  // The server's tests run these texts on a real database, so what the screens write has to be the same.
+  it('has the expressions the screens write', () => {
+    const d = DIALECTS[kind];
+    const column = (name: string) => `${quoteName(d, 'orders')}.${quoteName(d, name)}`;
+    expect(formula(d, column('id'), 'divide', column('customer_id'), false)).toBe(exprs.ratio);
+    expect(formula(d, column('total'), 'discount', '15', true)).toBe(exprs.reduced);
+    expect(joinCounts(d, contractDef(), 0).all.computed[0]?.expr).toBe(exprs.matched);
   });
 });
 

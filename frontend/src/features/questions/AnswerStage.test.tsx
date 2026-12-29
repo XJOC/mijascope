@@ -1,3 +1,4 @@
+import { createRef } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test } from 'vitest';
 
@@ -30,6 +31,13 @@ test('the stage carries the card shape the organization chose', () => {
 test("a table meets the stage's edges, and a drawing starts where its title does", () => {
   expect(stage('table')).not.toContain('px-(--cell-x)');
   expect(stage('line')).toContain('px-(--cell-x)');
+});
+
+test('a press on the answer puts no focus on the stage', () => {
+  const html = renderToStaticMarkup(
+    <AnswerStage ref={createRef()} label="Sales" answer={{ chart_type: 'line', visual_config: visual }} form="line" drawn shape="seamed">drawing</AnswerStage>,
+  );
+  expect(html).not.toContain('tabindex');
 });
 
 test('what stands over a drawing leaves it mounted, in the frame that places it', () => {

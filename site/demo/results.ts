@@ -1,5 +1,8 @@
+import type { BuilderDef } from '../src/api/builder';
 import type { FilterValues, PreviewSqlBody, QueryResult, RowsRequest } from '../src/api/types';
 import { builderSql } from '../src/features/builder/builderSql';
+import { DIALECTS } from '../src/features/builder/dialect';
+import { database } from '../demo/data';
 import { execute, render } from './sql';
 import { state, visibleBoards, visibleQuestions } from './state';
 
@@ -15,10 +18,12 @@ function output(result: QueryResult, path: string) {
   return new Response('\uFEFF' + csv, { headers });
 }
 
+const written = (def: BuilderDef) => builderSql(DIALECTS[database.kind], def);
+
 function query(path: string, input: unknown) {
   if (path.startsWith('/projects/1/preview-sql')) {
     const preview = input as PreviewSqlBody;
-    return render('sql' in preview ? preview.sql : builderSql(preview.builder), preview.values ?? {});
+    return render('sql' in preview ? preview.sql : written(preview.builder), preview.values ?? {});
   }
   const { filters, by, split } = input as RowsRequest;
   const [, kind, target, action] = path.split('/');
@@ -33,7 +38,7 @@ function query(path: string, input: unknown) {
     if (split) values.split = [split.value];
     return render(source.rows_sql, values);
   }
-  return render(source.sql_query || (source.builder ? builderSql(source.builder) : ''), values);
+  return render(source.sql_query || (source.builder ? written(source.builder) : ''), values);
 }
 
 export async function result(path: string, body: unknown, signal?: AbortSignal | null) {

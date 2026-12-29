@@ -9,6 +9,7 @@ import { columnInfo } from '../builder/columnInfo';
 import { relabel, stageLabels, suggestedName, type NameSource } from '../builder/outputNames';
 import { stageSchema } from '../builder/stages';
 import { rowsOf } from '../builder/starters';
+import type { Dialect } from '../builder/dialect';
 import { newLines } from '../builder/linkedSqlMarks';
 import { findMissing } from '../builder/missing';
 import { previewQuestion, previewText } from '../builder/previewSql';
@@ -27,6 +28,8 @@ interface BuilderCardInput {
   form: WidgetForm;
   setForm: Dispatch<SetStateAction<WidgetForm>>;
   isNew: boolean;
+  /** How the form's database writes SQL; null for one this person is not told of. */
+  dialect: Dialect | null;
   preview: Preview;
   filters: readonly DashboardFilter[];
   values: FilterValues;
@@ -48,11 +51,11 @@ export function questionToPreview(def: BuilderDef): PreviewSource {
 }
 
 /** The question itself when its preview is capped: what the files of the result hold. */
-function wholeQuestion(def: BuilderDef | null, capped: boolean, access: CardAccess): PreviewSource | null {
+function wholeQuestion(d: Dialect | null, def: BuilderDef | null, capped: boolean, access: CardAccess): PreviewSource | null {
   if (def === null || !capped) {
     return null;
   }
-  return access === 'uses' ? { builder: def } : { sql: builderSql(def) };
+  return access === 'uses' ? { builder: def } : { sql: builderSql(d, def) };
 }
 
 /** The form with the suggested type and the columns it reads: x the first breakdown, the values the first measure. */
@@ -97,25 +100,28 @@ function useFreshLines(text: string): number[] {
 }
 
 /** The way out to hand-written SQL and back (docs/design/builder.md, "Moving to SQL"). */
-function useDetach(def: BuilderDef | null, setForm: BuilderCardInput['setForm']) {
+function useDetach({ form, setForm, preview }: BuilderCardInput) {
   const [warning, setWarning] = useState(false);
-  const [detachedFrom, setDetachedFrom] = useState<BuilderDef | null>(null);
+  /** The question with its database: SQL may move on to one that has no answer for it. */
+  const [left, setLeft] = useState<Pick<WidgetForm, 'builder' | 'sql_query' | 'project_id'> | null>(null);
   return {
     warning,
     askDetach: () => setWarning(true),
     stay: () => setWarning(false),
     /** "فصل وتحرير SQL": the card becomes SQL, and the question waits in case the person goes back before saving. */
     detach: () => {
-      setDetachedFrom(def);
+      const { builder, sql_query, project_id } = form;
+      setLeft({ builder, sql_query, project_id });
       setWarning(false);
       setForm((current) => ({ ...current, builder: null }));
     },
-    canReattach: detachedFrom !== null,
+    canReattach: left !== null,
     /** "رجوع إلى المنشئ": the hand edits are thrown away and the question comes back. */
     reattach: () => {
-      if (detachedFrom !== null) {
-        setForm((current) => ({ ...current, builder: detachedFrom, sql_query: builderSql(detachedFrom) }));
-        setDetachedFrom(null);
+      if (left !== null) {
+        if (left.project_id !== form.project_id) preview.reset();
+        setForm((current) => ({ ...current, ...left }));
+        setLeft(null);
       }
     },
     /** "اكتب SQL بنفسك" from an empty question: nothing to lose, so nothing is asked. */
@@ -127,21 +133,21 @@ function useDetach(def: BuilderDef | null, setForm: BuilderCardInput['setForm'])
  * Until a person picks a type, the question's own suggestion is applied after every change; after that it is
  * only offered, for as long as the pick shows all of the question. A saved card has been picked already.
  */
-function useSuggestedType(form: WidgetForm, setForm: BuilderCardInput['setForm'], isNew: boolean, suggestion: VisualSuggestion | null) {
+function useSuggestedType({ form, setForm, isNew, dialect }: BuilderCardInput, suggestion: VisualSuggestion | null) {
   const [picked, setPicked] = useState(!isNew);
   /** The last pick a change of the question took away, with the question it stood on. */
   const [left, setLeft] = useState<WidgetForm | null>(null);
   /** The form over a new question: its columns named, drawn as `held` or, with nothing picked, as suggested. */
   const written = (current: WidgetForm, before: BuilderDef | null, next: BuilderDef, names: NameSource, suggested: VisualSuggestion | null, held: VisualConfig | null = null) => {
     const visual_config = relabel(held ?? current.visual_config, before, next, names);
-    const named = { ...current, builder: next, sql_query: builderSql(next), visual_config };
+    const named = { ...current, builder: next, sql_query: builderSql(dialect, next), visual_config };
     return held === null && suggested !== null ? applySuggestion(named, forAnswer(suggested, null, current.chart_type), isNew) : named;
   };
   const write = (next: BuilderDef, names: NameSource, suggested: VisualSuggestion | null) => {
     if (left !== null && left.builder === next) {
       // Undone: the drawing comes back as it was set.
-      const { chart_type, visual_config, height, sql_query } = left;
-      setForm((current) => ({ ...current, builder: next, chart_type, visual_config, height, sql_query }));
+      const { chart_type, visual_config, height } = left;
+      setForm((current) => ({ ...current, builder: next, chart_type, visual_config, height, sql_query: builderSql(dialect, next) }));
       setPicked(true);
       setLeft(null);
       return;
@@ -239,15 +245,15 @@ function useQuestionTables(project: number, def: BuilderDef | null) {
 }
 
 /** What the preview runs, and when. */
-function useQuestionPreview({ form, preview, filters, values, access }: BuilderCardInput, def: BuilderDef | null, schema: Schema | undefined) {
-  const missing = useMemo(() => (def === null || schema === undefined ? [] : findMissing(def, schema, filters)), [def, schema, filters]);
+function useQuestionPreview({ form, dialect, preview, filters, values, access }: BuilderCardInput, def: BuilderDef | null, schema: Schema | undefined) {
+  const missing = useMemo(() => (def === null || schema === undefined ? [] : findMissing(dialect, def, schema, filters)), [dialect, def, schema, filters]);
   const verdict = def === null || schema === undefined ? null : autoPreview(def, schema);
-  const text = def === null || !hasTable(def) ? null : previewText(def);
-  const runnable = def !== null && hasTable(def) && schema !== undefined && missing.length === 0;
+  const text = def === null || dialect === null || !hasTable(def) ? null : previewText(dialect, def);
+  const runnable = text !== null && schema !== undefined && missing.length === 0;
   const { runNow } = useBuilderPreview({
     sql: text?.sql ?? null,
     question: access !== 'uses' || def === null || text === null ? null : questionToPreview(def),
-    whole: wholeQuestion(def, text?.capped === true, access),
+    whole: wholeQuestion(dialect, def, text?.capped === true, access),
     projectId: form.project_id,
     filters,
     values,
@@ -272,7 +278,7 @@ function useQuestionPreview({ form, preview, filters, values, access }: BuilderC
  * the question suggests, and the way out to hand-written SQL and back (PROJECT_PLAN section 8, "المحرر والمنشئ").
  */
 export function useBuilderCard(input: BuilderCardInput) {
-  const { form, setForm, isNew, preview, values, access } = input;
+  const { form, isNew, dialect, preview, values, access } = input;
   // A card whose looks alone are theirs keeps its question as saved, and the builder stays shut.
   const tree = useWorkspaceTree();
   const limited = access !== 'admin' && tree.data?.databases.some((db) => db.id === form.project_id && db.builder_only) === true;
@@ -281,8 +287,8 @@ export function useBuilderCard(input: BuilderCardInput) {
   const question = useQuestionPreview(input, def, schema.data);
   const answer = preview.ranSql === question.previewSql ? preview.result : null;
   const suggestion = useSuggestion(def, schema.data, answer, form.chart_type);
-  const lines = def === null ? [] : builderLines(def);
-  const type = useSuggestedType(form, setForm, isNew, suggestion);
+  const lines = def === null ? [] : builderLines(dialect, def);
+  const type = useSuggestedType(input, suggestion);
   const write = (next: BuilderDef) => {
     if (!hasTable(next)) preview.reset();
     const names = namesOf(next);
@@ -293,13 +299,14 @@ export function useBuilderCard(input: BuilderCardInput) {
   const untouched = history.undo === undefined && history.redo === undefined;
   const late = isNew && settled && def !== null && hasTable(def) && !hasSummary(def) && form.visual_config.table_columns === undefined;
   return {
-    ...useDetach(def, setForm),
+    ...useDetach(input),
     ...question,
     limited,
     /** The admin suggests values with SQL; anyone else with a question, as the contract has it. */
     admin: access === 'admin',
     active: def !== null,
     def,
+    dialect,
     schema,
     labels,
     kept,

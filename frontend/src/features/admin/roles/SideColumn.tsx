@@ -71,7 +71,7 @@ function Databases({ databases, grants, blind, onChange }: DatabasesProps) {
                 hideLabel
                 value={!used.has(database.id) ? 'no' : builderOnly.has(database.id) ? 'builder' : 'sql'}
                 options={USE}
-                optionLabel={(option) => t(option === 'builder' && database.kind !== 'mysql' ? 'roles.use_browse' : USE_LABEL[option])}
+                optionLabel={(option) => t(USE_LABEL[option])}
                 onChange={(option) => onChange(database.id, option)}
               />
             )}

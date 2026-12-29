@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { generateSql, type SqlSource } from './generate';
-import { bareDef, contractDef } from './testDefs';
+import { bareDef, contractDef, MYSQL } from './testDefs';
 
 import { validateBuilderDef } from './validate';
 
@@ -23,7 +23,7 @@ it('generates two keys on the same joined table', () => {
     and: [{ column: 'shop', ref_column: 'store' }],
   });
   expect(validateBuilderDef(def)).toEqual([]);
-  expect(generateSql(def).sql).toBe('SELECT `orders`.*\nFROM `orders`\nLEFT JOIN `customers` ON `customers`.`id` = `orders`.`customer_id` AND `customers`.`store` = `orders`.`shop`');
+  expect(generateSql(MYSQL, def).sql).toBe('SELECT `orders`.*\nFROM `orders`\nLEFT JOIN `customers` ON `customers`.`id` = `orders`.`customer_id` AND `customers`.`store` = `orders`.`shop`');
 });
 
 function sources(sql: ReturnType<typeof generateSql>): (SqlSource | null)[] {
@@ -32,13 +32,13 @@ function sources(sql: ReturnType<typeof generateSql>): (SqlSource | null)[] {
 
 describe('generateSql source map', () => {
   it('has one entry per line of the text', () => {
-    const generated = generateSql(contractDef());
+    const generated = generateSql(MYSQL, contractDef());
     expect(generated.lines.map((line) => line.text).join('\n')).toBe(generated.sql);
     expect(generated.lines.every((line) => !line.text.includes('\n'))).toBe(true);
   });
 
   it('says which choice wrote each line of the contract example', () => {
-    expect(sources(generateSql(contractDef()))).toEqual([
+    expect(sources(generateSql(MYSQL, contractDef()))).toEqual([
       { kind: 'breakdown', index: 0 },
       { kind: 'measure', index: 0 },
       { kind: 'measure', index: 1 },
@@ -55,14 +55,14 @@ describe('generateSql source map', () => {
 
   it('leaves WHERE 1 = 1 without a source', () => {
     const def = { ...bareDef(), conditions: [{ column: { table: 'orders', name: 'a' }, op: 'filter' as const, filter: 'f' }] };
-    const generated = generateSql(def);
+    const generated = generateSql(MYSQL, def);
     expect(generated.lines[2]).toEqual({ text: 'WHERE 1 = 1', source: null });
     expect(generated.lines[3]?.source).toEqual({ kind: 'condition', index: 0 });
   });
 
   it('maps the limit and the row columns', () => {
     const def = { ...bareDef(), columns: [{ table: 'orders', name: 'id' }], limit: 5 };
-    expect(sources(generateSql(def))).toEqual([{ kind: 'column', index: 0 }, { kind: 'table' }, { kind: 'limit' }]);
+    expect(sources(generateSql(MYSQL, def))).toEqual([{ kind: 'column', index: 0 }, { kind: 'table' }, { kind: 'limit' }]);
   });
 
   it('maps every line of a multi-line list to its own choice', () => {
@@ -73,7 +73,7 @@ describe('generateSql source map', () => {
         { column: { table: 'orders', name: 'b' }, bucket: null, as: 'b' },
       ],
     };
-    const generated = generateSql(def);
+    const generated = generateSql(MYSQL, def);
     expect(generated.sql).toBe(
       'SELECT `orders`.`a` AS `a`,\n       `orders`.`b` AS `b`\nFROM `orders`\nGROUP BY `orders`.`a`,\n         `orders`.`b`',
     );
@@ -91,7 +91,7 @@ describe('generateSql is a pure function of the definition', () => {
   it('gives the same text twice and leaves the definition alone', () => {
     const def = contractDef();
     const before = JSON.stringify(def);
-    expect(generateSql(def).sql).toBe(generateSql(def).sql);
+    expect(generateSql(MYSQL, def).sql).toBe(generateSql(MYSQL, def).sql);
     expect(JSON.stringify(def)).toBe(before);
   });
 });
@@ -106,7 +106,7 @@ it('generates a nested numeric grouping and an ordered running total', () => {
   inner.bin_width = 10;
   const outer = { ...bareDef('step_1'), source: inner, limit: 5 };
   expect(validateBuilderDef(outer)).toEqual([]);
-  const sql = generateSql(outer).sql;
+  const sql = generateSql(MYSQL, outer).sql;
   expect(sql).toContain('SELECT `step_1`.*\nFROM (\n  SELECT FLOOR(`orders`.`total` / 10) * 10 AS `low`,');
   expect(sql).toContain('SUM(COUNT(*)) OVER (ORDER BY FLOOR(`orders`.`total` / 10) * 10 ASC ROWS UNBOUNDED PRECEDING)');
   expect(sql).toContain('STDDEV(`orders`.`total`)');
@@ -127,7 +127,7 @@ it('joins on a range and groups both bounds of a day before OR', () => {
   ];
   def.any_of = 2;
   expect(validateBuilderDef(def)).toEqual([]);
-  const sql = generateSql(def).sql;
+  const sql = generateSql(MYSQL, def).sql;
   expect(sql).toContain('RIGHT OUTER JOIN `bands` ON `orders`.`total` >= `bands`.`low` AND `orders`.`total` < `bands`.`high`');
   expect(sql).toContain("WHERE ((`orders`.`created_at` >= '2026-01-01' AND `orders`.`created_at` < ");
   expect(sql).toContain(") OR (`orders`.`status` = 'paid'))\n  AND (`orders`.`id` > 10)\n  [[AND `orders`.`city`");

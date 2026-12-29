@@ -10,6 +10,7 @@ import { ME_QUERY_KEY } from '../auth/useMe';
 import { BuilderEnvProvider } from '../builder/BuilderContext';
 import { CatalogFolders } from '../builder/CatalogWay';
 import { emptyDef } from '../builder/defOps';
+import { DIALECTS } from '../builder/dialect';
 import { TableStart } from '../builder/TableStart';
 import { schemaQuery } from '../builder/testShelf';
 import { QuestionEditor } from '../editor/QuestionEditor';
@@ -62,7 +63,7 @@ test('only an admin editing an eligible saved question can start a review', () =
 
 /** The start page as the editor holds it: `folderId` is where the draft will be saved. */
 function start(subject: 'card' | 'question', folderId = 5) {
-  const env = { projectId: 2, admin: false, def: emptyDef(), labels: new Map(), filters: [], schema: { tables: [] } };
+  const env = { projectId: 2, dialect: DIALECTS.mysql, admin: false, def: emptyDef(), labels: new Map(), filters: [], schema: { tables: [] } };
   return (
     <SubjectContext value={subject}>
       <CatalogFolderContext value={folderId}>

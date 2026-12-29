@@ -7,11 +7,11 @@ import { t } from '../../i18n';
 import type { BuilderEnv } from './BuilderContext';
 import { findMissing } from './missing';
 import { TableStep } from './TableStep';
-import { bareDef, contractDef } from './testDefs';
+import { bareDef, contractDef, MYSQL } from './testDefs';
 import { shopSchema } from './testSchema';
 import { inBuilder } from './testShelf';
 
-function step(def: BuilderDef, over: Partial<BuilderEnv> = {}, schema: Schema = shopSchema(), missing = findMissing(def, schema, [])): string {
+function step(def: BuilderDef, over: Partial<BuilderEnv> = {}, schema: Schema = shopSchema(), missing = findMissing(MYSQL, def, schema, [])): string {
   return renderToStaticMarkup(inBuilder(def, <TableStep openKey={null} onOpen={() => undefined} missing={missing} />, over, schema));
 }
 

@@ -24,7 +24,7 @@ import type { BuilderCard } from './useBuilderCard';
 import type { CardDraft } from './useCardDraft';
 import type { WidgetForm } from './widgetInput';
 
-// The builder is its own chunk: a SQL card never downloads it, a builder card or a new card on MySQL does.
+// The builder is its own chunk: a SQL card never downloads it, a builder card or a new card does.
 const DeskLayout = lazy(() => import('../builder/DeskLayout'));
 
 export interface BuilderDeskProps {
@@ -70,8 +70,8 @@ export function BuilderDesk(props: BuilderDeskProps) {
   const tools = useResultTools({ result: draft.preview.result, files: draft.preview.files, title: draft.name, visual: form.visual_config, origin: moreButton });
   // The answer to a comparison of periods is worked out from the rows, which are single days.
   const entries = useEntries(props, hasPeriod(form, draft.preview.result) ? [] : tools.entries);
-  const def = builder.def;
-  if (def === null) return null;
+  const { def, dialect } = builder;
+  if (def === null || dialect === null) return null;
   const answer = (desk: DeskControls) => <DeskAnswer draft={draft} runPrimary={runPrimary} frame={frame} desk={desk} slot={slot} notice={tools.notice} />;
   // While the builder's chunk loads, what the editor already has stands where the desk will have it.
   const steps = draft.isNew && !hasSummary(def) ? <StepsPage shape={shape} head={head}><StepsLoading database={database} /></StepsPage> : null;
@@ -91,6 +91,7 @@ export function BuilderDesk(props: BuilderDeskProps) {
         def={def}
         onDef={builder.setDef}
         projectId={form.project_id}
+        dialect={dialect}
         filters={draft.filters}
         schema={builder.schema}
         labels={builder.labels}

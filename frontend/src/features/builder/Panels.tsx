@@ -4,6 +4,7 @@ import type { BuilderDef, BuilderJoin, ComputedColumn } from '../../api/builder'
 import { BreakdownPanel } from './BreakdownPanel';
 import { BuilderEnvProvider, useBuilderEnv, type BuilderEnv } from './BuilderContext';
 import { applyColumnAction, countRows, type ActionResult } from './columnActions';
+import { isShortText } from './columnKind';
 import { ColumnPanel } from './ColumnPanel';
 import { ColumnsPanel } from './ColumnsPanel';
 import { ComputedPanel } from './ComputedPanel';
@@ -60,11 +61,11 @@ function useFlow({ open, setOpen, onDef }: RouterProps) {
  */
 function Pickers(props: RouterProps) {
   const { env, anchor, go, close, done } = useFlow(props);
-  const { def, schema } = env;
+  const { def, schema, dialect } = env;
   const { state } = props.open;
   const take = (result: ActionResult) => ('open' in result ? go(result.open) : done(result.def));
   if (state.kind === 'measure-fn') {
-    return <MeasureFnPanel anchor={anchor} onPick={(fn) => (fn === 'count' ? take(countRows(def)) : go({ kind: 'pick', action: { zone: 'measure', fn } }))} onClose={close} />;
+    return <MeasureFnPanel anchor={anchor} onPick={(fn) => (fn === 'count' ? take(countRows(dialect, def)) : go({ kind: 'pick', action: { zone: 'measure', fn } }))} onClose={close} />;
   }
   if (state.kind !== 'pick') return null;
   const { action } = state;
@@ -72,7 +73,7 @@ function Pickers(props: RouterProps) {
     <ColumnPanel
       anchor={anchor}
       action={action}
-      onPick={(picked) => take(applyColumnAction(def, schema, picked, action))}
+      onPick={(picked) => take(applyColumnAction(dialect, def, schema, picked, action))}
       {...(action.zone === 'measure' ? { onBack: () => go({ kind: 'measure-fn' }) } : {})}
       onClose={close}
     />
@@ -98,7 +99,7 @@ function addTable(env: BuilderEnv, join: BuilderJoin) {
   if (!table || !related || table.columns.length >= 200) return next;
   const base = table.columns.map(({ name }) => ({ table: table.name, name }));
   const extra = related.columns.filter((field) => !field.primary_key && /^(?:name|title|city|category|region|label|country|full_name|display_name)$/i.test(field.name) && !base.some((c) => c.name === field.name)
-    && ['varchar', 'char', 'enum'].includes(field.type.toLowerCase())).slice(0, Math.min(3, 200 - base.length));
+    && isShortText(env.dialect, field.type)).slice(0, Math.min(3, 200 - base.length));
   if (!extra.length) return next;
   const expanded = { ...next, columns: [...base, ...extra.map(({ name }) => ({ table: related.name, name }))] };
   return validateBuilderDef(expanded).length ? next : expanded;

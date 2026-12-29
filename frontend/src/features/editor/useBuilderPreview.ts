@@ -72,6 +72,9 @@ export function useBuilderPreview({ sql, question, whole, projectId, filters, va
     };
   }, []);
 
+  // Another database takes the answer off the stage, so even the same text runs again on the way back.
+  useEffect(() => () => scheduler.current?.forget(), [projectId]);
+
   // A pivot binds the full definition and its scope, even when the flat SQL has not changed.
   useEffect(() => {
     if (sql === null) {

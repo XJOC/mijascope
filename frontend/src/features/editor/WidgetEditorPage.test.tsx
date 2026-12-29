@@ -161,9 +161,7 @@ test('a saved card opens on its own database, and one that is off is marked in t
 });
 
 test('with no database used before, a new card starts on the first by name', () => {
-  // On a MySQL database the builder shows its question first, and the database select sits with the display groups.
-  const postgres = projects.map((item) => ({ ...item, kind: 'postgres' as const }));
-  const html = render('/dashboards/3/cards/new', dashboard, postgres);
+  const html = render('/dashboards/3/cards/new');
   expect(databaseOptions(html).filter(([, selected]) => selected)).toEqual([['Analytics', true]]);
 });
 
@@ -195,23 +193,15 @@ test('a text card is not opened here, where there is no SQL for it', () => {
   expectHomeLink(render('/cards/10/edit?dashboard=3', { ...dashboard, widgets: [note] }));
 });
 
-test('a new card on a MySQL project opens in the question builder, asking which table first', () => {
-  const html = render('/dashboards/3/cards/new');
+test.each(['mysql', 'postgres', 'sqlite'] as const)('a new card on a %s project opens in the question builder, asking which table first', (kind) => {
+  const html = render('/dashboards/3/cards/new', dashboard, projects.map((item) => ({ ...item, kind })));
   expect(html).toContain(t('shelf.start_title'));
   expect(html).toContain(t('editor.database'));
   expect(html).not.toContain(t('editor.find_column'));
   expect(html).not.toContain(t('editor.sql_label'));
 });
 
-test.each(['postgres', 'sqlite'] as const)('a new card on a %s project starts as SQL, with no switch', (kind) => {
-  const other = projects.map((item) => ({ ...item, kind }));
-  const html = render('/dashboards/3/cards/new', dashboard, other);
-  expect(html).not.toContain(t('shelf.start_title'));
-  expect(html).not.toContain(t('builder.sql_by_builder'));
-  expect(html).toContain(t('editor.sql_label'));
-});
-
-test('a saved SQL card stays a SQL card even on a MySQL project', () => {
+test('a saved SQL card stays a SQL card', () => {
   const html = render('/cards/9/edit?dashboard=3', { ...dashboard, widgets: [fromAnalytics] });
   expect(html).not.toContain(t('shelf.start_title'));
 });

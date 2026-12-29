@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { BuilderDef } from '../../api/builder';
 import type { Schema } from '../../api/types';
 import { t } from '../../i18n';
-import { previewText } from '../builder/previewSql';
+import { isCapped } from '../builder/previewSql';
 import { formatNumber } from '../dashboards/charts/format';
 import { headerPeriod } from '../dashboards/headerPeriod';
 import { waitingReason } from './previewParts';
@@ -26,7 +26,7 @@ export function Facts({ draft, answer }: { draft: CardDraft; answer: StandingAns
   const period = headerPeriod(form.chart_type, form.visual_config, result);
   const def = builder.active ? form.builder : null;
   // The preview's cap; a table shorter than it is shown whole.
-  const cut = def !== null && result.rows.length >= 100 && previewText(def).capped;
+  const cut = def !== null && result.rows.length >= 100 && isCapped(def);
   // SQL says both beside its run.
   const running = old && builder.active && draft.preview.pending;
   const waits = old && !running && waitingReason(builder) !== null;

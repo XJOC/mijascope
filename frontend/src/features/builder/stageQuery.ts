@@ -4,6 +4,7 @@ import type { QueryResult } from '../../api/types';
 import { toPreviewBody } from '../editor/previewInput';
 import type { BuilderEnv } from './BuilderContext';
 import { emptyDef, prune } from './defOps';
+import { fill, type Dialect } from './dialect';
 import { quoteName } from './sqlText';
 
 export type Stage = 'source' | 'filter' | 'summary' | number;
@@ -19,7 +20,7 @@ export function stageQuery(def: BuilderDef, stage: Stage): BuilderDef {
   return stage === 'filter' ? rows : { ...def, sort: [], limit: 10 };
 }
 
-export function joinCounts(def: BuilderDef, index: number) {
+export function joinCounts(d: Dialect, def: BuilderDef, index: number) {
   const joins = def.joins.slice(0, index);
   const prior: BuilderDef = { ...emptyDef(), ...(def.source && { source: def.source }), table: def.table, joins, measures: [{ fn: 'count', as: 'n' }] };
   const join = def.joins[index];
@@ -30,7 +31,7 @@ export function joinCounts(def: BuilderDef, index: number) {
   const other = right ? { table: join.from, name: join.column } : { table: join.table, name: join.ref_column };
   const all: BuilderDef = {
     ...prior, joins: [...joins, kept],
-    computed: [{ name: 'matched', type: 'number', expr: `${quoteName(other.table)}.${quoteName(other.name)} IS NOT NULL` }],
+    computed: [{ name: 'matched', type: 'number', expr: fill(d.present, { x: `${quoteName(d, other.table)}.${quoteName(d, other.name)}` }) }],
     measures: [...prior.measures, { fn: 'sum', as: 'hits', column: { computed: 'matched' } }],
   };
   const misses: BuilderDef = { ...all, computed: [], measures: [], limit: 10,

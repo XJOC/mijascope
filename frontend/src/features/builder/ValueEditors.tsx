@@ -4,6 +4,7 @@ import type { LastCondition, LastUnit } from '../../api/builder';
 import { Icon } from '../../components/icons';
 import { inputClass } from '../../components/form';
 import { t } from '../../i18n';
+import { useBuilderEnv } from './BuilderContext';
 import { dateProblem, numberProblem, textProblem, type TextKind } from './fieldProblems';
 import { PRESETS, presetCondition, presetOf, type PresetId } from './conditionModel';
 import { Field, FieldError, FIGURE_INPUT, SELECT_CLASS } from './Options';
@@ -187,6 +188,7 @@ function CustomPeriod({ condition, onChange }: { condition: LastCondition; onCha
 
 /** "فترة": the nine period buttons, and a period of your own: this many days, months, quarters or years. */
 export function LastFields({ condition, onChange }: { condition: LastCondition; onChange: (next: LastCondition) => void }) {
+  const { dialect } = useBuilderEnv();
   const preset = presetOf(condition);
   const [custom, setCustom] = useState(preset === null);
   const pick = (id: PresetId) => {
@@ -208,7 +210,7 @@ export function LastFields({ condition, onChange }: { condition: LastCondition; 
         </label>
       </div>
       {custom && <CustomPeriod condition={condition} onChange={onChange} />}
-      <p className="px-3 text-label text-muted text-pretty">{t('builder.period_hint')}</p>
+      <p className="px-3 text-label text-muted text-pretty">{t(dialect.utc ? 'builder.period_hint_utc' : 'builder.period_hint')}</p>
     </>
   );
 }

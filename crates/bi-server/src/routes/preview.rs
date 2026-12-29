@@ -19,7 +19,7 @@ use crate::query;
 use crate::query::filters::{self, FilterValues};
 use crate::query::log::RunContext;
 use crate::query::slot::hold;
-use crate::routes::build::{BuildUser, require_no_sql, written};
+use crate::routes::build::{BuildUser, question_sql, require_no_sql};
 use crate::routes::export::result::{self, Asked, FileFormat, FileName};
 use crate::routes::input::{JsonBody, PathParams, require};
 use crate::routes::pivot;
@@ -119,7 +119,7 @@ impl Ready {
         let mut source = query::runnable_source(state, &project)?;
         let sql = match (body.sql, body.builder, &body.pivot_visual) {
             (Some(sql), None, None) => sql,
-            (None, Some(def), None) => written(&def, &project)?,
+            (None, Some(def), None) => question_sql(&def, &project)?,
             (None, Some(def), Some(visual)) => {
                 let filters = &body.filters;
                 let sql = pivot::preview_sql(state, access, &source, &def, visual, filters).await?;
