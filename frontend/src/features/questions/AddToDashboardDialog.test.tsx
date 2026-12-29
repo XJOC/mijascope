@@ -35,9 +35,10 @@ function render(role: Me['role'], projects: WorkspaceFolder[]): string {
 
 const rows = (html: string) => [...html.matchAll(/type="radio"[^>]*value="(\d+)"(.*?)<\/label>/g)].map(([, id, row]) => `${String(id)} ${String(row).replace(/<[^>]*>/g, '|')}`);
 
-test('with no dashboard yet, the dialog asks for the name of a new one and nothing else', () => {
+test('with no dashboard yet, the dialog asks for the name of a new one and says which folder it goes in', () => {
   const html = render('admin', [folder(1, 'Shop', true), folder(2, 'Sales', true)]);
   expect(html).toContain(t('question.new_board_name'));
+  expect(html).toContain(`${t('create.folder')}: Sales`);
   expect(html).not.toContain('role="radiogroup"');
   expect(html).toMatch(/<button type="submit"[^>]* disabled=""/);
 });

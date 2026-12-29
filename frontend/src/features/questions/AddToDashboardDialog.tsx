@@ -16,13 +16,13 @@ import { Skeleton } from '../../components/Skeleton';
 import { t } from '../../i18n';
 import { useAdminMutation } from '../admin/adminQueries';
 import { useMe } from '../auth/useMe';
-import { createDashboard } from '../browse/useBrowseActions';
+import { useCreateDashboard } from '../browse/useBrowseActions';
 import { newChoices } from '../create/newChoices';
 import { LockLine } from '../dashboards/Lock';
 import { hasTabs, TAB_PARAM } from '../dashboards/tabs';
-import { dashboardQueryKey, usePeekDashboard } from '../dashboards/useDashboard';
+import { usePeekDashboard } from '../dashboards/useDashboard';
 import { useWorkspaceTree, WORKSPACE_TREE_KEY } from '../workspace/useWorkspaceTree';
-import { folderOf, pathName } from '../workspace/treeModel';
+import { folderOf, pathName, type FolderPath } from '../workspace/treeModel';
 import { buildableDashboards } from './access';
 import { placing } from './placing';
 
@@ -71,19 +71,20 @@ function useTarget(dashboardId: number | null) {
 }
 
 /** A board of the typed name, made once: a card refused after it goes on the same board at the next try. */
-function useNewBoard(folderId: number | undefined) {
+function useNewBoard(folder: FolderPath | undefined) {
   const [name, setName] = useState('');
   const [made, setMade] = useState<Board | null>(null);
+  const create = useCreateDashboard();
   async function make(): Promise<Board | null> {
-    if (made !== null || folderId === undefined) {
+    if (made !== null || folder === undefined) {
       return made;
     }
-    const saved = await createDashboard({ folderId, title: name });
+    const saved = await create.mutateAsync({ folderId: folderOf(folder).id, title: name });
     const board = saved === null ? null : { id: saved.id, widgets: [] };
     setMade(board);
     return board;
   }
-  return { name, setName, named: name.trim() !== '', make };
+  return { name, setName, named: name.trim() !== '', made: made !== null, make };
 }
 
 /** The boards to pick from, and where a new one goes: the question's own folder when they build there. */
@@ -96,16 +97,16 @@ function useBoards(question: Question) {
   const fresh: PickItem[] = folder === undefined ? [] : [
     { id: NEW_BOARD, label: t('browse.new_dashboard'), detail: pathName(folder), icon: <Icon name="gridPlus" className="text-muted" /> },
   ];
-  return { items: [...fresh, ...saved], none: saved.length === 0, folderId: folder && folderOf(folder).id };
+  return { items: [...fresh, ...saved], none: saved.length === 0, folder };
 }
 
 /** Puts the card on the picked board, or with none picked on the one `make` makes. */
-function useAdd(question: Question, chosen: number | null, tabId: number | null, make: () => Promise<Board | null>) {
+function useAdd(question: Question, tabId: number | null, make: () => Promise<Board | null>) {
   const navigate = useNavigate();
   const add = useAdminMutation(async (picked: Board | null) => {
     const board = picked ?? (await make());
     return { board, card: board === null ? null : await placeQuestion(placing(board, question, tabId)) };
-  }, [questionKeys.all, WORKSPACE_TREE_KEY, ...(chosen === null ? [] : [dashboardQueryKey(chosen)])]);
+  }, [questionKeys.all, WORKSPACE_TREE_KEY, ['dashboards']]);
 
   function run(picked: Board | null) {
     add.mutate(picked, {
@@ -128,12 +129,16 @@ function useAdd(question: Question, chosen: number | null, tabId: number | null,
 }
 
 export function AddToDashboardDialog({ question, onClose }: { question: Question; onClose: () => void }) {
-  const { items, none, folderId } = useBoards(question);
+  const { items, none, folder } = useBoards(question);
   const [chosen, setChosen] = useState<number | null>(none ? NEW_BOARD : null);
   const isNew = chosen === NEW_BOARD;
   const { query, view, tabId, setTab, locked } = useTarget(isNew ? null : chosen);
-  const fresh = useNewBoard(folderId);
-  const add = useAdd(question, chosen, tabId, fresh.make);
+  const fresh = useNewBoard(folder);
+  const add = useAdd(question, tabId, fresh.make);
+  // The card was refused after its new board was made: the next try goes on that board, whose name is settled.
+  const left = fresh.made && !add.pending;
+  // Whoever sees the folder will see the card. With no list to name the folder, the field does.
+  const place = none && folder ? `${t('create.folder')}: ${pathName(folder)}` : undefined;
   const target = isNew ? null : view;
   const ready = !add.pending && (isNew ? fresh.named : target !== undefined && !locked);
 
@@ -156,9 +161,9 @@ export function AddToDashboardDialog({ question, onClose }: { question: Question
     >
       {!none && <PickList label={t('question.board_list')} items={items} chosen={chosen} onChoose={setChosen} />}
       {isNew && (
-        <Field label={t('question.new_board_name')}>
+        <Field label={t('question.new_board_name')} hint={left ? t('question.new_board_made') : place}>
           {(field) => (
-            <input {...field} value={fresh.name} disabled={add.pending} autoComplete="off" onChange={(event) => fresh.setName(event.target.value)} className={inputClass} />
+            <input {...field} value={fresh.name} disabled={add.pending || fresh.made} autoComplete="off" onChange={(event) => fresh.setName(event.target.value)} className={inputClass} />
           )}
         </Field>
       )}

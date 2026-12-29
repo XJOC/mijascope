@@ -55,7 +55,8 @@ export function useCardDatabases(admin: boolean): CardDatabases {
   if (admin) {
     return { query: projects, databases: projects.data ?? null };
   }
-  return { query: tree, databases: tree.isSuccess ? cardDatabases(tree.data.databases) : null };
+  // A list that failed to refresh keeps its last answer, and with it the question being written.
+  return { query: tree, databases: tree.data === undefined ? null : cardDatabases(tree.data.databases) };
 }
 
 /**
