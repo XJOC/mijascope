@@ -151,12 +151,12 @@ async fn on_postgres() {
     every_cell_opens_its_own_rows(
         &project,
         "SELECT * FROM (VALUES \
-           (1, true, 'true', 0.1::real, 80::float8, 1.50::numeric, 'ab'::char(3), \
+           (1, true, 'true', 0.1::real, 1e15::float8, 1.50::numeric, 'ab'::char(3), \
             '10.0.0.1'::inet, '2024-05-06 07:08:09'::timestamp, \
             '2024-05-06 07:08:09+00'::timestamptz, '2024-05-06T07:08:09'), \
-           (2, false, 'false', 80, 0.1, 1.5, 'abc', '10.0.0.1/8', \
+           (2, false, 'false', 1234567, 0.1, 1234567, 'abc', '10.0.0.1/8', \
             '2024-05-06 07:08:09.5', '2024-05-06 07:08:09.5+00', '2024-05-06'), \
-           (3, true, 'ab', 1.5, 1.5, 0, 'a', '::1', '2024-05-06', '2024-05-06 00:00+03', 'ab ') \
+           (3, true, 'ab', 1.5e-7, 80, 1.5, 'a', '::1', '2024-05-06', '2024-05-06 00:00+03', 'ab ') \
          ) AS t (id, yes, word, f4, f8, price, code, address, moment, instant, spelled) \
          ORDER BY id",
     )

@@ -99,7 +99,7 @@ INSERT INTO `odd``name` VALUES (1), (2);
 CREATE TABLE marks (
   id INT PRIMARY KEY,
   yes TINYINT(1) NULL,
-  word VARCHAR(20) NULL,
+  word VARCHAR(20) COLLATE utf8mb4_spanish_ci NULL,
   f FLOAT NULL,
   d DOUBLE NULL,
   price DECIMAL(10, 2) NULL,
@@ -113,15 +113,15 @@ CREATE TABLE marks (
   doc JSON NULL
 );
 INSERT INTO marks VALUES
-  (1, 1, 'true', 0.1, 0.1, 47.10, 18446744073709551615, b'1', 2024, '07:08:09',
+  (1, 1, 'true', 0.1, 131072.015625, 47.10, 18446744073709551615, b'1', 2024, '07:08:09',
    '2024-05-06 07:08:09.500', '2024-05-06 07:08:09.500', 'true', 'true'),
-  (2, 0, 'false', 80, 80, 0.00, 18446744073709551614, b'0', 1999, '-01:00:00',
+  (2, 0, 'false', 123456792, 131072.02, 0.00, 18446744073709551614, b'0', 1999, '-01:00:00',
    '2024-05-06 07:08:09', '2024-05-06 07:08:09', 'false', 'false'),
-  (3, 2, '1', 1.5, 1e21, 47.11, 9007199254740993, b'101', 2024, '100:00:00',
+  (3, 2, '1', 131072.02, 1e21, 47.11, 9007199254740993, b'101', 2024, '100:00:00',
    '2024-05-06 00:00:00', '2024-05-06 00:00:00', '1', '"paid"'),
-  (4, 0, '0', 0, 0, -0.50, 0, b'0', NULL, '00:00:00', NULL, NULL, '0',
+  (4, 0, '0', 1.5, 0, -0.50, 123456792, b'0', NULL, '00:00:00', NULL, NULL, '0',
    '{"b": 1, "a": [1, "ب"]}'),
-  (5, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '[1, 2]');
+  (5, NULL, '0.1', NULL, 80, NULL, 123456790, NULL, NULL, NULL, NULL, NULL, NULL, '[1, 2]');
 
 CREATE USER 'reader'@'%' IDENTIFIED BY 'reader';
 GRANT SELECT ON mijhar_test.* TO 'reader'@'%';

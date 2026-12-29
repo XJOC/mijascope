@@ -31,25 +31,28 @@ pub(super) fn condition(
 }
 
 /// To a number, the word `true` is 0, so a column of numbers is asked whether
-/// it is zero; only `COERCIBILITY` tells one from a column of text. A FLOAT
-/// does not equal its own digits, nor a JSON document its text, so these are
-/// compared as printed too. Any other value stays one plain comparison, which
-/// an index can serve.
+/// it is zero; only `COERCIBILITY` tells one from a column of text. A JSON
+/// document does not equal its text, so it is compared as printed too. Any
+/// other value stays a plain comparison, which an index can serve.
 fn mysql(column: &str, value: &str, mut bind: impl FnMut(BindValue) -> String) -> String {
-    let mut marker = || bind(BindValue::Text(value.to_owned()));
-    let equal = format!("{column} = {}", marker());
+    let equal = format!("{column} = {}", bind(BindValue::Text(value.to_owned())));
+    if let Some(kept) = as_float(value) {
+        // Only a FLOAT differs from its own text, which has six digits. As
+        // two texts they could have two collations, which is an error.
+        let kept = bind(BindValue::Text(kept));
+        return format!(
+            "({equal} OR ({column} = {kept} AND {column} <> CAST({column} AS CHAR) + 0))"
+        );
+    }
     let as_number = match value {
         "true" => Some("<> 0"),
         "false" => Some("= 0"),
-        _ => None,
+        _ if value.starts_with(['"', '[', '{']) => None,
+        _ => return equal,
     };
-    let fraction = value.contains('.') && value.parse::<f64>().is_ok();
-    if as_number.is_none() && !fraction && !value.starts_with(['"', '[', '{']) {
-        return equal;
-    }
     let printed = format!(
         "({equal} OR CAST({column} AS CHAR) = CAST({} AS BINARY))",
-        marker()
+        bind(BindValue::Text(value.to_owned()))
     );
     match as_number {
         Some(as_number) => format!(
@@ -60,10 +63,19 @@ fn mysql(column: &str, value: &str, mut bind: impl FnMut(BindValue) -> String) -
     }
 }
 
+/// What a FLOAT drawn as `value` holds, where that is another number: 0.1 is
+/// kept as 0.10000000149011612.
+fn as_float(value: &str) -> Option<String> {
+    let number: f64 = value.parse().ok()?;
+    let kept: f32 = value.parse().ok()?;
+    let drawn_alike = kept.to_string().parse() == Ok(number);
+    (drawn_alike && f64::from(kept) != number).then(|| f64::from(kept).to_string())
+}
+
 /// PostgreSQL declares the bound text as `text` and does not compare it with a
 /// number or a date, so the column is cast to text. The cast drops the blanks
-/// that fill a `char(n)`, which `concat` keeps. A time and an address are also
-/// compared with what the server itself would write for them.
+/// that fill a `char(n)`, which `concat` keeps. A time, an address and a very
+/// large or small number are also compared with what the server writes for them.
 fn postgres(column: &str, value: &str, mut bind: impl FnMut(BindValue) -> String) -> String {
     let marker = bind(BindValue::Text(value.to_owned()));
     let text = if value.ends_with(' ') {
@@ -77,10 +89,22 @@ fn postgres(column: &str, value: &str, mut bind: impl FnMut(BindValue) -> String
         "timestamptz"
     } else if value.parse::<IpAddr>().is_ok() {
         "inet"
+    } else if let Some(written) = with_exponent(value) {
+        return format!("{text} IN ({marker}, {})", bind(BindValue::Text(written)));
     } else {
         return format!("{text} = {marker}");
     };
     format!("{text} IN ({marker}, CAST(CAST({marker} AS {stored_as}) AS text))")
+}
+
+/// How PostgreSQL writes a number the page draws digit by digit: a `real` of a
+/// million is `1e+06`, and a `double precision` turns to that later.
+fn with_exponent(value: &str) -> Option<String> {
+    let number: f64 = value.parse().ok()?;
+    let short = format!("{number:e}");
+    let (digits, exponent) = short.split_once('e')?;
+    let exponent: i32 = exponent.parse().ok()?;
+    (!(-4..6).contains(&exponent)).then(|| format!("{digits}e{exponent:+03}"))
 }
 
 /// The column is cast to text because one the source computes has no type to
@@ -147,8 +171,8 @@ mod tests {
     }
 
     #[test]
-    fn mysql_compares_a_fraction_and_a_document_as_printed_too() {
-        for value in ["0.1", "-47.10", "\"paid\"", "[1, 2]", "{\"a\": 1}"] {
+    fn mysql_compares_a_document_as_printed_too() {
+        for value in ["\"paid\"", "[1, 2]", "{\"a\": 1}"] {
             let (sql, binds) = on(SourceKind::MySql, value);
             assert_eq!(
                 sql, "(c = ? OR CAST(c AS CHAR) = CAST(? AS BINARY))",
@@ -156,7 +180,39 @@ mod tests {
             );
             assert_eq!(binds, [text(value), text(value)]);
         }
-        for value in ["3", "1.2.3", "True", "", "2024-05-06T07:08:09.5", "الرياض"] {
+    }
+
+    #[test]
+    fn mysql_compares_a_number_with_what_a_float_keeps_of_it_too() {
+        for (value, kept) in [
+            ("0.1", "0.10000000149011612"),
+            ("-47.10", "-47.099998474121094"),
+            ("131072.02", "131072.015625"),
+            ("1e-7", "0.00000010000000116860974"),
+            ("123456790", "123456792"),
+        ] {
+            let (sql, binds) = on(SourceKind::MySql, value);
+            assert_eq!(
+                sql, "(c = ? OR (c = ? AND c <> CAST(c AS CHAR) + 0))",
+                "{value}"
+            );
+            assert_eq!(binds, [text(value), text(kept)]);
+        }
+        for value in [
+            "3",
+            "1.5",
+            "123456.789",
+            "123456789",
+            "18446744073709551615",
+            "1e+300",
+            "inf",
+            "NaN",
+            "1.2.3",
+            "True",
+            "",
+            "2024-05-06T07:08:09.5",
+            "الرياض",
+        ] {
             let (sql, binds) = on(SourceKind::MySql, value);
             assert_eq!(sql, "c = ?", "{value}");
             assert_eq!(binds, [text(value)]);
@@ -189,6 +245,25 @@ mod tests {
             "10.0.0.1/8",
             "10.0.0.256",
         ] {
+            let (sql, _) = on(SourceKind::Postgres, value);
+            assert_eq!(sql, "CAST(c AS text) = $2", "{value}");
+        }
+    }
+
+    #[test]
+    fn postgres_writes_a_large_or_small_number_with_an_exponent() {
+        for (value, written) in [
+            ("1000000", "1e+06"),
+            ("-1234567.5", "-1.2345675e+06"),
+            ("1000000000000000", "1e+15"),
+            ("0.00001", "1e-05"),
+            ("1.5e-7", "1.5e-07"),
+        ] {
+            let (sql, binds) = on(SourceKind::Postgres, value);
+            assert_eq!(sql, "CAST(c AS text) IN ($2, $3)", "{value}");
+            assert_eq!(binds, [text(value), text(written)]);
+        }
+        for value in ["0", "999999", "0.0001", "inf", "NaN", "1.2.3"] {
             let (sql, _) = on(SourceKind::Postgres, value);
             assert_eq!(sql, "CAST(c AS text) = $2", "{value}");
         }
