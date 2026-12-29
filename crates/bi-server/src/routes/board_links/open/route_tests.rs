@@ -138,8 +138,7 @@ async fn a_warm_widget_proves_the_raw_mark_but_never_grants_access() {
     assert!(fixtures::query_logs(&state.pool).await.is_empty());
 }
 
-/// The page gives a filter of a MySQL board the digit, and the word only where
-/// the filter's fixed list holds it.
+/// The page gives the other board the spelling its filter or its database takes.
 #[tokio::test]
 async fn a_yes_or_no_opens_the_board_by_its_digit_and_by_its_word() {
     let (_dir, state) = test_support::state().await.unwrap();

@@ -1,7 +1,7 @@
 import type { DashboardFilter, FilterValues } from '../../api/types';
 import { isDateText } from '../builder/validateText';
 import { parseDateValue } from '../mail/relativeDates';
-import { shownValue, type MarkTarget } from './drill';
+import { yesText, type MarkTarget } from './drill';
 import { isListFilter } from './filters';
 
 export type BoardLinkMapping = {
@@ -36,21 +36,24 @@ function accepts(filter: DashboardFilter, value: string): boolean {
   }
 }
 
-/** Return only explicit overrides. Dropping one invalid mapping could silently broaden the destination. */
+/**
+ * Return only explicit overrides. Dropping one invalid mapping could silently broaden the destination.
+ * `numericBool`: the destination's cards read a database that keeps a yes or no as 1 or 0.
+ */
 export function boardLinkValues(
   link: BoardLinkMapping,
-  mark: Pick<MarkTarget, 'column' | 'value' | 'shown'> | null,
+  mark: Pick<MarkTarget, 'column' | 'value' | 'yes'> | null,
   applied: FilterValues,
   source: readonly DashboardFilter[],
   destination: readonly DashboardFilter[],
+  numericBool = false,
 ): FilterValues | null {
   if (mark === null || !link.column.trim() || mark.column !== link.column) {
     return null;
   }
   const target = destination.find((filter) => filter.name === link.target);
-  // The destination's fixed list may hold the word of a yes or no this board's filter is given as a digit.
-  const given = target && [mark.value, shownValue(mark)].find((value) => accepts(target, value));
-  if (given === undefined) {
+  const given = mark.yes === undefined ? mark.value : yesText(mark.yes, target, numericBool);
+  if (!target || !accepts(target, given)) {
     return null;
   }
 

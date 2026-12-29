@@ -11,7 +11,7 @@ use crate::test_support::fixtures;
 fn a_partial_result_cannot_prove_a_click_even_if_the_key_was_seen() {
     let cut = r#"{"columns":["city"],"rows":[["Jeddah"]],"truncated":true}"#;
     assert!(matches!(
-        membership::mark(&[cut], "city", "Jeddah", true),
+        membership::mark(&[cut], "city", "Jeddah"),
         Err(AppError::InvalidInput)
     ));
 }
@@ -22,7 +22,7 @@ fn only_a_raw_cell_of_one_unambiguous_column_proves_the_mark() {
         r#"{"columns":["total","city"],"rows":[[900,"Jed"#,
         r#"dah"],[1200,null]],"truncated":false}"#,
     ];
-    membership::mark(&chunks, "city", "Jeddah", true).unwrap();
+    membership::mark(&chunks, "city", "Jeddah").unwrap();
     for (name, value) in [
         ("label", "Jeddah"),
         ("city", "900"),
@@ -31,7 +31,7 @@ fn only_a_raw_cell_of_one_unambiguous_column_proves_the_mark() {
         ("city", "Jed"),
         ("total", "1,200"),
     ] {
-        assert!(membership::mark(&chunks, name, value, true).is_err());
+        assert!(membership::mark(&chunks, name, value).is_err());
     }
     for bad in [
         r#"{"columns":["city","city"],"rows":[["Jeddah","x"]],"truncated":false}"#,
@@ -39,19 +39,17 @@ fn only_a_raw_cell_of_one_unambiguous_column_proves_the_mark() {
         r#"{"columns":["city"],"rows":[["Jeddah"],"#,
         r#"{"columns":["city"],"rows":[],"truncated":false}"#,
     ] {
-        assert!(membership::mark(&[bad], "city", "Jeddah", true).is_err());
+        assert!(membership::mark(&[bad], "city", "Jeddah").is_err());
     }
 }
 
 #[test]
-fn a_digit_proves_a_yes_or_no_only_where_the_database_keeps_a_number() {
+fn a_yes_or_no_is_proved_by_its_word_and_by_its_digit() {
     let answer = [r#"{"columns":["paid","n"],"rows":[[true,1]],"truncated":false}"#];
-    let proves = |column, value, numeric| membership::mark(&answer, column, value, numeric).is_ok();
-    assert!(proves("paid", "true", true) && proves("paid", "true", false));
-    assert!(proves("paid", "1", true) && !proves("paid", "1", false));
-    assert!(!proves("paid", "0", true) && !proves("paid", "false", true));
-    // A number is not a yes or no.
-    assert!(proves("n", "1", false) && !proves("n", "true", true));
+    let proves = |column, value| membership::mark(&answer, column, value).is_ok();
+    assert!(proves("paid", "true") && proves("paid", "1"));
+    assert!(!proves("paid", "false") && !proves("paid", "0"));
+    assert!(proves("n", "1") && !proves("n", "true"));
 }
 
 pub(super) fn single(name: &str) -> DashboardFilter {

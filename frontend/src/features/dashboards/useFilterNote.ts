@@ -39,7 +39,7 @@ function useReturnedFilter(
   return {
     cardId: card.id,
     current: {
-      filter: target.filter, value: target.value, source,
+      filter: target.filter, value: target.value, yes: mark.yes, source,
       clear: () => filterBy({ cardId: card.id, target, source }),
       dismiss() {
         position.filter = undefined;
@@ -72,8 +72,8 @@ export function useFilterNote(props: NoteProps) {
         setNote(null);
         setAnnouncement(fill(t('drill.removed'), { filter: target.filter.label }));
       } else {
-        const { filter, value, shown } = target;
-        setNote({ cardId, filter, value, shown, source, before: applied[filter.name] ?? [] });
+        const { filter, value, yes } = target;
+        setNote({ cardId, filter, value, yes, source, before: applied[filter.name] ?? [] });
         setAnnouncement('');
       }
     },

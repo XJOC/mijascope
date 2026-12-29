@@ -5,17 +5,17 @@ import { sentText } from './valueList';
 export interface MarkTarget {
   /** The card's category column the value belongs to. */
   column: string;
-  /** What a filter is given. */
+  /** What the column's filter is given. */
   value: string;
-  /** What the card shows, where a filter is given something else: a yes or no the database keeps as 1 or 0. */
-  shown?: string;
+  /** The cell of a yes or no, which its card shows as a word and a filter may be given as a digit. */
+  yes?: boolean;
   /** The dashboard filter with the column's name, when it accepts the value. */
   filter: DashboardFilter | null;
   /** The card has a rows source and the value can be sent to the rows route. */
   rows: boolean;
   link?: BoardLink;
   /** The series' own value on a chart split by a second column. Absent where the series stands for no one value. */
-  split?: Pick<MarkTarget, 'column' | 'value' | 'shown' | 'filter'>;
+  split?: Pick<MarkTarget, 'column' | 'value' | 'yes' | 'filter'>;
 }
 
 /** `split` filters the dashboard by the series' value, `filter` by the category's. */
@@ -47,6 +47,17 @@ export function canSendRows(column: string, value: string): boolean {
   return name.length > 0 && name.length <= MAX_ROWS_COLUMN && plain && [...value].length <= MAX_ROWS_VALUE;
 }
 
+/**
+ * What a filter is given for a yes or no. A fixed list is what its author's query
+ * compares with, in words or in digits; without one the cards' database decides
+ * (`numeric_bool`): to a number the word `true` is 0, the rows of the other mark.
+ */
+export function yesText(yes: boolean, filter: DashboardFilter | undefined, numericBool: boolean): string {
+  const [word, digit] = [String(yes), sentText(yes)];
+  const listed = filter?.allowed_values.find((allowed) => allowed === word || allowed === digit);
+  return listed ?? (numericBool ? digit : word);
+}
+
 /** A destination can accept a category even if the source has no such filter. */
 export function drillTarget(
   column: string | null,
@@ -64,12 +75,12 @@ export function drillTarget(
     return null;
   }
   const found = filters.find((one) => one.name === column);
-  // A fixed list is what its author's query compares with, in words or in digits.
-  const text = numericBool && !found?.allowed_values.includes(shown) ? sentText(value) : shown;
+  const yes = typeof value === 'boolean' ? value : undefined;
+  const text = yes === undefined ? shown : yesText(yes, found, numericBool);
   const filter = found !== undefined && (found.allowed_values.length === 0 || found.allowed_values.includes(text)) ? found : null;
   const sendable = (rows || link?.column === column) && canSendRows(column, shown);
   const canRows = rows && sendable;
-  const mark = { column, value: text, ...(text !== shown && { shown }), filter, rows: canRows };
+  const mark = { column, value: text, yes, filter, rows: canRows };
   if (link?.column === column && column.trim() && sendable) {
     return { ...mark, link };
   }
@@ -77,8 +88,8 @@ export function drillTarget(
 }
 
 /** The mark's value in the words of its card. */
-export function shownValue({ value, shown = value }: Pick<MarkTarget, 'value' | 'shown'>): string {
-  return shown;
+export function shownValue({ value, yes }: Pick<MarkTarget, 'value' | 'yes'>): string {
+  return yes === undefined ? value : String(yes);
 }
 
 /** The mark as its card shows it, which is what the rows route compares a cell with. */
@@ -125,8 +136,8 @@ function splitMark(axis: MarkTarget | null, series: MarkTarget | null, rows: boo
   }
   const target: MarkTarget = { ...axis, rows: rows && axis.rows && series?.rows === true };
   if (series !== null) {
-    const { column, value, shown, filter } = series;
-    target.split = { column, value, ...(shown !== undefined && { shown }), filter };
+    const { column, value, yes, filter } = series;
+    target.split = { column, value, yes, filter };
   }
   return actionsOf(target).length === 0 ? null : target;
 }

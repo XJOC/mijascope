@@ -78,15 +78,24 @@ describe('board link values', () => {
 
 describe('a yes or no', () => {
   const paid = { ...link, column: 'paid', filters: [] };
-  const yes = { column: 'paid', value: '1', shown: 'true' };
-  const given = (allowed_values: string[], pressed = yes) =>
-    boardLinkValues(paid, pressed, {}, [], [filter('delivery_city', { allowed_values })])?.delivery_city;
+  const given = (allowed_values: string[], numericBool: boolean, value: string) =>
+    boardLinkValues(paid, { column: 'paid', value, yes: true }, {}, [], [filter('delivery_city', { allowed_values })], numericBool)?.delivery_city;
 
-  it('is given as this board\'s filter is, or as the fixed list of the other board spells it', () => {
-    expect(given([])).toEqual(['1']);
-    expect(given(['1', '0'])).toEqual(['1']);
-    expect(given(['true', 'false'])).toEqual(['true']);
-    expect(given(['yes', 'no'])).toBeUndefined();
+  it('is given as the other board takes it, whatever this board\'s filter was given', () => {
+    for (const value of ['1', 'true']) {
+      expect(given([], true, value)).toEqual(['1']);
+      expect(given([], false, value)).toEqual(['true']);
+      for (const numericBool of [true, false]) {
+        expect(given(['1', '0'], numericBool, value)).toEqual(['1']);
+        expect(given(['true', 'false'], numericBool, value)).toEqual(['true']);
+        expect(given(['yes', 'no'], numericBool, value)).toBeUndefined();
+      }
+    }
+  });
+
+  it('leaves a text that only reads like one', () => {
+    const values = boardLinkValues(paid, { column: 'paid', value: 'true' }, {}, [], [filter('delivery_city')], true);
+    expect(values).toEqual({ delivery_city: ['true'] });
   });
 });
 

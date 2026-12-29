@@ -28,7 +28,7 @@ const link: BoardLink = {
   filters: [{ source: 'order_month', target: 'purchase_month' }],
 };
 const destination = {
-  id: 42, title: 'متابعة الشحن',
+  id: 42, title: 'متابعة الشحن', widgets: [{}, { numeric_bool: true }],
   filters: [
     { ...month, name: 'purchase_month', label: 'شهر الشراء', default_values: ['2026-10'] },
     { ...month, name: 'delivery_city', label: 'مدينة التسليم', default_values: ['الرياض'] },
@@ -148,7 +148,7 @@ it('uses a fresh peek and forgets a denied destination while preserving local re
   client.clear();
 });
 
-function journey(pressed: Pick<MarkTarget, 'column' | 'value' | 'shown'> = mark, cities: string[] = []) {
+function journey(pressed: Pick<MarkTarget, 'column' | 'value' | 'yes'> = mark) {
   const client = new QueryClient();
   client.setQueryData(ME_QUERY_KEY, { id: 1, access_revision: 'a' });
   const router = createMemoryRouter([{ path: '/dashboards/:id' }], {
@@ -156,8 +156,7 @@ function journey(pressed: Pick<MarkTarget, 'column' | 'value' | 'shown'> = mark,
   });
   const before = router.state.location;
   const watch = watchBoardLink(client);
-  const fields = destination.filters.map((one) => (one.name === link.target ? { ...one, allowed_values: cities } : one));
-  const preview = boardPreview(link, pressed, applied, filters, { ...destination, filters: fields });
+  const preview = boardPreview(link, pressed, applied, filters, destination);
   assert.isNotNull(watch);
   assert.isNotNull(preview);
   const request = { target: { ...pressed, link, filter: null, rows: false }, cardId: 5 };
@@ -191,15 +190,15 @@ it('adds one app entry and restores the exact source tab, filters and raw mark o
   close();
 });
 
-it('proves the mark by what the other board is given, and finds it again by what this board is', async () => {
-  const { client, before, follow, close } = journey({ column: 'city', value: '1', shown: 'true' }, ['true', 'false']);
-  const post = vi.fn(async () => Response.json({ ...reply, filters: { ...reply.filters, delivery_city: ['true'] } }));
+it('gives the other board a yes or no as its cards compare it, and finds the mark again as this board has it', async () => {
+  const { client, before, follow, close } = journey({ column: 'city', value: 'true', yes: true });
+  const post = vi.fn(async () => Response.json({ ...reply, filters: { ...reply.filters, delivery_city: ['1'] } }));
   vi.stubGlobal('fetch', post);
   await follow();
   expect(post).toHaveBeenCalledExactlyOnceWith('/api/v1/widgets/5/board-link', expect.objectContaining({
-    body: JSON.stringify({ column: 'city', value: 'true', filters: applied }),
+    body: JSON.stringify({ column: 'city', value: '1', filters: applied }),
   }));
-  expect(boardEntry(client, 41, before.key, before.state)).toMatchObject({ jump: { mark: { column: 'city', value: '1' } } });
+  expect(boardEntry(client, 41, before.key, before.state)).toMatchObject({ jump: { mark: { value: 'true', yes: true } } });
   close();
 });
 

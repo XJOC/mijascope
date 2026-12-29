@@ -188,7 +188,7 @@ test('Back keeps the filtered board in place with a current clear action, never 
 test('the note says a yes or no as its card does, not the digit the filter is given', () => {
   const html = renderToStaticMarkup(
     <NoteContext value={{
-      note: { filter: city, value: '1', shown: 'true', source: title, before: [] },
+      note: { filter: city, value: '1', yes: true, source: title, before: [] },
       undo: () => undefined, close: () => undefined, announcement: '',
     }}>
       <DrillNote />

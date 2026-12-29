@@ -32,7 +32,7 @@ export interface DrillApi {
 export const DrillContext = createContext<DrillApi>({ filters: [], applied: {}, pick: () => undefined });
 
 /** The filter a click set, for the note under the filter bar. */
-export interface DrillNoteState extends Pick<MarkTarget, 'value' | 'shown'> {
+export interface DrillNoteState extends Pick<MarkTarget, 'value' | 'yes'> {
   filter: DashboardFilter;
   /** The card whose mark was clicked. */
   source: string;
@@ -68,7 +68,7 @@ export const CardContext = createContext<CardInfo>({ id: null, title: '', rows: 
 /** Whether a click's menu is open over the board. */
 export const MenuOpenContext = createContext(false);
 
-type BoardReturn = { cardId: number; column: string; value: string };
+type BoardReturn = { cardId: number; column: string; value: string; yes?: boolean };
 export const BoardReturnContext = createContext<BoardReturn | null>(null);
 
 /** A canvas has a single tab stop. A missing category must not focus a different one. */

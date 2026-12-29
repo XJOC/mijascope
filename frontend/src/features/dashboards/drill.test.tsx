@@ -120,21 +120,27 @@ describe('a yes or no', () => {
 
   it('gives the word where the database has a type for it', () => {
     const mark = drillTarget('paid', true, [paid], true) as MarkTarget;
-    expect(mark).toEqual({ column: 'paid', value: 'true', filter: paid, rows: true });
+    expect(mark).toEqual({ column: 'paid', value: 'true', yes: true, filter: paid, rows: true });
   });
 
-  it('gives what the fixed list of the filter holds', () => {
-    expect(drillTarget('paid', true, [words], false, undefined, true)?.value).toBe('true');
-    expect(drillTarget('paid', true, [digits], false, undefined, true)?.value).toBe('1');
-    expect(drillTarget('paid', true, [digits])).toBeNull();
+  it('gives what the fixed list of the filter holds, on every database', () => {
+    for (const numericBool of [true, false]) {
+      expect(drillTarget('paid', true, [words], false, undefined, numericBool)?.value).toBe('true');
+      expect(drillTarget('paid', false, [digits], false, undefined, numericBool)?.value).toBe('0');
+      expect(drillTarget('paid', true, [filter('paid', { allowed_values: ['yes'] })], false, undefined, numericBool)).toBeNull();
+    }
   });
 
   it('leaves the words of a text column and the digits of a number column', () => {
     for (const cell of ['true', 'false', 1, 0]) {
       const mark = drillTarget('paid', cell, [paid], true, undefined, true) as MarkTarget;
-      expect([mark.value, mark.shown]).toEqual([String(cell), undefined]);
+      expect([mark.value, mark.yes]).toEqual([String(cell), undefined]);
     }
   });
+});
+
+describe('a yes or no on a card', () => {
+  const paid = filter('paid');
 
   it('is told apart from its series on a split chart', () => {
     const rows: QueryResult = { columns: ['paid', 'n'], rows: [[false, 1]], truncated: false };
