@@ -7,12 +7,17 @@ const COLUMNS = [
   ['quietMiB', 'Memory at rest, MiB'], ['peakMiB', 'Highest memory, MiB'],
 ];
 
+function median(sorted) {
+  const upper = Math.floor(sorted.length / 2);
+  const middle = sorted.length % 2 ? sorted[upper] : (sorted[upper - 1] + sorted[upper]) / 2;
+  return Math.round(middle * 100) / 100;
+}
+
 function cell(rounds, key) {
   const values = rounds.map(result => result[key]).filter(value => value != null).sort((a, b) => a - b);
   if (!values.length) return 'not ready';
   const missing = rounds.length - values.length;
-  const spread = `${values[0]}–${values.at(-1)}`;
-  return `**${values[Math.floor(values.length / 2)]}** (${spread})${missing ? `, ${missing} not ready` : ''}`;
+  return `**${median(values)}** (${values[0]}–${values.at(-1)})${missing ? `, ${missing} not ready` : ''}`;
 }
 
 const groups = new Map();

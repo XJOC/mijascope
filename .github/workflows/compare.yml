@@ -19,10 +19,11 @@ jobs:
       fail-fast: false
       matrix:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
-        server: [full, small]
+        server: [whole, 2g, 1g]
         round: [1, 2, 3, 4, 5]
         exclude:
-          - { runner: ubuntu-24.04-arm, server: small }
+          - { runner: ubuntu-24.04-arm, server: 2g }
+          - { runner: ubuntu-24.04-arm, server: 1g }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     steps:

@@ -1,18 +1,24 @@
 // One round on one fresh machine. The published images run one after the other,
 // so neither product competes with the other for the processor.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { get } from 'node:http';
-import { availableParallelism, totalmem } from 'node:os';
+import { availableParallelism, cpus, totalmem } from 'node:os';
 import { setTimeout as sleep } from 'node:timers/promises';
 
-const QUIET_MS = 45_000;
+const QUIET_MS = 120_000;
 const READY_LIMIT_MS = 240_000;
 const MIB = 1024 * 1024;
 const PRODUCTS = [
   { name: 'MijaScope', image: 'ghcr.io/xjoc/mijhar:v2.20.0', port: 8080, health: '/api/v1/health' },
   { name: 'Metabase', image: 'metabase/metabase:v0.66.3.5', port: 3000, health: '/api/health' },
 ];
+const limited = memory => ['--cpus', '1', '--memory', memory, '--memory-swap', memory];
+const SERVERS = {
+  whole: { title: '4 CPU, 16 GB', limits: [] },
+  '2g': { title: '1 CPU, 2 GB', limits: limited('2g') },
+  '1g': { title: '1 CPU, 1 GB', limits: limited('1g') },
+};
 
 const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8' }).trim();
 const seconds = since => Math.round((performance.now() - since) / 10) / 100;
@@ -28,11 +34,19 @@ function healthy({ port, health }) {
   });
 }
 
+// Null when the container stops by itself or passes the limit. It is asked for
+// its state once a second at most, so the question does not slow the start.
 async function secondsUntilReady(product, begin) {
   const since = performance.now();
-  begin();
+  const id = begin();
+  let asked = since;
   while (!await healthy(product)) {
-    if (performance.now() - since > READY_LIMIT_MS) return null;
+    const now = performance.now();
+    if (now - since > READY_LIMIT_MS) return null;
+    if (now - asked > 1000) {
+      asked = now;
+      if (docker('inspect', '--format', '{{.State.Running}}', id) !== 'true') return null;
+    }
     await sleep(20);
   }
   return seconds(since);
@@ -48,6 +62,15 @@ function memory(id) {
   return { quietMiB: mib(Number(read('memory.current')) - droppable), peakMiB: mib(Number(read('memory.peak'))) };
 }
 
+function whyNotReady(id) {
+  const { stdout, stderr } = spawnSync('docker', ['logs', '--timestamps', '--tail', '25', id], { encoding: 'utf8' });
+  return {
+    startedAt: docker('inspect', '--format', '{{.State.StartedAt}}', id),
+    finishedAt: docker('inspect', '--format', '{{.State.FinishedAt}}', id),
+    lastLines: (stdout + stderr).trim().split('\n'),
+  };
+}
+
 async function measure(product, limits) {
   const pull = performance.now();
   docker('pull', '--quiet', product.image);
@@ -60,6 +83,7 @@ async function measure(product, limits) {
   const publish = `127.0.0.1:${product.port}:${product.port}`;
   const readySeconds = await secondsUntilReady(product, () => {
     id = docker('run', '--detach', '--publish', publish, ...limits, product.image);
+    return id;
   });
   const result = { name: product.name, image: product.image, architecture, pullSeconds, readySeconds };
   if (readySeconds !== null) {
@@ -69,16 +93,17 @@ async function measure(product, limits) {
     result.restartSeconds = await secondsUntilReady(product, () => docker('start', id));
   }
   result.state = docker('inspect', '--format', '{{.State.Status}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}}', id);
+  if (readySeconds === null) result.whyNotReady = whyNotReady(id);
   docker('rm', '--force', id);
   return result;
 }
 
 const round = Number(process.argv[2]);
-const small = process.argv[3] === 'small';
-const limits = small ? ['--cpus', '1', '--memory', '1g', '--memory-swap', '1g'] : [];
+const { title, limits } = SERVERS[process.argv[3]];
 const order = round % 2 ? PRODUCTS : PRODUCTS.toReversed();
 const results = [];
 for (const product of order) results.push(await measure(product, limits));
 process.stdout.write(JSON.stringify({
-  round, server: small ? '1 CPU, 1 GiB' : `${availableParallelism()} CPU, ${Math.round(totalmem() / MIB / 1024)} GiB`, results,
+  round, server: title, limits, results,
+  machine: { processors: availableParallelism(), model: cpus()[0].model, memoryGiB: Math.round(totalmem() / MIB / 102.4) / 10 },
 }) + '\n');
