@@ -1,0 +1,102 @@
+name: published version
+
+on:
+  push:
+    branches: [qa/published]
+
+permissions:
+  contents: read
+
+env:
+  VERSION: v2.20.2
+
+jobs:
+  # What a visitor does with the README, on a machine that has never seen the image.
+  image:
+    name: image ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.VERSION }}
+          path: repo
+      - name: latest is this version
+        run: |
+          digest() { docker buildx imagetools inspect "ghcr.io/xjoc/mijhar:$1" --format '{{.Manifest.Digest}}'; }
+          echo "$VERSION $(digest $VERSION)"; echo "latest  $(digest latest)"
+          test "$(digest $VERSION)" = "$(digest latest)"
+          docker buildx imagetools inspect "ghcr.io/xjoc/mijhar:$VERSION" | grep Platform
+      - name: The README's command, then the guide's step for other devices
+        run: |
+          address="$(hostname -I | cut -d' ' -f1)"
+          healthy() { for _ in $(seq 60); do curl -fsS -o /dev/null http://localhost:8080/api/v1/health 2> /dev/null && return; sleep 0.25; done; docker logs mijhar; return 1; }
+          if [ "${{ matrix.arch }}" = amd64 ]; then
+            pip install --quiet playwright
+            visit() { python3 -u qa/visit.py "$@"; }
+          else
+            visit() { bash qa/visit.sh "$@"; }
+          fi
+          command="$(grep -m1 '^docker run -d --name mijhar' repo/README.md)"
+          test "$command" = "$(grep -m1 '^docker run -d --name mijhar' repo/README.ar.md)" && echo "the same command in both languages"
+          echo "$command"; $command; healthy
+          docker exec mijhar /usr/local/bin/mijhar --version
+          visit http://localhost:8080
+          curl -sS -m 3 -o /dev/null "http://$address:8080" && { echo "open to the network too early"; exit 1; } || echo "closed to the network, as the guide says"
+          docker rm -f mijhar > /dev/null
+          $(echo "$command" | sed "s#-p 127.0.0.1:8080:8080#& -p $address:8080:8080#"); healthy
+          echo "127.0.0.1 nas.local" | sudo tee -a /etc/hosts > /dev/null
+          visit --signed-up "http://$address:8080" http://nas.local:8080
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && matrix.arch == 'amd64' }}
+        with:
+          name: image-shots
+          path: shots
+
+  archives:
+    name: archives ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download, check and unpack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir new old && cd new
+          gh release download "$VERSION"
+          sha256sum --check SHA256SUMS
+          mkdir gz xz
+          tar -xzf mijhar-*-linux-${{ matrix.arch }}.tar.gz -C gz --strip-components=1
+          tar -xJf mijhar-*-linux-${{ matrix.arch }}.tar.xz -C xz --strip-components=1
+          diff -r gz xz && echo "both archives hold the same files"; ls -l gz
+          test "$(gz/mijhar --version)" = "mijhar ${VERSION#v}" && gz/mijhar --version
+          cd ../old && gh release download v2.20.1 --pattern 'mijhar-*-linux-${{ matrix.arch }}.tar.gz'
+          tar -xzf mijhar-*.tar.gz --strip-components=1
+          echo "127.0.0.1 bi.test nas nas.local" | sudo tee -a /etc/hosts
+      - name: Chrome, and the upgrade from v2.20.1
+        if: matrix.arch == 'amd64'
+        run: |
+          "$CHROMEWEBDRIVER/chromedriver" --port=4444 > /dev/null & sleep 2
+          python3 -u qa/first_login.py chrome new/gz/mijhar "$(hostname -I | cut -d' ' -f1)" old/mijhar
+      - name: The same journey without a browser, and the upgrade
+        if: matrix.arch == 'arm64'
+        run: |
+          export DATABASE_PATH="$PWD/app.db" BIND_ADDR=0.0.0.0:8080
+          serve() { "$1" > server.log 2>&1 & server=$!; for _ in $(seq 60); do curl -fsS -o /dev/null http://localhost:8080/api/v1/health 2> /dev/null && return; sleep 0.25; done; cat server.log; return 1; }
+          stop() { kill "$server"; wait "$server" || true; }
+          serve old/mijhar; bash qa/visit.sh http://localhost:8080; stop
+          serve new/gz/mijhar; bash qa/visit.sh --signed-up http://localhost:8080 "http://$(hostname -I | cut -d' ' -f1):8080" http://nas.local:8080; stop
