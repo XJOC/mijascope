@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the guide's own shell block against YugabyteDB started the way its quick start says.
 set -euo pipefail
-YB=yugabytedb/yugabyte:2026.1.3.3-b0
+YB=yugabytedb/yugabyte:2026.1.3.3-b3
 export YB_PASSWORD="Yb-$(openssl rand -hex 16)" ADMIN_PASSWORD="Ad-$(openssl rand -hex 16)"
 echo "::add-mask::$YB_PASSWORD"; echo "::add-mask::$ADMIN_PASSWORD"
 docker run -d --name yugabyte -p 7000:7000 -p 9000:9000 -p 15433:15433 -p 5433:5433 -p 9042:9042 \
