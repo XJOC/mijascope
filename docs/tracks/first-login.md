@@ -23,10 +23,10 @@
 
 - `crates/bi-server/src/config.rs` و`config/tests.rs` هل ضُبط العنوان، وهل هو HTTPS.
 - `crates/bi-server/src/auth/origin.rs` القاعدة واختباراتها.
-- `crates/bi-server/src/auth/cookie.rs` و`session.rs` و`oidc.rs` و`signin.rs` و`dev_login.rs` و`mod.rs` و`admin_tests.rs` و`signin/tests.rs` صفة `Secure` من الإعداد.
-- `crates/bi-server/src/error.rs` الرمز الجديد.
-- `crates/bi-server/src/test_support/mod.rs` حالة خادم بلا عنوان مضبوط.
-- `frontend/src/i18n/*.json` نص الرمز في اللغات العشر.
+- `crates/bi-server/src/auth/cookie.rs` و`session.rs` و`oidc.rs` و`signin.rs` و`dev_login.rs` و`mod.rs` و`admin_tests.rs` صفة `Secure` من الإعداد، والرفض قبل النموذج.
+- `crates/bi-server/src/error.rs` الرمزان الجديدان.
+- `crates/bi-server/src/test_support/mod.rs` الاختبارات القائمة على خادم مضبوط العنوان.
+- `frontend/src/i18n/*.json` نص الرمزين في اللغات العشر.
 - `frontend/src/features/auth/LoginAlert.tsx` و`LoginAlert.test.tsx` و`LoginPage.tsx` و`SetupPage.tsx` نص الرفض والسطر المطلوب في الصفحتين من مكان واحد.
 - `frontend/src/api/errors.test.ts` الرفض ليس صلاحية ضائعة.
 - `DESIGN.md` سطر هذه الحالة في بطاقة الدخول.
