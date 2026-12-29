@@ -2630,7 +2630,7 @@
   "question.add_to_board": "ダッシュボードに追加",
   "question.add_to_board_title": "「{name}」をダッシュボードに追加",
   "question.board_list": "ダッシュボード",
-  "question.no_board_to_add": "作成権限のあるフォルダーにダッシュボードがありません。先にダッシュボードを作成してください。",
+  "question.new_board_name": "新しいダッシュボードの名前",
   "question.edit": "編集",
   "question.in_use": "ダッシュボードに表示されている間は、「{name}」をゴミ箱に移動できません。",
   "question.in_use_next": "先に、この質問を使っているすべてのダッシュボードからカードを削除してください。",

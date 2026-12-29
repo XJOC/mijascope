@@ -2692,7 +2692,7 @@
   "question.add_to_board": "Panoya ekle",
   "question.add_to_board_title": "“{name}” sorusunu bir panoya ekle",
   "question.board_list": "Panolar",
-  "question.no_board_to_add": "İçerik oluşturduğunuz bir klasörde hiç pano yok. Önce bir pano oluşturun.",
+  "question.new_board_name": "Yeni panonun adı",
   "question.edit": "Düzenle",
   "question.in_use": "Bir pano gösterdiği sürece “{name}” çöp kutusuna taşınmaz.",
   "question.in_use_next": "Önce kartını bunu kullanan her panodan kaldırın.",

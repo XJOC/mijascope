@@ -2754,7 +2754,7 @@
   "question.add_to_board": "Añadir a un panel",
   "question.add_to_board_title": "Añadir «{name}» a un panel",
   "question.board_list": "Paneles",
-  "question.no_board_to_add": "No hay ningún panel en una carpeta donde pueda crear contenido. Cree primero un panel.",
+  "question.new_board_name": "Nombre del nuevo panel",
   "question.edit": "Editar",
   "question.in_use": "«{name}» no se traslada a la papelera mientras un panel la muestre.",
   "question.in_use_next": "Elimine primero su tarjeta de cada panel que la use.",

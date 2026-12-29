@@ -2692,7 +2692,7 @@
   "question.add_to_board": "Zu einem Dashboard hinzufügen",
   "question.add_to_board_title": "„{name}“ zu einem Dashboard hinzufügen",
   "question.board_list": "Dashboards",
-  "question.no_board_to_add": "Kein Dashboard liegt in einem Ordner, in dem Sie erstellen dürfen. Erstellen Sie zuerst ein Dashboard.",
+  "question.new_board_name": "Name des neuen Dashboards",
   "question.edit": "Bearbeiten",
   "question.in_use": "„{name}“ wird nicht in den Papierkorb verschoben, solange ein Dashboard sie anzeigt.",
   "question.in_use_next": "Entfernen Sie zuerst ihre Karte von jedem Dashboard, das sie verwendet.",

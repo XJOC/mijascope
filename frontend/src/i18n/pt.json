@@ -2754,7 +2754,7 @@
   "question.add_to_board": "Adicionar a um painel",
   "question.add_to_board_title": "Adicionar “{name}” a um painel",
   "question.board_list": "Painéis",
-  "question.no_board_to_add": "Nenhum painel está em uma pasta em que você cria. Crie um painel primeiro.",
+  "question.new_board_name": "Nome do novo painel",
   "question.edit": "Editar",
   "question.in_use": "“{name}” não é movida para a lixeira enquanto um painel a exibir.",
   "question.in_use_next": "Remova o cartão dela de todos os painéis que a utilizam primeiro.",

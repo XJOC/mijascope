@@ -68,12 +68,12 @@ export function useDeleteFolder(before: () => void) {
 }
 
 /** Opens empty; its cards are added from the editor. */
+export function createDashboard({ folderId, title }: { folderId: number; title: string }): Promise<Dashboard | null> {
+  return apiSend<Dashboard>('POST', '/admin/dashboards', toNewDashboard(folderId, { title, description: '' }));
+}
+
 export function useCreateDashboard() {
-  return useAdminMutation(
-    ({ folderId, title }: { folderId: number; title: string }) =>
-      apiSend<Dashboard>('POST', '/admin/dashboards', toNewDashboard(folderId, { title, description: '' })),
-    [WORKSPACE_TREE_KEY],
-  );
+  return useAdminMutation(createDashboard, TREE);
 }
 
 /** PUT replaces the filters and the description too, so the dashboard is read fresh and sent back with the change. */
