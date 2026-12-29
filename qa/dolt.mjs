@@ -100,6 +100,7 @@ const since = from => ({
 const cell = value => (value === null ? 'NULL' : String(value).replace(/^(\d{4}-\d\d-\d\d)T/, '$1 ').replace(/( \d\d:\d\d:\d\d)\.0+$/, '$1'));
 const table = rows => rows.map(row => row.map(cell).join('\t')).join('\n');
 const direct = (sql, db) => attempt(sql, READER, db);
+const plain = text => text.replace(/( \d\d:\d\d:\d\d)\.0+(?=\t|\n|$)/g, '$1');
 
 // A failure is asked again as root, and of Dolt's own client, to find its side.
 async function why(on, body, sql) {
@@ -117,7 +118,7 @@ async function reads(item, on, sql) {
   if (ok) {
     const own = direct(sql, on.db);
     more.rows = answer.body.rows.length;
-    more.sameAsDoltClient = own.ok && own.answer === table(answer.body.rows);
+    more.sameAsDoltClient = own.ok && plain(own.answer) === table(answer.body.rows);
     if (!more.sameAsDoltClient) more.doltClient = short(own);
   } else Object.assign(more, { log: since(from) }, await why(on, { sql }, sql));
   result(item, ok, more);
@@ -131,7 +132,7 @@ async function builds(item, on, body, expectedSql) {
   const answer = await run(on, body);
   const ok = answer.status === 200;
   const more = { answer: answered(answer) };
-  if (ok) more.sameAsDoltClient = direct(expectedSql, on.db).answer === table(answer.body.rows);
+  if (ok) more.sameAsDoltClient = plain(direct(expectedSql, on.db).answer) === table(answer.body.rows);
   else Object.assign(more, { log: since(from) }, await why(on, body));
   result(item, ok, more);
 }
@@ -145,7 +146,7 @@ async function basics(prefix, on) {
   const schema = await ask('GET', `/projects/${on.id}/schema`);
   const names = schema.body?.tables?.map(one => one.name);
   result(`${prefix}list tables`, Boolean(names?.includes('orders')), { answer: names ? short(names) : `${schema.status} ${short(schema.body)}`, ...(!names?.includes('orders') && { log: since(from) }) });
-  const rows = await ask('GET', `/projects/${on.id}/tables/orders/rows`);
+  const rows = await ask('GET', `/projects/${on.id}/tables/orders/rows?page=1&per_page=50`);
   result(`${prefix}browse table rows`, rows.status === 200 && rows.body?.rows?.length > 0, { answer: answered(rows).slice(0, 160) });
   await reads(`${prefix}grouped query`, on, 'SELECT status, COUNT(*) AS n, SUM(total) AS t FROM orders GROUP BY status ORDER BY status');
   await reads(`${prefix}dates`, on, 'SELECT num, ordered_at, total FROM orders ORDER BY num LIMIT 3');
@@ -203,8 +204,13 @@ if (past) {
 
 result('nothing written through the dashboard', state() === before, { before, after: state() });
 // What Dolt itself allows the SELECT-only user, without the dashboard.
-result('Dolt refuses UPDATE from the SELECT-only user', !direct('UPDATE orders SET total = 0', 'shop').ok, direct('UPDATE orders SET total = 0', 'shop'));
-const committed = direct("CALL dolt_commit('--allow-empty', '-m', 'direct, not through the dashboard')", 'shop');
-result('Dolt refuses CALL dolt_commit from the SELECT-only user', !committed.ok, committed);
+for (const [item, sql] of [['Dolt refuses UPDATE from the SELECT-only user', 'UPDATE orders SET total = 0'], ['Dolt refuses CALL dolt_commit from the SELECT-only user', "CALL dolt_commit('--allow-empty', '-m', 'direct, not through the dashboard')"]]) {
+  const tried = direct(sql, 'shop');
+  result(item, !tried.ok, { sql, answer: tried.answer });
+}
+// A view holding AS OF, made by whoever owns the database, read by the dashboard.
+const view = attempt("CREATE VIEW orders_on_feature AS SELECT * FROM orders AS OF 'feature'");
+if (view.ok) await reads('AS OF inside a view made in Dolt', main, 'SELECT status, COUNT(*) AS n FROM orders_on_feature GROUP BY status ORDER BY status');
+else result('AS OF inside a view made in Dolt', false, { answer: view.answer });
 server.kill();
 exit(0);
