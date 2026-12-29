@@ -102,7 +102,7 @@ test.each<[string, Partial<BuilderDef>, string[], string]>([
   ['its own group beside a total', { running: true }, ['mean'], 'أبريل 2024'],
   ['up to the end of its month', { running: true }, ['n'], 'حتى أبريل 2024'],
   ['up to the end of its quarter', { running: true, breakdowns: [{ column: orders('created_at'), bucket: 'quarter', as: 'part' }] }, ['n'], 'حتى يونيو 2024'],
-  ['from its month on', { running: true, sort: [{ by: { result: 'part' }, dir: 'desc' }] }, ['n'], 'من أبريل 2024 فصاعدًا'],
+  ['from its month on', { running: true, sort: [{ by: { result: 'part' }, dir: 'desc' }] }, ['n'], 'من أبريل 2024 فصاعداً'],
 ])('the title over the rows says how far they go: %s', async (_, more, y, words) => {
   const page = await preview({ ...monthly, ...more }, y);
   await page.press('Open');

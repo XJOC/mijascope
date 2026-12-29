@@ -75,7 +75,7 @@ Only this computer can reach MijaScope with these settings. The `mijhar-data` vo
 
 - **Build one dashboard from several databases.** Write SQL for any supported database, or use the visual builder: with MySQL and MariaDB today, and with PostgreSQL and SQLite from the next release. Save questions, choose from 15 visualizations and arrange cards across tabs.
 - **Explore a number.** Click a chart to filter the dashboard or inspect its rows. Follow relationships in the table explorer, then send a link with your filters intact.
-- **Work in your language.** The interface ships complete in English and Arabic, with machine translations in German, Spanish, French, Portuguese, Turkish, Russian, Japanese and Simplified Chinese. A new language is one translation file. Right-to-left layouts are first class, and dates follow the chosen language. Amounts carry your organization’s currency, chosen from twenty, with the drawn Saudi riyal symbol as the default. SQL stays left to right.
+- **Work in your language.** The interface ships complete in English and Arabic, with machine translations in German, Spanish, French, Portuguese, Italian, Turkish, Russian, Japanese, Korean, Simplified Chinese, Indonesian and Persian. A new language is one translation file. Right-to-left layouts are first class, and dates follow the chosen language. Amounts carry your organization’s currency, chosen from twenty, with the drawn Saudi riyal symbol as the default. SQL stays left to right.
 - **Keep the team informed.** Eligible dashboards support email alerts, scheduled reports, public links and exports to Excel, PDF and CSV. [Check sharing limits](docs/analytics.md#sharing-and-revocation)
 - **Run a single executable.** MijaScope stores settings in SQLite. Customize your name, logo and colors, then use the query log to investigate slow dashboards.
 - **Control access.** Each person has one role with folder and database permissions. Select **Builds** for a folder and **Builder** for a MySQL or MariaDB database to let people save visual questions without writing SQL. Choose **With SQL** to allow handwritten queries. The middle level on PostgreSQL and SQLite allows browsing. MijaScope opens read-only sessions, checks queries and limits rows, bytes, runtime and concurrency.
@@ -163,7 +163,7 @@ The plan is in [PROJECT_PLAN.md](PROJECT_PLAN.md), the coding rules in [AGENTS.m
 
 ## Translate MijaScope
 
-The interface ships complete in English and Arabic. German, Spanish, French, Portuguese, Turkish, Russian, Japanese and Simplified Chinese are machine translations that await review by native speakers, so corrections are welcome. A browser language MijaScope does not list falls back to English. Adding a language takes one JSON file and one line, with no code change. Partial translations are welcome. See [Translating MijaScope](docs/translating.md).
+The interface ships complete in English and Arabic. German, Spanish, French, Portuguese, Italian, Turkish, Russian, Japanese, Korean, Simplified Chinese, Indonesian and Persian are machine translations that await review by native speakers, so corrections are welcome. A browser language MijaScope does not list falls back to English. Adding a language takes one JSON file and one line, with no code change. Partial translations are welcome. See [Translating MijaScope](docs/translating.md).
 
 ## Contributing
 
