@@ -2,9 +2,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { expect, test, vi } from 'vitest';
 
-import type { BuilderDef } from '../../api/builder';
+import type { BuilderCondition, BuilderDef } from '../../api/builder';
 import type { DashboardFilter } from '../../api/types';
-import { t } from '../../i18n';
+import { t, type MessageKey } from '../../i18n';
 import { formula } from './ComputedPanel';
 import { emptyDef } from './defOps';
 import { DIALECTS } from './dialect';
@@ -139,10 +139,15 @@ test('a column that left the table turns its pill red, struck through, and the s
   expect(text(html)).toContain(t('builder.remedy.condition'));
 });
 
-test('a filter the dashboard lost is marked the same way', () => {
-  const def: BuilderDef = { ...bareDef(), conditions: [{ column: { table: 'orders', name: 'status' }, op: 'filter', filter: 'region' }] };
-  const html = render(def);
-  expect(text(html)).toContain(t('builder.missing_filter').split('{filter}')[0] ?? '');
+test.each<[string, BuilderCondition, MessageKey]>([
+  ['the dashboard lost', { column: { table: 'orders', name: 'status' }, op: 'filter', filter: 'region' }, 'builder.missing_filter'],
+  ['of another kind', { column: { table: 'orders', name: 'created_at' }, op: 'filter_month', filter: 'city' }, 'builder.missing_filter_kind'],
+])('a filter %s marks its condition, and calls no column gone that is still there', (_, condition, note) => {
+  const html = render({ ...bareDef(), conditions: [condition] });
+  expect(html).toContain('bg-down-wash text-down');
+  expect(text(html)).toContain(t(note).split('{filter}')[1] ?? note);
+  expect(html).not.toContain('line-through');
+  expect(text(html)).not.toContain(t('builder.gone'));
 });
 
 test('a pill says the admin name alone, and the original where there is none', () => {

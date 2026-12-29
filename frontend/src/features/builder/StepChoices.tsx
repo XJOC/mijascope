@@ -17,8 +17,11 @@ import { useStepsFace } from './stepsFace';
 import { Pills, Step } from './Step';
 import { Hint } from './ui';
 
-/** What holds the choices of a step that are gone, by the key each pill goes by. */
-const goneKeys = (missing: readonly Missing[]) => new Set(missing.map((item) => sourceKey(item.source)));
+/** The choices something is wrong with, by the key each pill goes by. */
+const keysOf = (missing: readonly Missing[]) => new Set(missing.map((item) => sourceKey(item.source)));
+
+/** Those whose table or column is gone. A filter can fail a condition whose column is still there. */
+const goneKeys = (missing: readonly Missing[]) => keysOf(missing.filter(({ what }) => what === 'table' || what === 'column'));
 
 interface ChoicesProps<T> extends StepProps {
   name: Exclude<Zone, 'sort'>;
@@ -39,6 +42,7 @@ interface ChoicesProps<T> extends StepProps {
 
 /** A step of one kind of choice: a pill for each, and the way to one more. */
 function Choices<T>({ name, items, editor, without, words, removeLabel, add, notes, quick, children, openKey, onOpen, missing }: ChoicesProps<T>) {
+  const marked = keysOf(missing);
   const gone = goneKeys(missing);
   const empty = items.length === 0;
   const env = useBuilderEnv();
@@ -50,7 +54,7 @@ function Choices<T>({ name, items, editor, without, words, removeLabel, add, not
         {items.map((item, index) => {
           const key = `${name}:${String(index)}`;
           return (
-            <Pill key={key} linkKey={key} open={openKey === key} bad={gone.has(key)} remove={{ label: t(removeLabel), run: () => without(index) }} onOpen={(anchor) => onOpen(editor(item, index), anchor)}>
+            <Pill key={key} linkKey={key} open={openKey === key} bad={marked.has(key)} remove={{ label: t(removeLabel), run: () => without(index) }} onOpen={(anchor) => onOpen(editor(item, index), anchor)}>
               {words(item, gone.has(key))}
             </Pill>
           );
