@@ -22,9 +22,9 @@ const WORK = mkdtempSync(join(tmpdir(), `${NAME}-`));
 const REDASH_SETUP = '5190b9ed99cd6b8d6663ef1f74ffcf8eea309636';
 
 const SERVERS = {
-  whole: { title: '4 CPU, 16 GB', limits: [] },
-  '2g': { title: '1 CPU, 2 GB', limits: ['CPUQuota=100%', 'MemoryMax=2G', 'MemorySwapMax=0'] },
-  '1g': { title: '1 CPU, 1 GB', limits: ['CPUQuota=100%', 'MemoryMax=1G', 'MemorySwapMax=0'] },
+  whole: { title: '4 CPU, 16 GB' },
+  '2g': { title: '1 CPU, 2 GB', memory: '2G' },
+  '1g': { title: '1 CPU, 1 GB', memory: '1G' },
 };
 
 const TOOLS = [
@@ -51,17 +51,22 @@ const TOOLS = [
   },
 ];
 
-function limitServer(limits) {
+// All containers of a tool share the memory and the processor of one server.
+function limitServer(memory) {
+  const limits = memory ? ['CPUQuota=100%', `MemoryMax=${memory}`, 'MemorySwapMax=0'] : [];
   writeFileSync(`/run/systemd/system/${SLICE}`, ['[Slice]', 'MemoryAccounting=yes', ...limits, ''].join('\n'));
   execFileSync('systemctl', ['daemon-reload']);
   execFileSync('systemctl', ['start', SLICE]);
 }
 
-function oneContainer({ image, port }) {
+// Each container is told the size of the server too. Java plans its memory by the
+// limit of its own container and would otherwise see the whole machine.
+function oneContainer({ image, port }, memory) {
   docker('pull', '--quiet', image);
+  const limits = memory ? ['--cpus', '1', '--memory', memory] : [];
   return {
     images: [image],
-    begin: () => docker('run', '--detach', '--name', NAME, '--cgroup-parent', SLICE, '--publish', `127.0.0.1:${port}:${port}`, image),
+    begin: () => docker('run', '--detach', '--name', NAME, '--cgroup-parent', SLICE, ...limits, '--publish', `127.0.0.1:${port}:${port}`, image),
     logs: () => spawnSync('docker', ['logs', '--timestamps', '--tail', '25', NAME], { encoding: 'utf8' }),
     remove: () => {
       docker('rm', '--force', '--volumes', NAME);
@@ -72,14 +77,14 @@ function oneContainer({ image, port }) {
 
 // The tool's own Compose file stays as it is. A second file places every
 // container under the limits of the whole server.
-function severalContainers({ name, install, file, prepare, environment, changes }) {
+function severalContainers({ name, install, file, prepare, environment, changes }, memory) {
   const options = { cwd: WORK, encoding: 'utf8', env: { ...process.env, ...environment }, timeout: READY_LIMIT_MS };
   const own = ['compose', '--project-name', NAME, '--file', file];
   const run = args => execFileSync('docker', args, { ...options, stdio: ['ignore', 'pipe', 'inherit'] }).trim();
   execFileSync('bash', ['-euc', install], { ...options, stdio: ['ignore', 'ignore', 'inherit'] });
 
   const services = run([...own, 'config', '--services']).split('\n')
-    .map(service => [service, { cgroup_parent: SLICE, ...changes?.[service] }]);
+    .map(service => [service, { cgroup_parent: SLICE, ...(memory && { cpus: 1, mem_limit: memory }), ...changes?.[service] }]);
   const placement = join(WORK, `${name}.json`);
   writeFileSync(placement, JSON.stringify({ services: Object.fromEntries(services) }));
   const all = [...own, '--file', placement];
@@ -155,8 +160,8 @@ async function memoryAtRest() {
   return readings.toSorted((a, b) => a.memoryMiB - b.memoryMiB)[0];
 }
 
-async function measure(tool) {
-  const { images, begin, logs, remove } = tool.image ? oneContainer(tool) : severalContainers(tool);
+async function measure(tool, serverMemory) {
+  const { images, begin, logs, remove } = (tool.image ? oneContainer : severalContainers)(tool, serverMemory);
   const [architecture] = images.map(nativeArchitecture);
   const result = { name: tool.name, image: images.join(' + '), architecture, downloadMB: downloadMB(images, architecture) };
   const before = killed();
@@ -174,9 +179,9 @@ async function measure(tool) {
 
 if (process.getuid() !== 0) throw new Error('Run this as root: it reads the memory of every process.');
 const round = Number(process.argv[2]);
-const { title, limits } = SERVERS[process.argv[3]];
+const server = SERVERS[process.argv[3]];
 const first = (round - 1) % TOOLS.length;
-limitServer(limits);
+limitServer(server.memory);
 const results = [];
-for (const tool of [...TOOLS.slice(first), ...TOOLS.slice(0, first)]) results.push(await measure(tool));
-process.stdout.write(JSON.stringify({ round, server: title, limits, results, machine: machine() }) + '\n');
+for (const tool of [...TOOLS.slice(first), ...TOOLS.slice(0, first)]) results.push(await measure(tool, server.memory));
+process.stdout.write(JSON.stringify({ round, server: server.title, results, machine: machine() }) + '\n');

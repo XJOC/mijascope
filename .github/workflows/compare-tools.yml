@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        server: [whole, 2g]
+        server: [whole, 2g, 1g]
         round: [1, 2, 3, 4, 5]
     runs-on: ubuntu-24.04
     timeout-minutes: 110
