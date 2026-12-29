@@ -1,0 +1,93 @@
+name: 1panel app
+
+on:
+  push:
+    branches: [qa/1panel]
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/xjoc/mijhar:v2.20.2
+
+jobs:
+  files:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -u qa/1panel/check.py qa/1panel/mijascope
+      - run: shellcheck qa/1panel/mijascope/*/scripts/*.sh
+      - name: The compose file and the folder script without the panel
+        run: |
+          docker network create 1panel-network
+          sudo cp -r qa/1panel/mijascope/2.20.2 /srv/mijascope
+          sudo bash /srv/mijascope/scripts/init.sh
+          sudo stat -c '%n %u:%g %a' /srv/mijascope/data
+          export CONTAINER_NAME=mijascope PANEL_APP_PORT_HTTP=8080 PUBLIC_URL=http://localhost:8080 POSTGRES_DB_URL=
+          docker compose -f /srv/mijascope/docker-compose.yml config --quiet
+          docker compose -f /srv/mijascope/docker-compose.yml up -d --quiet-pull
+          for _ in $(seq 40); do curl -fsS http://localhost:8080/api/v1/health 2> /dev/null && break; sleep 0.5; done
+          docker compose -f /srv/mijascope/docker-compose.yml logs
+          sudo ls -ln /srv/mijascope/data
+
+  panel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install 1Panel as its guide does
+        run: |
+          mkdir installer && cd installer
+          version="$(curl -fsS https://resource.1panel.pro/v2/stable/latest)"
+          package="1panel-$version-linux-amd64.tar.gz"
+          curl -fsSLO "https://resource.1panel.pro/v2/stable/$version/release/$package"
+          curl -fsSL "https://resource.1panel.pro/v2/stable/$version/release/checksums.txt" | grep -F "$package" | sha256sum -c -
+          curl -fsSL https://resource.1panel.pro/v2/quick_start.sh -o quick_start.sh
+          password="$(openssl rand -hex 12)Aa1"; echo "::add-mask::$password"
+          database="$(openssl rand -hex 12)"; echo "::add-mask::$database"
+          {
+            echo "PANEL_PASSWORD=$password"; echo "DB_PASSWORD=$database"; echo "PANEL_USERNAME=tester"
+            echo "PANEL_PORT=20410"; echo "PANEL_ENTRANCE=entrance1"
+          } >> "$GITHUB_ENV"
+          sudo PANEL_NON_INTERACTIVE=true PANEL_LANG=en PANEL_INSTALL_DIR=/opt PANEL_PORT=20410 PANEL_ENTRANCE=entrance1 \
+            PANEL_USERNAME=tester PANEL_PASSWORD="$password" bash quick_start.sh > install.log 2>&1 || { tail -40 install.log; exit 1; }
+          tail -15 install.log
+          for _ in $(seq 60); do curl -fsS -o /dev/null http://127.0.0.1:20410/ 2> /dev/null && break; sleep 1; done
+          sudo 1pctl version
+      - name: Two sample databases on the panel's own network
+        run: |
+          docker network inspect 1panel-network > /dev/null || docker network create 1panel-network
+          docker run -d --quiet --name 1Panel-mysql-sample --network 1panel-network -e MYSQL_ROOT_PASSWORD="$DB_PASSWORD" -e MYSQL_DATABASE=shop mysql:8.4 > /dev/null
+          docker run -d --quiet --name 1Panel-postgresql-sample --network 1panel-network -e POSTGRES_PASSWORD="$DB_PASSWORD" -e POSTGRES_DB=sales postgres:17 > /dev/null
+          mysql() { docker exec -i -e MYSQL_PWD="$DB_PASSWORD" 1Panel-mysql-sample mysql -h127.0.0.1 -uroot shop; }
+          for _ in $(seq 60); do echo 'SELECT 1' | mysql > /dev/null 2>&1 && break; sleep 1; done
+          mysql <<SQL
+          CREATE TABLE orders (id INT PRIMARY KEY, city VARCHAR(40), amount DECIMAL(10,2));
+          INSERT INTO orders VALUES (1, 'Lisbon', 40.50), (2, 'Osaka', 12.00);
+          CREATE USER reader IDENTIFIED BY '$DB_PASSWORD'; GRANT SELECT ON shop.* TO reader;
+          SQL
+          docker exec -i 1Panel-postgresql-sample psql -q -v ON_ERROR_STOP=1 -U postgres sales <<SQL
+          CREATE TABLE invoices (id INT PRIMARY KEY, city TEXT, amount NUMERIC(10,2));
+          INSERT INTO invoices VALUES (1, 'Lisbon', 40.50), (2, 'Osaka', 12.00);
+          CREATE USER reader PASSWORD '$DB_PASSWORD'; GRANT SELECT ON invoices TO reader;
+          SQL
+      - name: Install the app from the panel and use it
+        run: |
+          pip install --quiet playwright
+          sudo mkdir -p /opt/1panel/resource/apps/local
+          sudo cp -r qa/1panel/mijascope /opt/1panel/resource/apps/local/
+          python3 -u qa/1panel/panel.py "http://$(hostname -I | cut -d' ' -f1):8080"
+      - name: The data folder and the container
+        if: ${{ !cancelled() }}
+        run: |
+          sudo stat -c '%n %u:%g %a' "$(cat data-folder)"; sudo ls -ln "$(cat data-folder)"
+          docker ps -a --format '{{.Names}} | {{.Image}} | {{.Status}} | {{.Ports}}'
+          docker logs "$(docker ps -aq --filter ancestor=$IMAGE)" 2>&1 | tail -15
+      - if: failure()
+        run: sudo find /opt/1panel/log -name '*.log' -newer installer/quick_start.sh | sudo xargs -r tail -n 30
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: panel
+          path: shots
