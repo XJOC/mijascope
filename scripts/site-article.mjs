@@ -72,6 +72,9 @@ function block(text) {
   if (lines.every(line => line.startsWith('- '))) {
     return `<ul>${lines.map(line => `<li>${inline(line.slice(2))}</li>`).join('')}</ul>`;
   }
+  if (lines.every((line, i) => line.startsWith(`${i + 1}. `))) {
+    return `<ol>${lines.map(line => `<li>${inline(line.slice(line.indexOf(' ') + 1))}</li>`).join('')}</ol>`;
+  }
   if (lines.every(line => line.startsWith('|'))) return table(lines);
   if (lines.length === 1 && /^[\p{L}*[]/u.test(text)) return `<p>${inline(text)}</p>`;
   throw new Error(`The site cannot show this yet: ${text}`);

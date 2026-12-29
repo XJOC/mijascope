@@ -20,15 +20,18 @@ GRANT SELECT ON shop.* TO 'reader'@'%';
 Start MijaScope with Docker:
 
 ```sh
-docker run -d --name mijhar -p 127.0.0.1:8080:8080 -v mijhar-data:/var/lib/mijhar --add-host=host.docker.internal:host-gateway ghcr.io/xjoc/mijhar:v2.20.2
+docker run -d --name mijhar -p 127.0.0.1:8080:8080 \
+  -v mijhar-data:/var/lib/mijhar \
+  --add-host=host.docker.internal:host-gateway \
+  ghcr.io/xjoc/mijhar:v2.20.2
 ```
 
 Open `http://localhost:8080`, then:
 
-- Enter your email, name and password, and select **Create admin account**.
-- Select **Add database**. Enter a **Name** and choose **MySQL or MariaDB** as the **Database type**.
-- Keep **Enter the connection here**. For a Dolt server on the same machine, the **Host** is `host.docker.internal`. Then fill in **Port** (Dolt uses 3306 by default), **User**, **Password** and **Database name**.
-- Select **Add database** and wait for **Database added, and the connection works**.
+1. Enter your email, name and password, and select **Create admin account**.
+2. Select **Add database**. Enter a **Name** and choose **MySQL or MariaDB** as the **Database type**.
+3. Keep **Enter the connection here**. For a Dolt server on the same machine, the **Host** is `host.docker.internal`. Then fill in **Port** (Dolt uses 3306 by default), **User**, **Password** and **Database name**.
+4. Select **Add database** and wait for **Database added, and the connection works**.
 
 Dolt must listen on an address that the container can reach, not only on `127.0.0.1`.
 
