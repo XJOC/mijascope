@@ -16,4 +16,4 @@
 
 ## الملفات
 
-`crates/bi-server/src/health.rs` الجديد و`cli.rs` و`main.rs`، و`crates/bi-server/tests/healthcheck.rs`، وسطر الأوامر في `PROJECT_PLAN.md`، و`docs/deploy/install.md`، وهذا الملف و`docs/reports/healthcheck.md`.
+`crates/bi-server/src/health.rs` الجديد و`cli.rs` و`main.rs`، و`crates/bi-server/tests/healthcheck.rs`، وسطر الأوامر في `PROJECT_PLAN.md`، و`docs/deploy/install.md` و`docs/progress.md`، وهذا الملف و`docs/reports/healthcheck.md`.
