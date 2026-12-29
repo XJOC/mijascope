@@ -38,9 +38,12 @@ export function textProblem(kind: TextKind, text: string): MessageKey | null {
   return BAD_CHARS[kind];
 }
 
-/** The same for a name in the answer, which the database may cut shorter than the contract does. */
+/**
+ * The same for a name in the answer. A database that keeps less of a name than the contract speaks first: shortened to
+ * the contract's length, the name would still be too long for it.
+ */
 export function nameProblem(d: Dialect, name: string): MessageKey | null {
-  return textProblem('name', name) ?? (nameFits(d, name) ? null : 'builder.err.name_bytes');
+  return nameFits(d, name) ? textProblem('name', name) : 'builder.err.name_bytes';
 }
 
 export function numberProblem(text: string): MessageKey | null {

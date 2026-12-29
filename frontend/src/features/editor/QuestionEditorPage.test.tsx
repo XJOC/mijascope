@@ -8,6 +8,7 @@ import type { Me, Project, Question, WorkspaceDatabase, WorkspaceTree } from '..
 import { t } from '../../i18n';
 import { adminKeys } from '../admin/adminQueries';
 import { ME_QUERY_KEY } from '../auth/useMe';
+import { bareDef } from '../builder/testDefs';
 import { schemaQueryKey } from '../explorer/schema';
 import { folderPaths } from '../workspace/treeModel';
 import { WORKSPACE_TREE_KEY } from '../workspace/useWorkspaceTree';
@@ -20,7 +21,7 @@ const DATABASES: WorkspaceDatabase[] = [
   { id: 4, name: 'Archive', kind: 'sqlite', is_active: true },
 ];
 
-const PROJECTS: Project[] = DATABASES.map((db) => ({
+const asProjects = (databases: WorkspaceDatabase[]): Project[] => databases.map((db) => ({
   ...db,
   slug: db.name.toLowerCase(),
   env_url_key: null,
@@ -44,17 +45,23 @@ const WRITTEN: Question = {
   dashboards: [], hidden_dashboards: 0, trashed_dashboards: 0,
 };
 
-function render(path: string, role: Me['role'] = 'admin', projects: WorkspaceTree['projects'] = TREE.projects, named = true): string {
+/** Two from the builder: any database counts, and SQLite has no standard deviation. */
+const COUNTED: Question = { ...WRITTEN, id: 10, project_id: 3, builder: { ...bareDef('order items'), measures: [{ fn: 'count', as: 'items' }] } };
+const SPREAD: Question = {
+  ...COUNTED, id: 11, builder: { ...bareDef('order items'), measures: [{ fn: 'stddev', column: { table: 'order items', name: 'price' }, as: 'spread' }] },
+};
+
+function render(path: string, role: Me['role'] = 'admin', projects: WorkspaceTree['projects'] = TREE.projects, named = true, databases = DATABASES): string {
   const client = new QueryClient();
   client.setQueryData(ME_QUERY_KEY, { id: 1, email: 'a@example.com', name: '', role } satisfies Me);
-  client.setQueryData(WORKSPACE_TREE_KEY, { ...TREE, projects });
-  client.setQueryData(questionKeys.one(WRITTEN.id), WRITTEN);
+  client.setQueryData(WORKSPACE_TREE_KEY, { databases, projects });
+  for (const question of [WRITTEN, COUNTED, SPREAD]) client.setQueryData(questionKeys.one(question.id), question);
   client.setQueryData(schemaQueryKey(3), { tables: [{ name: 'order items', columns: [], approx_rows: null, relations: [] }] });
   if (named) {
     client.setQueryData(['projects', 3, 'labels'], { tables: [] });
   }
   if (role === 'admin') {
-    client.setQueryData(adminKeys.projects, PROJECTS);
+    client.setQueryData(adminKeys.projects, asProjects(databases));
   }
   return renderToStaticMarkup(
     <QueryClientProvider client={client}>
@@ -106,6 +113,24 @@ describe('NewQuestionPage without a project to save in', () => {
 test('the word beside the folder choice keeps its width, since the header may break long words', () => {
   const html = renderToStaticMarkup(<FolderPick folders={folderPaths(TREE.projects)} value={2} onChange={() => undefined} />);
   expect(html).toMatch(new RegExp(`<label[^>]*class="shrink-0 [^>]*>${t('question.folder')}</label><select`));
+});
+
+test('a database that cannot answer the question leaves the list, and the line under the list says so', () => {
+  const offered = (html: string) => [...(/data-database.*?<\/select>/.exec(html)?.[0] ?? '').matchAll(/<option value="(\d)"/g)].map((match) => match[1]);
+  for (const role of ['admin', 'viewer'] as const) {
+    const anywhere = render('/questions/10/edit', role);
+    expect(offered(anywhere)).toEqual(['1', '3', '4']);
+    expect(anywhere).not.toContain(t('build.databases_held'));
+    const spread = render('/questions/11/edit', role);
+    expect(offered(spread)).toEqual(['1', '3']);
+    expect(spread).toContain(t('build.databases_held'));
+    // The list itself would go with its last choice, and nothing would say where the other went.
+    const last = render('/questions/11/edit', role, TREE.projects, true, DATABASES.slice(1));
+    expect(offered(last)).toEqual(['3']);
+    expect(last).toContain(t('build.databases_held'));
+  }
+  // One database is still nothing to choose, whatever is asked of it.
+  expect(render('/questions/11/edit', 'admin', TREE.projects, true, DATABASES.slice(1, 2))).not.toContain(t('editor.database'));
 });
 
 describe('NewQuestionPage SQL entry', () => {

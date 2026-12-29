@@ -148,6 +148,17 @@ test.each<[string, BuilderCondition, MessageKey]>([
   expect(text(html)).toContain(t(note).split('{filter}')[1] ?? note);
   expect(html).not.toContain('line-through');
   expect(text(html)).not.toContain(t('builder.gone'));
+  // Its editor has no other column to pick, only a fixed value in the filter's place.
+  expect(text(html)).toContain(t('builder.remedy.filter'));
+  expect(text(html)).not.toContain(t('builder.remedy.condition'));
+});
+
+test('what is wrong with a filter calls it what its pill calls it, and a lost one by the name that is left', () => {
+  const note = (condition: BuilderCondition) => /<p[^>]*text-down[^>]*>(.*?)<\/p>/.exec(render({ ...bareDef(), conditions: [condition] }))?.[1] ?? '';
+  const kind = note({ column: { table: 'orders', name: 'created_at' }, op: 'filter_month', filter: 'city' });
+  expect(kind).toContain('<bdi>المدينة</bdi>');
+  expect(kind).not.toContain('city');
+  expect(text(note({ column: { table: 'orders', name: 'status' }, op: 'filter', filter: 'region' }))).toContain('region');
 });
 
 test('a pill says the admin name alone, and the original where there is none', () => {

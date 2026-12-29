@@ -21,8 +21,10 @@ test('PostgreSQL cuts a name at 63 bytes, so a longer one is stopped where it is
   expect([mysql, postgres, sqlite].map((d) => nameFits(d, `${fits}م`))).toEqual([true, false, true]);
   expect(nameProblem(postgres, `${fits}م`)).toBe('builder.err.name_bytes');
   expect(nameProblem(mysql, `${fits}م`)).toBeNull();
-  // What is wrong with a name everywhere comes first.
-  expect(nameProblem(postgres, 'م'.repeat(65))).toBe('builder.err.name_long');
+  // Too long for the contract as well: one message until it fits here, not another after the first cut.
+  expect(nameProblem(postgres, 'م'.repeat(65))).toBe('builder.err.name_bytes');
+  expect(nameProblem(mysql, 'م'.repeat(65))).toBe('builder.err.name_long');
+  expect(nameProblem(postgres, '')).toBe('builder.err.required');
 });
 
 test('SQLite has no standard deviation, at any stage of a question', () => {

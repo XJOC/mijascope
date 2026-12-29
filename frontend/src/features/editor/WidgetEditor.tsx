@@ -85,6 +85,8 @@ export function WidgetEditor({ draft, databases, directSql = false, looksReason,
   // Completion and the table browser use the same schema request.
   const schema = useSchema(form.project_id, access !== 'looks');
   const choices = draftDatabases(form, builder.active, databases);
+  // What was just calculated may take a database off the list, so the list stays and says it.
+  const held = builder.active && choices.length < databases.length;
   const runPrimary = draft.status.primary === 'run';
   const saving = useSaving(draft, asking);
   // Leaving is a browser's matter: a page drawn to text has no history to hold.
@@ -96,9 +98,9 @@ export function WidgetEditor({ draft, databases, directSql = false, looksReason,
     </>
   );
   // With one database there is nothing to choose. The builder says nothing about it; SQL names its tables by it.
-  const only = choices.length === 1 && choices[0]?.id === form.project_id && choices[0].is_active ? choices[0] : null;
+  const only = !held && choices.length === 1 && choices[0]?.id === form.project_id && choices[0].is_active ? choices[0] : null;
   const database = only !== null || access === 'looks' ? null : (
-    <DatabaseSelect value={form.project_id} databases={choices} onChange={draft.setDatabase} usedOnly={access !== 'admin'} />
+    <DatabaseSelect value={form.project_id} databases={choices} onChange={draft.setDatabase} usedOnly={access !== 'admin'} held={held} />
   );
   const shared = { draft, head: header, runPrimary, tab, onTab, extra, database, display, slot, frame: preview };
   return (
