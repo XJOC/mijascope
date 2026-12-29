@@ -1,7 +1,7 @@
-import type { Bucket, BuilderCondition, BuilderDef, ColumnRef } from '../../api/builder';
+import type { Bucket, BuilderBreakdown, BuilderCondition, BuilderDef, ColumnRef } from '../../api/builder';
 import type { Schema } from '../../api/types';
 import { columnInfo } from '../builder/columnInfo';
-import { hasSummary, saveBreakdown, saveCondition, saveMeasure, uniqueName } from '../builder/defOps';
+import { hasSummary, saveBreakdown, saveMeasure, uniqueName } from '../builder/defOps';
 import { rowsOf } from '../builder/starters';
 import { validateBuilderDef } from '../builder/validate';
 
@@ -20,12 +20,14 @@ function shiftDay(value: string, days: number) {
   return Number.isFinite(date.valueOf()) ? date.toISOString().slice(0, 10) : '';
 }
 
-function conditions(def: BuilderDef, schema: Schema, value: string): BuilderCondition[] {
-  const group = def.breakdowns[0];
-  if (!group) return [];
+function goesDown(def: BuilderDef, group: BuilderBreakdown): boolean {
+  return def.sort.some(({ by, dir }) => 'result' in by && by.result === group.as && dir === 'desc');
+}
+
+function conditions(def: BuilderDef, schema: Schema, group: BuilderBreakdown, value: string): BuilderCondition[] {
   const { column, bucket } = group;
   const kind = columnInfo(def, schema, column)?.kind;
-  const desc = def.sort.some(({ by, dir }) => 'result' in by && by.result === group.as && dir === 'desc');
+  const desc = goesDown(def, group);
   if (kind === 'date') {
     const start = value.slice(0, 10);
     const end = bucket && bucket !== 'day' ? endOfBucket(start, bucket) : start;
@@ -43,17 +45,30 @@ function conditions(def: BuilderDef, schema: Schema, value: string): BuilderCond
     ];
     return def.running ? (desc ? bounds.slice(0, 1) : bounds.slice(1)) : bounds;
   }
-  if (kind === 'number' && def.running) return [{ column, op: desc ? 'gte' : 'lte', values: [value] }];
+  // Which words come before others is for the database to say, so a total along them has no rows to point at.
+  if (def.running) return kind === 'number' ? [{ column, op: desc ? 'gte' : 'lte', values: [value] }] : [];
   if (kind === 'text' || kind === 'number') return [{ column, op: kind === 'number' ? 'eq' : 'is', values: [value] }];
   return [];
 }
 
+/**
+ * The question's conditions and the mark's, which always applies. A total going up starts from the rows with no
+ * value, and every point of it counts them, so there they come along: before the point, or with no value at all.
+ * That is a choice of two, and a question holds one, so where it has its own the point opens nothing.
+ */
+function narrowed(def: BuilderDef, group: BuilderBreakdown, selected: BuilderCondition[]): Pick<BuilderDef, 'conditions' | 'any_of'> | null {
+  if (!def.running || goesDown(def, group)) return { conditions: [...def.conditions, ...selected] };
+  return def.any_of ? null : { conditions: [...selected, { column: group.column, op: 'null' }, ...def.conditions], any_of: 2 };
+}
+
 /** The rows a mark was made of, in the order a question opens a table in: a subtotal's own says nothing about them. */
 export function drillQuestion(def: BuilderDef, schema: Schema, name: string, value: string): BuilderDef | null {
-  if (def.breakdowns.length !== 1 || def.breakdowns[0]?.as !== name) return null;
-  const selected = conditions(def, schema, value);
-  if (!selected.length) return null;
-  const detail: BuilderDef = { ...def, conditions: [...def.conditions, ...selected], measures: [], breakdowns: [], sort: rowsOf(def.table, schema).sort, limit: null };
+  const [group] = def.breakdowns;
+  if (def.breakdowns.length !== 1 || group?.as !== name) return null;
+  const selected = conditions(def, schema, group, value);
+  const kept = selected.length ? narrowed(def, group, selected) : null;
+  if (!kept) return null;
+  const detail: BuilderDef = { ...def, ...kept, measures: [], breakdowns: [], sort: rowsOf(def.table, schema).sort, limit: null };
   delete detail.running;
   delete detail.bin_width;
   return validateBuilderDef(detail).length ? null : detail;
@@ -73,7 +88,8 @@ export function textColumn(def: BuilderDef, schema: Schema, name: string): Colum
 }
 
 export function cellChoices(def: BuilderDef, column: ColumnRef, raw: string) {
-  const filter = saveCondition(def, null, { column, op: 'is', values: [raw] });
+  // It narrows what is shown, so it applies beside a choice of conditions and is never one more of them.
+  const filter: BuilderDef = { ...def, conditions: [...def.conditions, { column, op: 'is', values: [raw] }] };
   const as = uniqueName('row_count', ['computed' in column ? column.computed : column.name]);
   const count = saveMeasure(def, null, { fn: 'count', as });
   const group = saveBreakdown(count, null, { column, bucket: null, as: 'computed' in column ? column.computed : column.name });
