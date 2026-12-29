@@ -1,0 +1,28 @@
+# Reads a Dolt database and its history with the published server. It lives on
+# this branch only and never reaches main.
+name: dolt history
+
+on:
+  push:
+    branches: ["qa/dolt"]
+
+permissions:
+  contents: read
+
+jobs:
+  read:
+    name: dolt
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the published server and check it
+        run: |
+          base=https://github.com/XJOC/mijhar/releases/download/v2.20.2
+          curl -fsSLO "$base/mijhar-v2.20.2-linux-amd64.tar.gz"
+          curl -fsSLO "$base/SHA256SUMS"
+          sha256sum --ignore-missing --check SHA256SUMS
+          tar -xzf mijhar-v2.20.2-linux-amd64.tar.gz
+          find . -maxdepth 2 -type f -name mijhar -exec cp {} ./server \;
+          test -x server
+      - run: node qa/dolt.mjs ./server
