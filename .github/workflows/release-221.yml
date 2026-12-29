@@ -1,0 +1,70 @@
+name: release 2.21
+
+on:
+  push:
+    branches: [qa/release-221]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash qa/compose.sh
+  walk:
+    if: ${{ !contains(github.event.head_commit.message, 'compose only') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: qa-release-221-${{ hashFiles('Cargo.lock') }}
+      - name: A sample shop on each kind of database
+        run: |
+          docker run -d --name postgres -p 127.0.0.1:5432:5432 -e POSTGRES_PASSWORD=sample-root -e POSTGRES_DB=shop postgres:17 > /dev/null
+          docker run -d --name mysql -p 127.0.0.1:3306:3306 -e MYSQL_ROOT_PASSWORD=sample-root -e MYSQL_DATABASE=shop mysql:8.4 > /dev/null
+          python3 qa/shop-file.py "$PWD/shop.db"
+          pip install --quiet playwright
+          mkdir published && curl -fsSL https://github.com/XJOC/mijhar/releases/download/v2.20.2/mijhar-v2.20.2-linux-amd64.tar.gz | tar -xz -C published --strip-components=1
+          ./published/mijhar --version
+      - name: Build the branch
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal > /dev/null 2>&1
+          rustup default 1.100.1 > /dev/null 2>&1
+          (cd frontend && npm ci --no-audit --no-fund --silent && npm run build > /dev/null)
+          cargo build --locked -p bi-server 2>&1 | tail -3
+          ./target/debug/mijhar --version
+          for _ in $(seq 90); do docker exec mysql mysql -h127.0.0.1 -uroot -psample-root -e 'select 1' shop > /dev/null 2>&1 && break; sleep 1; done
+          docker exec -i mysql mysql -h127.0.0.1 -uroot -psample-root shop < qa/shop.sql 2> /dev/null
+          docker exec -i postgres psql -q -v ON_ERROR_STOP=1 -U postgres shop < qa/shop-postgres.sql
+          { echo "SALES_DB_URL=postgres://reader:sample-reader@127.0.0.1:5432/shop"; echo "SALES_DB_FILE=sqlite://$PWD/shop.db"; echo "SALES_MY_URL=mysql://reader:sample-reader@127.0.0.1:3306/shop"; } >> "$GITHUB_ENV"
+      - name: The roles, the upgrade and the way back
+        run: node qa/roles.mjs published/mijhar target/debug/mijhar
+      - name: Walk every way to the first dashboard
+        if: ${{ !cancelled() && !contains(github.event.head_commit.message, 'roles only') }}
+        run: bash qa/walks.sh
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: shots
+          path: |
+            shots
+            logs
+            upgrade/server.log
