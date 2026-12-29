@@ -8,7 +8,7 @@
 
 > **لوحات بياناتك في 18 ميجا.** بديل خفيف مفتوح المصدر عن Metabase، بواجهة عربية كاملة.
 
-نثبتها بثلاثة أشياء، ولا ننشر رقمًا من خارج [صفحة المقارنة](metabase-comparison.ar.md):
+نثبتها بثلاثة أشياء، ولا ننشر رقمًا من خارج صفحتي المقارنة: [مع Metabase](metabase-comparison.ar.md)، و[مع أربع أدوات](dashboard-tools-compared.ar.md):
 
 1. يعمل على خادم بذاكرة 1 GB، حيث نفدت ذاكرة Metabase.
 2. حجم التنزيل وأول تشغيل والذاكرة، مقيسة على أجهزة نظيفة وبطريقة يستطيع أي شخص تكرارها.
@@ -23,10 +23,11 @@
 | ١ | رسالة واحدة في الموقع وصفحتي المشروع، وصفحة عربية تقرؤها محركات البحث | ٢٩ ديسمبر |
 | ٢ | أول دخول ناجح لمن يفتح مِجهَر بعنوان خادمه بلا HTTPS | ٢٩ ديسمبر، في [٢٫٢٠٫١](releases/v2.20.1.md) |
 | ٣ | صفحة «مِجهَر أم Metabase؟» في الموقع بلغتين، لمن يبحث عن بديل خفيف أو عن تشغيل Metabase على خادم صغير. لا يجد اليوم إلا شكاوى وصفحات استضافة | ٢٩ ديسمبر |
-| ٤ | طريق بلا توقف من أول دخول إلى أول لوحة على بيانات الزائر، فهو الهدف نفسه. كان ينقطع في [أربعة مواضع](tracks/first-dashboard.md) | ٢٩ ديسمبر، في [٢٫٢٠٫٢](releases/v2.20.2.md) |
-| ٥ | المجتمعات التقنية العربية، فالواجهة العربية أوضح ما نتميز به فيها | بعد الخطوة ٤ |
-| ٦ | أدلة التثبيت بضغطة، والتفصيل أدناه | أُرسلت خمسة طلبات في ٢٩ ديسمبر. قبلت TrueNAS طلبها في اليوم نفسه، وننتظر الأربعة |
-| ٧ | Show HN بكلمات المالك وحسابه، ثم مجتمعات الاستضافة الذاتية بشروطها أدناه | يوم يتفرغ فيه للرد |
+| ٤ | [قياس خمس أدوات لوحات](dashboard-tools-compared.md) على الخوادم نفسها، بسكربت يستطيع أي شخص تشغيله. بهذا عرّف ripgrep نفسه، ولم نجد مقارنة منشورة تقيس هذه الأدوات. الإنجليزية أولًا | ٣٠ ديسمبر |
+| ٥ | طريق بلا توقف من أول دخول إلى أول لوحة على بيانات الزائر، فهو الهدف نفسه. كان ينقطع في [أربعة مواضع](tracks/first-dashboard.md) | ٢٩ ديسمبر، في [٢٫٢٠٫٢](releases/v2.20.2.md) |
+| ٦ | المجتمعات التقنية العربية، فالواجهة العربية أوضح ما نتميز به فيها | بعد الخطوة ٥ |
+| ٧ | أدلة التثبيت بضغطة، والتفصيل أدناه | أُرسلت خمسة طلبات في ٢٩ ديسمبر. قبلت TrueNAS طلبها في اليوم نفسه، وننتظر الأربعة |
+| ٨ | Show HN بكلمات المالك وحسابه، ثم مجتمعات الاستضافة الذاتية بشروطها أدناه | يوم يتفرغ فيه للرد |
 
 ## أدلة التثبيت بضغطة
 
@@ -40,6 +41,7 @@
 | Arcane | [أُرسل](https://github.com/getarcaneapp/templates/pull/222) بعد تجربته داخل Arcane 3.5.1. تدمج خلال ثلاثة أيام. القالب يستعمل وسم `latest`، فكل إصدار يصل مستخدميه وحده |
 | Unraid | الإعداد جاهز، وجُرّب أمره بالصورة المنشورة لا على Unraid نفسه. يقدّم صاحب التطبيق تطبيقه من [موقعهم](https://ca.unraid.net/submit) بحساب عندهم وموافقة على شروطهم، فيحتاج إلى المالك |
 | متجر okxlin للوحة 1Panel | [أُرسل](https://github.com/okxlin/appstore/pull/10964) بعد تثبيته من شاشات 1Panel 2.6.2. يدمج من خارج فريقه خلال ساعات، وروبوته يرفع الإصدار وحده |
+| Runtipi | متجرها الرسمي لا يستقبل تطبيقات جديدة، وتحيل المطورين إلى متاجر المجتمع |
 | CasaOS وCosmos وUmbrel | لا تدمج من خارج فريقها إلا نادرًا، أو تطلب انتشارًا سابقًا، فنؤجلها |
 | Coolify وCapRover وPortainer | تشترط نجومًا أو عمرًا لم نبلغهما |
 
@@ -48,7 +50,10 @@
 | الدليل | الحال |
 | --- | --- |
 | [OSSDrop](https://ossdrop.com/tool/mijascope) | يظهر فيه مِجهَر منذ مساء ٢٩ ديسمبر |
-| [awesome-mysql](https://github.com/shlomi-noach/awesome-mysql) | [أُرسل](https://github.com/shlomi-noach/awesome-mysql/pull/241) إلى قسم المشاريع الناشئة، لأننا لا نعرف بعد من يستعمل مِجهَر في عمله |
+| [awesome-mysql](https://github.com/shlomi-noach/awesome-mysql) | [أُرسل](https://github.com/shlomi-noach/awesome-mysql/pull/241) إلى قسم المشاريع الناشئة، لأننا لا نعرف بعد من يستعمل مِجهَر في عمله. وافق عليه أحد مشرفي القائمة في ٢٩ ديسمبر، وبقي الدمج |
+| [data-engineer-handbook](https://github.com/DataExpert-io/data-engineer-handbook) | [أُرسل](https://github.com/DataExpert-io/data-engineer-handbook/pull/448) في ٢٩ ديسمبر بجانب Metabase وSuperset. ٤٥ ألف نجمة، ويدمج من الخارج خلال أسبوع إلى ثلاثة غالبًا |
+| [awesome-bigdata](https://github.com/oxnr/awesome-bigdata) | [أُرسل](https://github.com/oxnr/awesome-bigdata/pull/440) في ٢٩ ديسمبر. يدمج خلال تسعة أيام غالبًا |
+| [awesome-selfhost-docker](https://github.com/hotheadhacker/awesome-selfhost-docker) و[awesome-data-analysis](https://github.com/PavelGrigoryevDS/awesome-data-analysis) | أُرسل [الأول](https://github.com/hotheadhacker/awesome-selfhost-docker/pull/131) و[الثاني](https://github.com/PavelGrigoryevDS/awesome-data-analysis/pull/185) في ٢٩ ديسمبر. يدمجان على دفعات متباعدة |
 | [awesome-postgres](https://github.com/dhamaniasad/awesome-postgres) | يشترط أداة معروفة ومستعملة، فنؤجله |
 | [OpenAlternative](https://openalternative.co/submit) | يظهر في بحث من يريد بديلًا عن Metabase. يحتاج إلى دخول المالك بحسابه، ولا تظهر شروطه قبل الدخول |
 | [awesome-selfhosted](https://github.com/awesome-selfhosted/awesome-selfhosted-data) | يقبل مشروعًا مضت أربعة أشهر على أول إصدار له، ويقدّمه شخص لا وكيل ذكاء اصطناعي. موعدنا من ٨ أبريل ٢٠٢٧ بيد المالك |
@@ -56,6 +61,7 @@
 | [awesome-data-engineering](https://github.com/igorbarinov/awesome-data-engineering) | يشترط مشروعًا مضى عليه ٣٠ يومًا، وله إصدارات بسجل تغييرات. موعدنا من ٦ يناير ٢٠٢٧ |
 | [awesome-dataviz](https://github.com/hal9ai/awesome-dataviz) | يشترط ٥٠ نجمة، أو ٢٠ نجمة مع عمر ثلاثة أشهر |
 | [awesome-rust](https://github.com/rust-unofficial/awesome-rust) | يشترط ٥٠ نجمة أو ٢٠٠٠ تنزيل |
+| [awesome-datascience](https://github.com/academic/awesome-datascience) | يطلب مقابلًا ماليًا من كل مشروع يسوّق لنفسه، فلا نرسل إليه |
 | Awesome Analytics وAwesome Dashboard وAlternativeTo وOpenSourceAlternative.to وselfh.st | أُرسل إليها، وننتظر الرد دون إعادة الإرسال |
 
 ## ما نتوقف عنه
