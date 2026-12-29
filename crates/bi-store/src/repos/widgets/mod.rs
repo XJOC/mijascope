@@ -73,8 +73,8 @@ impl WidgetInput {
     }
 }
 
-/// The `cards` columns every read returns, in `WidgetRow` order but for
-/// `builder_json`, which `select_list` adds.
+/// The `cards` columns every read returns, in `WidgetRow` order but for the
+/// two `select_list` adds.
 const COLUMNS: [&str; 19] = [
     "id",
     "dashboard_id",
@@ -110,6 +110,9 @@ fn select_list(alias: &str, with_builder: bool) -> String {
     } else {
         "NULL AS builder_json".to_owned()
     });
+    list.push(format!(
+        "(SELECT kind FROM projects WHERE projects.id = {alias}project_id) AS source_kind"
+    ));
     list.join(", ")
 }
 
@@ -176,7 +179,7 @@ async fn get_as(
 }
 
 /// One card with its builder definition, as a write returns it.
-async fn read(conn: &mut SqliteConnection, id: i64) -> Result<Widget, StoreError> {
+pub(crate) async fn read(conn: &mut SqliteConnection, id: i64) -> Result<Widget, StoreError> {
     let sql = format!("SELECT {} FROM cards WHERE id = ?", select_list("", true));
     let row: Option<WidgetRow> = sqlx::query_as(AssertSqlSafe(sql))
         .bind(id)

@@ -5,8 +5,26 @@ import type { DashboardFilter, FilterValues, QueryResult } from '../../api/types
 import { boardLinkValues } from './boardLink';
 import { BarList } from './charts/BarList';
 import { toChartData } from './charts/chartData';
-import { actionsOf, canSendRows, columnTargets, drillTarget, fill, isChosen, isLit, opensMenu, pointOf, seriesTarget, splitTargets, stepIndex, valuesAfterClick, type MarkTarget } from './drill';
+import {
+  actionsOf,
+  canSendRows,
+  columnTargets,
+  drillTarget,
+  fill,
+  isChosen,
+  isLit,
+  opensMenu,
+  pointOf,
+  rowsBy,
+  seriesTarget,
+  shownValue,
+  splitTargets,
+  stepIndex,
+  valuesAfterClick,
+  type MarkTarget,
+} from './drill';
 import { CardContext, DrillContext, useMarks } from './drillContext';
+import { MarkTable } from './MarkTable';
 
 function filter(name: string, extra: Partial<DashboardFilter> = {}): DashboardFilter {
   return { name, label: name, kind: 'text', multiple: false, allowed_values: [], ...extra };
@@ -81,6 +99,79 @@ describe('which marks can show rows', () => {
     expect(isLit(rowsOnly, { region: ['a'] })).toBe(false);
     expect(isChosen(rowsOnly, { region: ['a'] })).toBe(false);
     expect(valuesAfterClick(rowsOnly, { city: ['x'] })).toEqual({ city: ['x'] });
+  });
+});
+
+describe('a yes or no', () => {
+  const paid = filter('paid');
+  const words = filter('paid', { allowed_values: ['true', 'false'] });
+  const digits = filter('paid', { allowed_values: ['1', '0'] });
+
+  it('gives a filter the digit where the database keeps one, and shows and opens the word', () => {
+    const [yes, no] = [true, false].map((cell) => drillTarget('paid', cell, [paid], true, undefined, true) as MarkTarget);
+    assert.isDefined(yes);
+    assert.isDefined(no);
+    expect(valuesAfterClick(yes, {})).toEqual({ paid: ['1'] });
+    expect(valuesAfterClick(no, {})).toEqual({ paid: ['0'] });
+    expect([yes, no].map(shownValue)).toEqual(['true', 'false']);
+    expect([yes, no].map(rowsBy)).toEqual([{ column: 'paid', value: 'true' }, { column: 'paid', value: 'false' }]);
+    expect(isChosen(no, { paid: ['0'] })).toBe(true);
+  });
+
+  it('gives the word where the database has a type for it', () => {
+    const mark = drillTarget('paid', true, [paid], true) as MarkTarget;
+    expect(mark).toEqual({ column: 'paid', value: 'true', yes: true, filter: paid, rows: true });
+  });
+
+  it('gives what the fixed list of the filter holds, on every database', () => {
+    for (const numericBool of [true, false]) {
+      expect(drillTarget('paid', true, [words], false, undefined, numericBool)?.value).toBe('true');
+      expect(drillTarget('paid', false, [digits], false, undefined, numericBool)?.value).toBe('0');
+      expect(drillTarget('paid', true, [filter('paid', { allowed_values: ['yes'] })], false, undefined, numericBool)).toBeNull();
+    }
+  });
+
+  it('leaves the words of a text column and the digits of a number column', () => {
+    for (const cell of ['true', 'false', 1, 0]) {
+      const mark = drillTarget('paid', cell, [paid], true, undefined, true) as MarkTarget;
+      expect([mark.value, mark.yes]).toEqual([String(cell), undefined]);
+    }
+  });
+});
+
+describe('a yes or no on a card', () => {
+  const paid = filter('paid');
+
+  it('is told apart from its series on a split chart', () => {
+    const rows: QueryResult = { columns: ['paid', 'n'], rows: [[false, 1]], truncated: false };
+    const series = { column: 'sent', cells: [true] };
+    const [mark] = splitTargets(rows, 'paid', series, [paid, filter('sent')], true, undefined, true);
+    assert.isOk(mark);
+    expect(rowsBy(mark)).toEqual({ column: 'paid', value: 'false', split: { column: 'sent', value: 'true' } });
+    const other = seriesTarget(mark);
+    assert.isNotNull(other);
+    expect([shownValue(other), valuesAfterClick(other, {})]).toEqual(['true', { sent: ['1'] }]);
+  });
+
+  it('is asked of the card the mark is on', () => {
+    const answer: QueryResult = { columns: ['paid', 'n'], rows: [[false, 5]], truncated: false };
+    const seen: (MarkTarget | null)[] = [];
+    function Mark() {
+      seen.push(useMarks(answer, 'paid').target(0));
+      return null;
+    }
+    const tables = [true, false].map((numericBool) =>
+      renderToStaticMarkup(
+        <DrillContext value={{ filters: [paid], applied: {}, pick: () => undefined }}>
+          <CardContext value={{ id: 5, title: 'x', rows: true, off: false, numericBool }}>
+            <Mark />
+            <MarkTable result={answer} money={[]} category={null} />
+          </CardContext>
+        </DrillContext>,
+      ),
+    );
+    expect(seen.map((one) => one?.value)).toEqual(['0', 'false']);
+    expect(tables.map((html) => /data-value="([^"]*)"/.exec(html)?.[1])).toEqual(['0', 'false']);
   });
 });
 

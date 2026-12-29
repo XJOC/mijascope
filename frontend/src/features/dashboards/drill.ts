@@ -1,17 +1,21 @@
-import type { BoardLink, Cell, DashboardFilter, FilterValues, QueryResult } from '../../api/types';
+import type { BoardLink, Cell, DashboardFilter, FilterValues, QueryResult, RowsBy } from '../../api/types';
+import { sentText } from './valueList';
 
 /** Each action is independent. All three use the original category value. */
 export interface MarkTarget {
   /** The card's category column the value belongs to. */
   column: string;
+  /** What the column's filter is given. */
   value: string;
+  /** The cell of a yes or no, which its card shows as a word and a filter may be given as a digit. */
+  yes?: boolean;
   /** The dashboard filter with the column's name, when it accepts the value. */
   filter: DashboardFilter | null;
   /** The card has a rows source and the value can be sent to the rows route. */
   rows: boolean;
   link?: BoardLink;
   /** The series' own value on a chart split by a second column. Absent where the series stands for no one value. */
-  split?: Pick<MarkTarget, 'column' | 'value' | 'filter'>;
+  split?: Pick<MarkTarget, 'column' | 'value' | 'yes' | 'filter'>;
 }
 
 /** `split` filters the dashboard by the series' value, `filter` by the category's. */
@@ -43,6 +47,17 @@ export function canSendRows(column: string, value: string): boolean {
   return name.length > 0 && name.length <= MAX_ROWS_COLUMN && plain && [...value].length <= MAX_ROWS_VALUE;
 }
 
+/**
+ * What a filter is given for a yes or no. A fixed list is what its author's query
+ * compares with, in words or in digits; without one the cards' database decides
+ * (`numeric_bool`): to a number the word `true` is 0, the rows of the other mark.
+ */
+export function yesText(yes: boolean, filter: DashboardFilter | undefined, numericBool: boolean): string {
+  const [word, digit] = [String(yes), sentText(yes)];
+  const listed = filter?.allowed_values.find((allowed) => allowed === word || allowed === digit);
+  return listed ?? (numericBool ? digit : word);
+}
+
 /** A destination can accept a category even if the source has no such filter. */
 export function drillTarget(
   column: string | null,
@@ -50,22 +65,37 @@ export function drillTarget(
   filters: readonly DashboardFilter[],
   rows = false,
   link?: BoardLink,
+  numericBool = false,
 ): MarkTarget | null {
   if (column === null || value === null) {
     return null;
   }
-  const text = String(value);
-  if (text.trim() === '') {
+  const shown = String(value);
+  if (shown.trim() === '') {
     return null;
   }
   const found = filters.find((one) => one.name === column);
+  const yes = typeof value === 'boolean' ? value : undefined;
+  const text = yes === undefined ? shown : yesText(yes, found, numericBool);
   const filter = found !== undefined && (found.allowed_values.length === 0 || found.allowed_values.includes(text)) ? found : null;
-  const sendable = (rows || link?.column === column) && canSendRows(column, text);
+  const sendable = (rows || link?.column === column) && canSendRows(column, shown);
   const canRows = rows && sendable;
+  const mark = { column, value: text, yes, filter, rows: canRows };
   if (link?.column === column && column.trim() && sendable) {
-    return { column, value: text, filter, rows: canRows, link };
+    return { ...mark, link };
   }
-  return filter === null && !canRows ? null : { column, value: text, filter, rows: canRows };
+  return filter === null && !canRows ? null : mark;
+}
+
+/** The mark's value in the words of its card. */
+export function shownValue({ value, yes }: Pick<MarkTarget, 'value' | 'yes'>): string {
+  return yes === undefined ? value : String(yes);
+}
+
+/** The mark as its card shows it, which is what the rows route compares a cell with. */
+export function rowsBy({ split, ...axis }: MarkTarget): RowsBy & { split?: RowsBy } {
+  const by = { column: axis.column, value: shownValue(axis) };
+  return split === undefined ? by : { ...by, split: { column: split.column, value: shownValue(split) } };
 }
 
 export function actionsOf(target: MarkTarget): DrillAction[] {
@@ -106,7 +136,8 @@ function splitMark(axis: MarkTarget | null, series: MarkTarget | null, rows: boo
   }
   const target: MarkTarget = { ...axis, rows: rows && axis.rows && series?.rows === true };
   if (series !== null) {
-    target.split = { column: series.column, value: series.value, filter: series.filter };
+    const { column, value, yes, filter } = series;
+    target.split = { column, value, yes, filter };
   }
   return actionsOf(target).length === 0 ? null : target;
 }
@@ -119,6 +150,7 @@ export function splitTargets(
   filters: readonly DashboardFilter[],
   rows: boolean,
   link?: BoardLink,
+  numericBool = false,
 ): (MarkTarget | null)[] {
   const named = filters.some(({ name }) => name === column || name === series.column);
   if (column === null || !(rows || named || link?.column === column)) {
@@ -126,9 +158,9 @@ export function splitTargets(
   }
   const index = result.columns.indexOf(column);
   // Asked as if rows could open, so each side says whether its value can be sent.
-  const parts = series.cells.map((cell) => drillTarget(series.column, cell, filters, true));
+  const parts = series.cells.map((cell) => drillTarget(series.column, cell, filters, true, undefined, numericBool));
   return result.rows.flatMap((row) => {
-    const axis = drillTarget(column, row[index] ?? null, filters, true, link);
+    const axis = drillTarget(column, row[index] ?? null, filters, true, link, numericBool);
     return parts.map((part) => splitMark(axis, part, rows));
   });
 }
@@ -146,13 +178,14 @@ export function columnTargets(
   folded?: number,
   rows = false,
   link?: BoardLink,
+  numericBool = false,
 ): (MarkTarget | null)[] {
   const index = column === null ? -1 : result.columns.indexOf(column);
   const board = link?.column === column && index === result.columns.lastIndexOf(column) ? link : undefined;
   if (index < 0 || !(rows || board || filters.some((filter) => filter.name === column))) {
     return [];
   }
-  const targets = result.rows.map((row) => drillTarget(column, row[index] ?? null, filters, rows, board));
+  const targets = result.rows.map((row) => drillTarget(column, row[index] ?? null, filters, rows, board, numericBool));
   return folded === undefined ? targets : [...targets.slice(0, folded), null];
 }
 

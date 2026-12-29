@@ -48,6 +48,7 @@ async fn the_catalog_lists_tables_and_views_of_the_project_only() {
         [
             "customer_orders",
             "customers",
+            "marks",
             "numbers",
             "odd`name",
             "orders",

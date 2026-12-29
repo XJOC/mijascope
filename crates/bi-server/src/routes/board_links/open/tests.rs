@@ -43,6 +43,15 @@ fn only_a_raw_cell_of_one_unambiguous_column_proves_the_mark() {
     }
 }
 
+#[test]
+fn a_yes_or_no_is_proved_by_its_word_and_by_its_digit() {
+    let answer = [r#"{"columns":["paid","n"],"rows":[[true,1]],"truncated":false}"#];
+    let proves = |column, value| membership::mark(&answer, column, value).is_ok();
+    assert!(proves("paid", "true") && proves("paid", "1"));
+    assert!(!proves("paid", "false") && !proves("paid", "0"));
+    assert!(proves("n", "1") && !proves("n", "true"));
+}
+
 pub(super) fn single(name: &str) -> DashboardFilter {
     DashboardFilter {
         multiple: false,

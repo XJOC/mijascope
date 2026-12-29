@@ -69,11 +69,16 @@ impl Boards {
     }
 
     async fn warm(&self, state: &AppState) {
+        self.warm_with(state, json!("Jeddah")).await;
+    }
+
+    /// Keeps an answer whose one mark is `cell`.
+    async fn warm_with(&self, state: &AppState, cell: Value) {
         let target = Target::open(state, &self.user, self.widget).await.unwrap();
         let key = target.signed_key(&self.user, &FilterValues::new()).unwrap();
-        let result = r#"{"columns":["city","n"],"rows":[["Jeddah",900]],"truncated":false}"#;
+        let result = json!({"columns":["city","n"],"rows":[[cell,900]],"truncated":false});
         let output = Output {
-            chunks: vec![result.as_bytes().to_vec()],
+            chunks: vec![serde_json::to_vec(&result).unwrap()],
             rows: 1,
             truncated: false,
         };
@@ -131,6 +136,26 @@ async fn a_warm_widget_proves_the_raw_mark_but_never_grants_access() {
     assert_eq!(sent.status, StatusCode::NOT_FOUND);
     assert_eq!(sent.body, json!({"code":"not_found"}));
     assert!(fixtures::query_logs(&state.pool).await.is_empty());
+}
+
+/// The page gives the other board the spelling its filter or its database takes.
+#[tokio::test]
+async fn a_yes_or_no_opens_the_board_by_its_digit_and_by_its_word() {
+    let (_dir, state) = test_support::state().await.unwrap();
+    let boards = Boards::new(&state).await;
+    for (cell, digit, other) in [(true, "1", "0"), (false, "0", "1")] {
+        boards.warm_with(&state, json!(cell)).await;
+        let press = |value: &str| json!({"column":"city","value":value,"filters":{}});
+        for value in [digit, &cell.to_string()] {
+            let sent = boards.post(&state, press(value)).await;
+            assert_eq!(sent.status, StatusCode::OK, "{value}: {sent:?}");
+            assert_eq!(sent.body["filters"], json!({"delivery_city":[value]}));
+        }
+        for value in [other, &(!cell).to_string()] {
+            let sent = boards.post(&state, press(value)).await;
+            assert_eq!(sent.status, StatusCode::UNPROCESSABLE_ENTITY, "{value}");
+        }
+    }
 }
 
 #[tokio::test]

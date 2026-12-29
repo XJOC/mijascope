@@ -44,14 +44,15 @@ export function checkLinkedList(result: QueryResult): void {
 }
 
 /** Every value travels as text; MySQL stores a boolean as 1 or 0, which is what a filter compares with. */
-function cellText(cell: Cell | undefined): string | null {
-  if (cell === null || cell === undefined) {
-    return null;
-  }
+export function sentText(cell: Exclude<Cell, null>): string {
   if (typeof cell === 'boolean') {
     return cell ? '1' : '0';
   }
   return String(cell);
+}
+
+function cellText(cell: Cell | undefined): string | null {
+  return cell === null || cell === undefined ? null : sentText(cell);
 }
 
 /**

@@ -17,6 +17,12 @@ test('averages, extremes, shares and distinct counts do not', () => {
   }
 });
 
+test('a running total holds the ones before it already', () => {
+  for (const name of ['running_total', 'Cumulative orders', 'cumsum', 'المجموع التراكمي', 'القيمة التراكمية', 'مبيعات تراكمية']) {
+    expect(addsUp(name), name).toBe(false);
+  }
+});
+
 test('a word is read whole', () => {
   // "minutes", "maximal" and a city whose name starts as an average does are other words.
   for (const name of ['minutes', 'rated_orders', 'meaning', 'متوسطات']) {

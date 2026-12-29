@@ -3,7 +3,7 @@ import { useCallback, useContext, useRef, type ReactNode } from 'react';
 import type { Cell, DashboardFilter, QueryResult, TableColumn } from '../../api/types';
 import { SortedTable } from '../../components/SortedTable';
 import { t } from '../../i18n';
-import { drillTarget, fill, isLit, moveMarkFocus, opensMenu, pointOf } from './drill';
+import { drillTarget, fill, isLit, moveMarkFocus, opensMenu, pointOf, shownValue } from './drill';
 import { CardContext, cardRows, DrillContext, hintKey } from './drillContext';
 
 const NO_FILTERS: readonly DashboardFilter[] = [];
@@ -49,12 +49,13 @@ export function MarkTable({ result, money, category, columns }: MarkTableProps) 
   }
 
   function renderCell(column: string, cell: Cell, _raw: boolean, shown: ReactNode) {
-    const target = drillTarget(column, cell, filters, opensRows(column), link);
+    const target = drillTarget(column, cell, filters, opensRows(column), link, card.numericBool);
     if (target === null || card.id === null) {
       return shown;
     }
     const lit = isLit(target, applied);
-    const hint = fill(t(hintKey(target, applied)), { value: target.value });
+    const value = shownValue(target);
+    const hint = fill(t(hintKey(target, applied)), { value });
     const size = target.link ? 'min-h-11 min-w-11' : 'max-phone:min-h-11';
     const cardId = card.id;
     return (
@@ -68,7 +69,7 @@ export function MarkTable({ result, money, category, columns }: MarkTableProps) 
             claim(element, lit);
           }
         }}
-        title={target.link ? `${target.value} · ${hint}` : hint}
+        title={target.link ? `${value} · ${hint}` : hint}
         aria-description={target.link ? hint : undefined}
         aria-haspopup={opensMenu(target) ? 'menu' : undefined}
         aria-current={lit ? 'true' : undefined}
