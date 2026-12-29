@@ -95,25 +95,23 @@ async function measure(product, limits) {
   const architecture = docker('image', 'inspect', '--format', '{{.Architecture}}', product.image);
   const native = process.arch === 'x64' ? 'amd64' : process.arch;
   if (architecture !== native) throw new Error(`${product.name} would run emulated: ${architecture} on ${native}`);
+  // Asked before the start, so the registry's answer cannot stretch the wait below.
+  const result = { name: product.name, image: product.image, architecture, pullSeconds, downloadMB: downloadMB(product.image, architecture) };
 
   let id;
   const publish = `127.0.0.1:${product.port}:${product.port}`;
-  const readySeconds = await secondsUntilReady(product, () => {
+  result.readySeconds = await secondsUntilReady(product, () => {
     id = docker('run', '--detach', '--publish', publish, ...limits, ...product.settings ?? [], product.image);
     return id;
   });
-  const result = {
-    name: product.name, image: product.image, architecture,
-    downloadMB: downloadMB(product.image, architecture), pullSeconds, readySeconds,
-  };
-  if (readySeconds !== null) {
+  if (result.readySeconds !== null) {
     await sleep(QUIET_MS);
     Object.assign(result, memory(id));
     docker('stop', id);
     result.restartSeconds = await secondsUntilReady(product, () => docker('start', id));
   }
   result.state = docker('inspect', '--format', '{{.State.Status}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}}', id);
-  if (readySeconds === null) result.whyNotReady = whyNotReady(id);
+  if (result.readySeconds === null) result.whyNotReady = whyNotReady(id);
   docker('rm', '--force', id);
   return result;
 }
