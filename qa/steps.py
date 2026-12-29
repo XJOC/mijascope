@@ -151,7 +151,7 @@ def table_way(page, w):
 
 
 def question_way(page, w):
-    w.press(page.locator("main button[aria-haspopup=menu][popovertarget]"))
+    w.press(page.locator("button[aria-haspopup=menu][popovertarget]:visible"))
     page.wait_for_timeout(300)
     w.look("table-menu")
     w.press(page.locator("[role=menuitem]:visible"))
