@@ -18,7 +18,7 @@
 - `scripts/package-site.sh` و`.github/workflows/site.yml` يحزمان الصفحتين ويتحققان منهما ومن الرمز 404 بعد النشر.
 - `README.md` و`README.ar.md` الرسالة نفسها وجدول المقارنة.
 - `docs/launch-plan.md` خطة التسويق الجديدة.
-- `docs/try-store.ar.md` روابط الصفحة العربية.
+- `docs/try-store.md` و`docs/try-store.ar.md` كان الدليل يصف تجربة قديمة لم تعد في الموقع، فصار يعتمد على بيانات تمرينه وحدها.
 - `docs/reports/readme-launch.md` تنبيه إلى سحب رقم 227.
 - `docs/tracks/site-message.md` و`docs/reports/site-message.md`.
 
