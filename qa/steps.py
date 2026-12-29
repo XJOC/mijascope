@@ -162,15 +162,14 @@ def table_way(page, w):
     landed(page, w, "first-dashboard")
 
 
-def keep_question(page, w, number="300", name=None, asked=True):
-    """A question on the screen, saved and put on its first dashboard. A question without a name is asked for one."""
+def keep_question(page, w, number="300", name=None):
+    """A question on the screen, saved and put on its first dashboard. The builder names its question, and SQL waits for a name."""
     w.press(w.button("question.save"))
-    if asked:
-        page.wait_for_timeout(700)
-        w.look("save-question")
-        if name is not None:
-            page.keyboard.type(name)
-        page.keyboard.press("Enter")
+    page.wait_for_timeout(700)
+    w.look("save-question")
+    if name is not None:
+        page.keyboard.type(name)
+    page.keyboard.press("Enter")
     page.wait_for_url(re.compile(r"/questions/\d+$"), timeout=20000)
     w.look("question-saved")
     w.press(w.button("question.add_to_board"))
@@ -206,11 +205,9 @@ def question_way(page, w):
     w.look("home-later")
 
 
-def write_sql(page, w, sql, number, name=None):
+def write_sql(page, w, sql, number):
     page.locator(".cm-content").first.wait_for(timeout=20000)
     w.look("sql-editor", large=True)
-    if name is not None:
-        page.locator("main").get_by_role("textbox", name=SAY["question.name"], exact=True).first.fill(name)
     page.locator(".cm-content").first.click()
     page.keyboard.insert_text(sql)
     # On a wide screen the button also shows its keys.
@@ -227,14 +224,14 @@ def postgres_way(page, w):
 
 
 def sqlite_way(page, w):
-    """The tutorial's own steps: New, SQL query, a name, the display type, its first query, and its three numbers."""
+    """The tutorial's own steps: New, SQL query, its first query, its three numbers, a name, and a new dashboard."""
     w.press(page.get_by_role("button", name=SAY["new.button"], exact=True))
     page.wait_for_timeout(400)
     w.look("new-menu")
     w.press(page.get_by_role("menuitem", name=re.compile(re.escape(SAY["new.sql"]))))
     tutorial = pathlib.Path("docs/try-store.md" if language == "en" else "docs/try-store.ar.md").read_text()
-    write_sql(page, w, re.search(r"```sql\n(.*?)```", tutorial, re.S).group(1), "350", name="West sales" if language == "en" else "مبيعات الغربية")
-    keep_question(page, w, "350", asked=False)
+    write_sql(page, w, re.search(r"```sql\n(.*?)```", tutorial, re.S).group(1), "350")
+    keep_question(page, w, "350", name="West sales" if language == "en" else "مبيعات الغربية")
 
 
 with sync_playwright() as p:
