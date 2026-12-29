@@ -56,7 +56,7 @@ try {
 FROM orders o
 JOIN products p ON p.id = o.product_id
 GROUP BY p.category
-ORDER BY revenue DESC`);
+ORDER BY revenue DESC;`);
   await seen('grouped query', page.getByText('Widget'));
   await button('Charts and options').click();
   await shot('06-options');

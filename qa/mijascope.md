@@ -17,6 +17,8 @@ type: docs
 
 [MijaScope](https://github.com/XJOC/mijhar) is an open source (MIT licensed), self-hosted tool for SQL questions and dashboards, used in a web browser. It runs only queries that read. It connects to YugabyteDB YSQL as a PostgreSQL database. Its visual question builder does not work with PostgreSQL connections, so you write questions for YugabyteDB in SQL.
 
+![MijaScope bar chart of revenue by product category from YugabyteDB data](/images/develop/tools/mijascope/mijascope-question.png)
+
 ## Before you begin
 
 Your YugabyteDB cluster should be up and running. Refer to [YugabyteDB prerequisites](../#yugabytedb-prerequisites).
@@ -31,16 +33,35 @@ docker run -d --name mijhar -p 127.0.0.1:8080:8080 -v mijhar-data:/var/lib/mijha
   -e SALES_DB_URL ghcr.io/xjoc/mijhar:v2.20.2
 ```
 
-On Linux without Docker Desktop, also add `--add-host=host.docker.internal:host-gateway`. The application and the image use the name Mijhar.
+On Linux without Docker Desktop, also add `--add-host=host.docker.internal:host-gateway` to the `docker run` command, before the image name. The application and the image use the name Mijhar.
 
 ## Create a connection
 
-1. Open <http://localhost:8080> and create the admin account.
-1. Select **Add database**, enter a display name, and choose **PostgreSQL** as the type.
-1. In the environment variable field, enter `SALES_DB_URL`, and in the schema name field, enter `public`.
+1. Open <http://localhost:8080>, enter your email, name, and password, and select **Create admin account**.
+1. Select **Add database**.
+1. In the **Name** field, enter a display name, and for **Database type**, select **PostgreSQL**.
+1. In **Environment variable name for the connection URL**, enter `SALES_DB_URL`, and in **Schema name**, enter `public`.
 1. Select **Add database**, and wait for **Database added, and the connection works**.
 
-To run a query, choose **New**, then **SQL query**. You can save the result as a question and add it to a dashboard.
+## Run a query
+
+The following example uses the [Retail Analytics](/stable/develop/sample-data/retail-analytics/) sample dataset, loaded in the `public` schema.
+
+1. Select **New**, then **SQL query**.
+1. Enter the following query, and select **Run**:
+
+    ```sql
+    SELECT p.category, ROUND(SUM(o.total)::numeric, 2) AS revenue
+    FROM orders o
+    JOIN products p ON p.id = o.product_id
+    GROUP BY p.category
+    ORDER BY revenue DESC;
+    ```
+
+1. Select **Charts and options**, and under **Display type**, select **Bars**.
+1. Enter a name in the **Question name** field, select **Save question**, and then select **Save**.
+
+To put the question on a dashboard, select **Add to a dashboard**.
 
 ## What's next
 
