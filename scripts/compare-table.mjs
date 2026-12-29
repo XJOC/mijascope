@@ -3,8 +3,8 @@
 import { readFileSync } from 'node:fs';
 
 const COLUMNS = [
-  ['readySeconds', 'First start, s'], ['restartSeconds', 'Restart, s'],
-  ['quietMiB', 'Memory at rest, MiB'], ['peakMiB', 'Highest memory, MiB'],
+  ['downloadMB', 'Download, MB'], ['readySeconds', 'First start, s'], ['restartSeconds', 'Restart, s'],
+  ['residentMiB', 'Memory at rest, MiB'], ['statsMiB', 'Memory in `docker stats`, MiB'],
 ];
 
 function median(sorted) {
