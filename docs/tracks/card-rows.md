@@ -18,7 +18,7 @@
 
 1. **الصفوف: في الخادم وحده.** شرط الصفوف يقارن القيمة بالكتابتين: كتابة الصفحة وكتابة القاعدة. لكل قاعدة دالة قصيرة في `crates/bi-engine/src/drill/condition.rs`. القيمة العادية تبقى على نص SQL نفسه، فيبقى الفهرس يخدمها على MySQL. طلب الصفوف ورابطها لا يتغيران، فالروابط القديمة تصح أيضًا.
 2. **الفلتر: في المتصفح.** قيمة «نعم أو لا» تذهب إلى الفلتر `1` أو `0` حين تحفظها القاعدة رقمًا (MySQL وMariaDB وSQLite)، وتبقى كلمة على PostgreSQL، لأن بطاقاته القائمة تقارن بالكلمة. وإن كانت للفلتر قائمة ثابتة بالكلمات أُرسلت الكلمة. القائمة والعناوين وسطر «صُفّيت اللوحة» وصفحة الصفوف تقول ما تقوله البطاقة.
-   * **الانتقال إلى لوحة أخرى** يعطي فلترها القيمة نفسها، أو الكلمة إن كانت قائمته الثابتة بالكلمات. والخادم يقبل أيًّا منهما إثباتًا للخلية المضغوطة.
+   * **الانتقال إلى لوحة أخرى** يعطي فلترها القيمة كما تكتبها تلك اللوحة: بحسب قائمته الثابتة، وإلا فرقمًا حيث تحفظه قاعدة بطاقاتها رقمًا، وإلا فالكلمة. والخادم يقبل الكلمة والرقم إثباتًا للخلية المضغوطة على كل قاعدة.
 3. **كيف يعرف المتصفح ذلك:** رد اللوحة يحمل لكل بطاقة `numeric_bool`، بلا اسم القاعدة ولا نوعها.
 4. **«المجموع» تحت الأشرطة والدائرة:** لا يُكتب لعمود يقول اسمه إنه تراكمي، لأن جمع المتراكم لا معنى له.
 
@@ -35,7 +35,7 @@
 
 **المخزن والخادم:** `crates/bi-store/src/models/widget.rs` و`repos/widgets/mod.rs` و`repos/questions/write.rs`، و`crates/bi-server/src/routes/admin/widgets/body.rs` و`routes/board_links/open/membership.rs` واختباراه `tests.rs` و`route_tests.rs`، والاختبارات في `routes/admin/widgets/tests.rs` و`routes/catalog/placement/page_tests.rs` و`routes/dashboards.rs` و`routes/rows_source_tests.rs`.
 
-**المتصفح:** `frontend/src/api/types.ts`، و`frontend/src/features/dashboards/` (`drill.ts` و`drillContext.ts` و`valueList.ts` و`MarkMenu.tsx` و`MarkTable.tsx` و`WidgetCard.tsx` و`useShowRows.ts` و`useFilterNote.ts` و`DrillNote.tsx` و`boardLink.ts` و`boardJump.ts` و`useBoardLink.ts` و`charts/addsUp.ts`، واختباراتها ومنها `DashboardPage.test.tsx`).
+**المتصفح:** `frontend/src/api/types.ts`، و`frontend/src/features/dashboards/` (`drill.ts` و`drillContext.ts` و`valueList.ts` و`MarkMenu.tsx` و`MarkTable.tsx` و`WidgetCard.tsx` و`useShowRows.ts` و`useFilterNote.ts` و`DrillNote.tsx` و`boardLink.ts` و`boardJump.ts` و`useBoardLink.ts` و`boardReturn.ts` و`charts/addsUp.ts`، واختباراتها ومنها `DashboardPage.test.tsx` و`MarkMenu.test.tsx`).
 
 **الوثائق:** `PROJECT_PLAN.md` (عقد الصفوف ورد اللوحة)، و`docs/progress.md`، وهذا الملف، و`docs/reports/card-rows.md`.
 
