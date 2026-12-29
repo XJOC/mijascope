@@ -30,7 +30,7 @@
 
 **الحفظ والمنشئ في الخادم:** `crates/bi-store/migrations/031_clickhouse.sql` واختباره، و`crates/bi-store/src/builder/`، و`crates/bi-store/tests/builder_*.rs`.
 
-**المسارات:** `crates/bi-server/src/error.rs`، و`crates/bi-server/src/routes/` (`admin/projects.rs`، و`build.rs` و`build/` و`build_tests/`، و`widgets/analytics.rs`، و`admin/assistant/proposal.rs`، و`admin/fields/`، و`catalog/`، و`explorer/`، واختبارات `filter_values/` و`periods/` و`pivot/` و`questions/`)، و`crates/bi-server/tests/builder_live/`، و`tools/metabase-import/src/` (`store.rs` و`classify.rs`: فرع النوع الجديد يُرفض).
+**المسارات:** `crates/bi-server/src/error.rs`، و`crates/bi-server/src/routes/` (`admin/projects.rs`، و`build.rs` و`build/` و`build_tests/`، و`widgets/analytics.rs`، و`admin/assistant/proposal.rs`، و`admin/fields/`، و`catalog/`، و`explorer/`، و`export/words.rs`، واختبارات `filter_values/` و`periods/` و`pivot/` و`questions/`)، و`crates/bi-server/src/reports/email/html.rs` (كلمات الخطأ الجديد في الملف والبريد)، و`crates/bi-server/tests/builder_live/`، و`tools/metabase-import/src/` (`store.rs` و`classify.rs`: فرع النوع الجديد يُرفض).
 
 **الواجهة:** `frontend/src/api/types.ts`، و`frontend/src/features/admin/projects/`، و`frontend/src/features/builder/`، و`frontend/src/features/editor/` (`linkedFilters.ts` واختبارات المجلد)، و`frontend/src/features/questions/draftSources.ts`، و`frontend/src/features/workspace/data/dataModel.ts`، و`frontend/src/i18n/*.json`، و`site/demo/`.
 
