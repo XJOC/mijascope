@@ -12,13 +12,13 @@ use crate::source::SourceKind::ClickHouse;
 
 const DB: &str = "shop";
 
-fn accepts(queries: &[&str]) {
+pub(super) fn accepts(queries: &[&str]) {
     for sql in queries {
         assert_eq!(check_for(sql, DB, ClickHouse), Ok(()), "{sql:?}");
     }
 }
 
-fn rejects(expected: &EngineError, queries: &[&str]) {
+pub(super) fn rejects(expected: &EngineError, queries: &[&str]) {
     for sql in queries {
         let found = check_for(sql, DB, ClickHouse);
         assert_eq!(found.as_ref(), Err(expected), "{sql:?}");
