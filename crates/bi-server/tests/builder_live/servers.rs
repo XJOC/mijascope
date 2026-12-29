@@ -121,9 +121,12 @@ impl Server {
                     stamp: "DATETIME",
                     zoned: "TIMESTAMP",
                 });
+                let zoned = "CREATE TABLE zoned (id INTEGER PRIMARY KEY, at TIMESTAMP);
+                     INSERT INTO zoned VALUES (1, '2024-03-01 00:30:00+03:00'),
+                       (2, '2024-12-31T23:30:00-05:00'), (3, '2024-03-01 12:00:00Z');";
                 run::<Sqlite>(
                     sqlx::SqliteConnection::connect_with(&options).await?,
-                    tables,
+                    format!("{tables} {zoned}"),
                 )
                 .await
             }

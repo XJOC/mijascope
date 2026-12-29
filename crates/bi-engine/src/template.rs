@@ -179,7 +179,10 @@ fn substitute(
     if count == 0 {
         return Ok(false);
     }
-    if !var.multiple && count > 1 {
+    // MariaDB reads the second of several dates here as the format, and answers
+    // from that day without a word.
+    let one = !var.multiple || (kind == SourceKind::MySql && opens_date_format(&out.sql));
+    if one && count > 1 {
         return Err(EngineError::TemplateNotMultiple);
     }
     if count > MAX_LIST_VALUES {
@@ -200,6 +203,16 @@ fn substitute(
         out.binds.push(parse_value(var.kind, raw)?);
     }
     Ok(true)
+}
+
+/// Whether the SQL written so far ends at the first argument of a
+/// `DATE_FORMAT`.
+fn opens_date_format(written: &str) -> bool {
+    const NAME: &str = "DATE_FORMAT";
+    let before = written.trim_end().strip_suffix('(').map(str::trim_end);
+    before
+        .and_then(|text| text.get(text.len().checked_sub(NAME.len())?..))
+        .is_some_and(|name| name.eq_ignore_ascii_case(NAME))
 }
 
 fn parse_value(kind: VarKind, raw: &str) -> Result<BindValue, EngineError> {
@@ -391,6 +404,32 @@ mod tests {
         let too_many: Vec<String> = (0..101).map(|n| n.to_string()).collect();
         let vars = [list("ids", VarKind::Number, &too_many)];
         assert_eq!(err("IN ({{ids}})", &vars), "template_too_many_values");
+    }
+
+    #[test]
+    fn several_dates_never_reach_date_format() {
+        let one = vals(&["2024-03-05"]);
+        let two = vals(&["2024-03-05", "2024-04-05"]);
+        for open in ["DATE_FORMAT(", "date_format( ", "Date_Format (\n"] {
+            let sql =
+                format!("SELECT 1 FROM t WHERE 1 = 1 [[AND d >= {open}{{{{m}}}}, '%Y-%m-01')]]");
+            assert!(render(&sql, &[list("m", VarKind::Date, &one)]).is_ok());
+            assert_eq!(
+                err(&sql, &[list("m", VarKind::Date, &two)]),
+                "template_not_multiple"
+            );
+        }
+        // Anywhere else a list of days is what the filter is for.
+        for sql in [
+            "SELECT DATE_FORMAT(d, '%Y') FROM t WHERE d IN ({{m}})",
+            "({{m}})",
+            "ش({{m}})",
+        ] {
+            assert!(
+                render(sql, &[list("m", VarKind::Date, &two)]).is_ok(),
+                "{sql}"
+            );
+        }
     }
 
     #[test]

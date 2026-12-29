@@ -1,13 +1,15 @@
 import type { ReactNode } from 'react';
 
+import type { BuilderCondition } from '../../api/builder';
 import type { Zone } from './columnActions';
+import { isFilterOp } from './conditionModel';
 import * as ops from './defOps';
 import { t, type MessageKey } from '../../i18n';
 import { useBuilderEnv, type BuilderEnv } from './BuilderContext';
 import { sourceKey, type Missing } from './missing';
 import { MissingNotes } from './MissingNotes';
 import type { PanelState } from './panelState';
-import { AddButton, Pill, QuickChoice } from './Pill';
+import { AddButton, Pill, QuickChoice, Word } from './Pill';
 import type { StepProps } from './QuestionSteps';
 import { quickBreakdowns, quickConditions, quickMeasures, type QuickPick } from './quickPicks';
 import { ConditionWords, BreakdownWords, MeasureWords, SortWords } from './PillWords';
@@ -29,7 +31,8 @@ interface ChoicesProps<T> extends StepProps {
   /** Its editor, and the question without it. */
   editor: (item: T, index: number) => PanelState;
   without: (index: number) => void;
-  words: (item: T, gone: boolean) => ReactNode;
+  /** A quick choice is not among the question's own yet, so it has no index. */
+  words: (item: T, gone: boolean, index?: number) => ReactNode;
   /** Said by each "×". */
   removeLabel: MessageKey;
   /** What the picker opens, and its words: with nothing chosen, then after a choice. */
@@ -55,7 +58,7 @@ function Choices<T>({ name, items, editor, without, words, removeLabel, add, not
           const key = `${name}:${String(index)}`;
           return (
             <Pill key={key} linkKey={key} open={openKey === key} bad={marked.has(key)} remove={{ label: t(removeLabel), run: () => without(index) }} onOpen={(anchor) => onOpen(editor(item, index), anchor)}>
-              {words(item, gone.has(key))}
+              {words(item, gone.has(key), index)}
             </Pill>
           );
         })}
@@ -72,7 +75,7 @@ const QUIET_SELECT = '-ms-2 h-field max-w-full self-start rounded-sm bg-transpar
 
 function ConditionsMode() {
   const { def, onDef } = useBuilderEnv();
-  const fixed = def.conditions.filter((c) => !c.op.startsWith('filter')).length;
+  const fixed = ops.fixedCount(def.conditions);
   if (fixed < 2) return def.conditions.length > 1 ? <Hint>{t('builder.conditions_all')}</Hint> : null;
   return <>
     <select className={QUIET_SELECT} aria-label={t('builder.conditions_mode')}
@@ -86,11 +89,13 @@ function ConditionsMode() {
 
 export function ConditionStep(props: StepProps) {
   const { def, onDef } = useBuilderEnv();
+  // Where any one is enough, a condition that is not one of those says so itself. A note says it of the filters.
+  const always = ({ op }: BuilderCondition, index = 0) => def.any_of !== undefined && !isFilterOp(op) && !ops.isAlternative(def, index);
   return (
     <Choices {...props} name="condition" items={def.conditions} notes={['condition']} quick={quickConditions} removeLabel="desk.remove_condition"
       editor={(draft, index) => ({ kind: 'cond', index, draft, join: null })}
       without={(index) => onDef?.(ops.removeCondition(def, index))}
-      words={(condition, gone) => <ConditionWords condition={condition} gone={gone} />}
+      words={(condition, gone, index) => <><ConditionWords condition={condition} gone={gone} />{always(condition, index) && <Word> {t('builder.conditions_always')}</Word>}</>}
       add={{ opens: { kind: 'pick', action: { zone: 'condition' } }, first: 'builder.condition_add', another: 'builder.condition_another' }}>
       <ConditionsMode />
     </Choices>

@@ -207,6 +207,9 @@ pub(super) const POSTGRES: Dialect = Dialect {
 
 /// Dates are texts like `2024-03-05 10:00:00`, so a period starts at a text
 /// too: `DATE`, never `DATETIME`, whose midnight sorts after the day itself.
+/// It is read from the day alone, which a condition compares as it is written:
+/// `DATE` would move a time that names its zone to UTC, and the first hours of
+/// a day in Riyadh to the day before.
 ///
 /// Names keep the backtick, since a double quote around a name no column has
 /// is read as a text. `weekday 0` only moves forward, hence the week by way of
@@ -220,11 +223,11 @@ pub(super) const POSTGRES: Dialect = Dialect {
 pub(super) const SQLITE: Dialect = Dialect {
     quote: "`",
     name_bytes: None,
-    day: "DATE({x})",
-    week: "DATE({x}, '+1 day', 'weekday 0', '-7 days')",
-    month: "DATE({x}, 'start of month')",
-    quarter: "DATE({x}, 'start of month', '-' || ((STRFTIME('%m', {x}) - 1) % 3) || ' months')",
-    year: "DATE({x}, 'start of year')",
+    day: "DATE(SUBSTR({x}, 1, 10))",
+    week: "DATE(SUBSTR({x}, 1, 10), '+1 day', 'weekday 0', '-7 days')",
+    month: "DATE(SUBSTR({x}, 1, 10), 'start of month')",
+    quarter: "DATE(SUBSTR({x}, 1, 10), 'start of month', '-' || ((SUBSTR({x}, 6, 2) - 1) % 3) || ' months')",
+    year: "DATE(SUBSTR({x}, 1, 10), 'start of year')",
     today: "CURRENT_DATE",
     back: Units {
         day: "DATE({x}, '-{n} days')",

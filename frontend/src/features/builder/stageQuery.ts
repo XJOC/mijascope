@@ -17,7 +17,8 @@ export function stageQuery(def: BuilderDef, stage: Stage): BuilderDef {
     return prune({ ...base, joins: def.joins.slice(0, stage + 1), columns: def.columns.filter((c) => 'table' in c) });
   }
   const rows = { ...base, joins: def.joins, computed: def.computed, columns: def.columns, conditions: def.conditions, ...(def.any_of && { any_of: def.any_of }) };
-  return stage === 'filter' ? rows : { ...def, sort: [], limit: 10 };
+  // A running total adds up in the question's order, so without it these would be other numbers.
+  return stage === 'filter' ? rows : { ...def, sort: def.running ? def.sort : [], limit: 10 };
 }
 
 export function joinCounts(d: Dialect, def: BuilderDef, index: number) {

@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 
 import { apiSend } from '../../api/client';
-import type { FilterValues, PreviewSqlBody, QueryResult, RunRequest } from '../../api/types';
+import type { DashboardFilter, FilterValues, PreviewSqlBody, QueryResult, RunRequest } from '../../api/types';
 import { PREVIEW_ROWS } from '../builder/previewSql';
 import { filesOf } from '../results/resultFile';
 
@@ -25,6 +25,16 @@ interface PreviewRequest {
 /** The card's project travels with the SQL or the question, since it can be changed. */
 function unsaved(projectId: number, body: PreviewSqlBody, text?: string, whole?: PreviewSqlBody): PreviewRequest {
   return { path: `/projects/${String(projectId)}/preview-sql`, body, text: text ?? ('sql' in body ? body.sql : ''), whole };
+}
+
+/** What a run was asked with. One of what is saved sends no filters, only their values. */
+export interface AskedWith {
+  filters?: DashboardFilter[];
+  values: FilterValues;
+}
+
+function askedWith(body: PreviewRequest['body']): AskedWith {
+  return 'values' in body ? { filters: body.filters, values: body.values } : { values: body.filters };
 }
 
 function filesOfRun({ path, body, whole }: PreviewRequest) {
@@ -75,6 +85,8 @@ export function usePreview() {
     error: preview.error,
     /** The result of the latest run, or null when it failed or none ran yet. */
     result: preview.isSuccess ? preview.data : null,
+    /** The filters and values of `result`, whatever they have been changed to since. */
+    asked: preview.isSuccess ? askedWith(preview.variables.body) : { values: {} },
     /** Where the files of `result` come from, so they hold what it shows and not a later edit. */
     files: preview.isSuccess ? filesOfRun(preview.variables) : null,
     lastGood,

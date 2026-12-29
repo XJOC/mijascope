@@ -1,19 +1,22 @@
 import { describe, expect, it } from 'vitest';
 
-import type { BuilderDef } from '../../api/builder';
+import type { BuilderCondition, BuilderDef } from '../../api/builder';
+import { builderSql } from './builderSql';
 import {
   emptyDef,
   removeBreakdown,
   removeComputed,
+  removeCondition,
   removeJoin,
   removeMeasure,
   saveBreakdown,
+  saveCondition,
   saveMeasure,
   uniqueName,
   withReading,
   withTable,
 } from './defOps';
-import { bareDef, contractDef } from './testDefs';
+import { bareDef, contractDef, MYSQL } from './testDefs';
 import { validateBuilderDef } from './validate';
 
 function twoJoins(): BuilderDef {
@@ -142,4 +145,60 @@ it('ranges and running totals belong to a question with one breakdown, and leave
   const two = saveBreakdown(read, null, { column: column('status'), bucket: null, as: 'status' });
   expect(two).not.toHaveProperty('bin_width');
   expect(two).not.toHaveProperty('running');
+});
+
+describe('the conditions any one of which is enough', () => {
+  const orders = (name: string) => ({ table: 'orders', name });
+  const status = (value: string): BuilderCondition => ({ column: orders('status'), op: 'is', values: [value] });
+  const customer: BuilderCondition = { column: orders('customer_id'), op: 'eq', values: ['5'] };
+  const board: BuilderCondition = { column: orders('status'), op: 'filter', filter: 'status' };
+  /** New or paid, and customer 5 always. */
+  const either = (): BuilderDef => ({ ...bareDef(), conditions: [status('new'), status('paid'), customer], any_of: 2 });
+
+  it('are the same ones after the question is summarised', () => {
+    const counted = saveMeasure(either(), null, { fn: 'count', as: 'n' });
+    const next = saveBreakdown(counted, null, { column: orders('status'), bucket: null, as: 'status' });
+    expect(next.any_of).toBe(2);
+    expect(builderSql(MYSQL, next)).toContain(
+      "WHERE ((`orders`.`status` = 'new') OR (`orders`.`status` = 'paid'))\n  AND (`orders`.`customer_id` = 5)",
+    );
+  });
+
+  it('are fewer when one of them leaves, and what always applies never takes its place', () => {
+    const three = { ...either(), conditions: [status('late'), ...either().conditions], any_of: 3 };
+    expect(removeCondition(three, 1)).toMatchObject({ conditions: [status('late'), status('paid'), customer], any_of: 2 });
+    expect(removeCondition(three, 3)).toMatchObject({ any_of: 3 });
+    // One alone is no choice: it applies like the rest.
+    expect(removeCondition(either(), 0).any_of).toBeUndefined();
+  });
+
+  it('lose the ones on a table that leaves', () => {
+    const cities = twoJoins();
+    const next = removeJoin({ ...cities, conditions: [...cities.conditions, status('new'), customer], any_of: 3 }, 1);
+    expect(next.conditions).toEqual([status('paid'), status('new'), customer]);
+    expect(next.any_of).toBe(2);
+  });
+
+  it('take in one that is added to them, and none that comes after what always applies', () => {
+    const all = { ...either(), conditions: [status('new'), status('paid')] };
+    expect(saveCondition(all, null, status('late')).any_of).toBe(3);
+    expect(saveCondition(either(), null, status('late')).any_of).toBe(2);
+    expect(saveCondition(all, null, board).any_of).toBe(2);
+  });
+
+  it('follow a condition that starts reading a filter', () => {
+    expect(saveCondition(either(), 0, board).any_of).toBeUndefined();
+    const three = { ...either(), conditions: [status('late'), ...either().conditions], any_of: 3 };
+    expect(saveCondition(three, 1, board)).toMatchObject({ conditions: [status('late'), board, status('paid'), customer], any_of: 2 });
+  });
+
+  it('never gain what always applied, when it stops reading a filter', () => {
+    expect(saveCondition(either(), 2, status('late'))).toMatchObject({ conditions: [status('new'), status('paid'), status('late')], any_of: 2 });
+    // Every other condition with a value is an alternative here, and this one still is not.
+    const last = { ...either(), conditions: [status('new'), status('paid'), board] };
+    expect(saveCondition(last, 2, customer)).toMatchObject({ conditions: [status('new'), status('paid'), customer], any_of: 2 });
+    // The first ones with a value are the alternatives, so it goes behind them.
+    const among = { ...either(), conditions: [status('new'), board, status('paid')] };
+    expect(saveCondition(among, 1, customer)).toMatchObject({ conditions: [status('new'), status('paid'), customer], any_of: 2 });
+  });
 });

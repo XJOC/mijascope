@@ -19,8 +19,17 @@ test('the sample ends at the chosen step without changing the saved query', () =
   expect(builderSql(MYSQL, def)).toBe(saved);
 });
 
+test('the sample of a running total adds up in the direction of the answer', () => {
+  const def = { ...contractDef(), running: true, sort: [{ by: { result: 'month' }, dir: 'desc' as const }] };
+  const total = /SUM\(COUNT\(\*\)\) OVER \(.*\)/;
+  const whole = total.exec(builderSql(MYSQL, def))?.[0];
+  expect(whole).toContain('DESC ROWS UNBOUNDED PRECEDING');
+  expect(builderSql(MYSQL, stageQuery(def, 'summary'))).toContain(whole);
+});
+
 test('join counts compare matching output rows and left rows even for an inner join', () => {
   const def = contractDef();
+  def.joins = def.joins.map((join) => ({ ...join, kind: 'inner' }));
   const counts = joinCounts(MYSQL, def, 0);
   expect(counts.before.joins).toHaveLength(0);
   expect(builderSql(MYSQL, counts.all)).toContain('LEFT JOIN');

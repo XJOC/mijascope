@@ -51,7 +51,7 @@ describe('isolated website session', () => {
       breakdowns: [{ column: day, bucket: 'month', as: 'month' }], columns: [], sort: [], limit: null,
     };
     expect((await send('POST', '/projects/1/preview-sql', { builder, values: {} })).ok).toBe(true);
-    expect(vi.mocked(execute).mock.lastCall?.[0]).toContain("DATE(`orders`.`day`, 'start of month') AS `month`");
+    expect(vi.mocked(execute).mock.lastCall?.[0]).toContain("DATE(SUBSTR(`orders`.`day`, 1, 10), 'start of month') AS `month`");
   });
   it('quotes text filters and drops absent optional filters', () => {
     expect(render('SELECT {{name}} [[WHERE city = {{city}}]]', { name: ["O'Neil"] })).toBe("SELECT 'O''Neil' ");
