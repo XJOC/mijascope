@@ -64,11 +64,14 @@ function Moving({ def }: { def: BuilderDef }) {
   return (
     <>
       <button onClick={() => draft.setDatabase(3)}>To SQLite</button>
+      <button onClick={() => void draft.builder.schema.refetch()}>Read again</button>
       <button onClick={draft.builder.detach}>Write SQL</button>
       <button onClick={draft.builder.reattach}>Back to the question</button>
       <code>{draft.form.project_id}</code>
       <pre>{draft.form.sql_query}</pre>
       <output>{draft.preview.result === null ? 'no answer' : 'answered'}</output>
+      <kbd>{draft.preview.lastGood?.result.columns.join(' ')}</kbd>
+      <samp>{draft.toSave() === null ? draft.status.note : 'can be saved'}</samp>
     </>
   );
 }
@@ -102,6 +105,32 @@ test('a question moved to another kind of database is written anew, and the old 
   await quiet();
   expect(page.requests.filter((url) => typeof url === 'string' && url.startsWith('POST'))).toHaveLength(1);
   expect(shown('OUTPUT')).toBe('no answer');
+});
+
+test('a moved question is saved only once the tables it moved to are read', async () => {
+  const { page, shown, asked } = await opened(MONTHLY);
+  // Where it was saved it may be renamed and saved again, whatever its database says.
+  expect(shown('SAMP')).toBe('can be saved');
+
+  await page.press('To SQLite');
+  expect(shown('SAMP')).toBe('builder.note_unread');
+  await page.reply(asked('/api/v1/projects/3/schema'), Response.json({ code: 'source_unreachable' }, { status: 502 }));
+  expect(shown('SAMP')).toBe('builder.note_unread');
+
+  await page.press('Read again');
+  await page.reply(asked('/api/v1/projects/3/schema'), Response.json({ tables: [] }));
+  expect(shown('SAMP')).toBe('builder.note_broken');
+});
+
+test('an answer that comes after the question moved leaves no columns to draw by', async () => {
+  const { page, shown, asked } = await opened(MONTHLY);
+  await page.reply(asked('/api/v1/projects/1/schema'), Response.json(shopSchema()));
+  await act(async () => { await vi.advanceTimersByTimeAsync(1_000); });
+  const running = asked('POST /api/v1/projects/1/preview-sql');
+  await page.press('To SQLite');
+  await page.reply(running, Response.json({ columns: ['month', 'orders'], rows: [['2024-02-01', 8]], truncated: false }));
+  expect(shown('OUTPUT')).toBe('no answer');
+  expect(shown('KBD')).toBe('');
 });
 
 test('a question left for SQL comes back on the database it was written for', async () => {

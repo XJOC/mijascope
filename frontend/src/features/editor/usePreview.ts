@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { apiSend } from '../../api/client';
 import type { FilterValues, PreviewSqlBody, QueryResult, RunRequest } from '../../api/types';
@@ -39,6 +39,8 @@ export function usePreview() {
   // Kept apart from the mutation's own data so a failed run does not take
   // away the columns the axes are picked from.
   const [lastGood, setLastGood] = useState<PreviewResultAt | null>(null);
+  /** How often the runs were forgotten, so the reply to one of them is known when it comes late. */
+  const resets = useRef(0);
   const preview = useMutation({
     mutationFn: async ({ path, body }: PreviewRequest) => {
       const result = await apiSend<QueryResult>('POST', path, body);
@@ -47,7 +49,10 @@ export function usePreview() {
       }
       return result;
     },
-    onSuccess: (result) => setLastGood({ result, at: Date.now() }),
+    onMutate: () => resets.current,
+    onSuccess: (result, _request, before) => {
+      if (before === resets.current) setLastGood({ result, at: Date.now() });
+    },
   });
   return {
     /** `text` names the SQL of a question sent as a definition, which the body does not hold. */
@@ -62,6 +67,7 @@ export function usePreview() {
     runSaved: (path: string, filters: FilterValues) => preview.mutate({ path, body: { filters }, text: '' }),
     /** Forgets the last run, so a preview of one project or filter never shows beside another's. */
     reset: () => {
+      resets.current += 1;
       preview.reset();
       setLastGood(null);
     },

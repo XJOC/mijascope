@@ -969,6 +969,7 @@
   "builder.no_summary": "Ohne Zusammenfassung zeigt die Karte die Zeilen so an, wie sie sind.",
   "builder.note_blank": "Wählen Sie eine Tabelle aus und geben Sie einen Titel ein, bevor Sie speichern",
   "builder.note_broken": "Ein Teil der Frage fehlt. Beheben Sie das Problem vor dem Speichern",
+  "builder.note_unread": "Speichern ist möglich, sobald die Tabellen der neuen Datenbank gelesen sind",
   "builder.note_dashboard": "Wählen Sie das Dashboard aus, in dem die Karte gespeichert wird",
   "builder.note_detached": "Vom Builder getrennt, noch nicht gespeichert",
   "builder.op.after": "nach",

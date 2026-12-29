@@ -1672,6 +1672,7 @@
   "builder.no_summary": "بلا تلخيص تعرض البطاقة الصفوف كما هي.",
   "builder.note_blank": "اختر جدولاً واكتب عنواناً قبل الحفظ",
   "builder.note_broken": "في السؤال جزء محذوف. أصلحه قبل الحفظ",
+  "builder.note_unread": "يتاح الحفظ بعد قراءة جداول القاعدة الجديدة",
   "builder.note_dashboard": "اختر اللوحة التي تُحفظ فيها البطاقة",
   "builder.note_detached": "مفصولة عن المنشئ، لم تُحفظ بعد",
   "builder.op.after": "بعد",

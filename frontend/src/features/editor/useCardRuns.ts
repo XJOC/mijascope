@@ -18,7 +18,7 @@ interface CardRunsInput {
   blocked: boolean;
 }
 
-/** A late successful mutation can still update lastGood. Never use it as evidence for a different request. */
+/** A run that another one followed can still update lastGood. Never use it as evidence for a different request. */
 function currentPreview(input: CardRunsInput, currentSavedRun: boolean): Preview {
   const { form, access, preview, blocked } = input;
   const visual = form.visual_config;

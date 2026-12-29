@@ -994,6 +994,7 @@
   "builder.no_summary": "Sin resumen, la tarjeta muestra las filas tal cual están.",
   "builder.note_blank": "Elija una tabla y escriba un título antes de guardar",
   "builder.note_broken": "Falta una parte de la pregunta. Corríjala antes de guardar",
+  "builder.note_unread": "Podrá guardar cuando se hayan leído las tablas de la nueva base de datos",
   "builder.note_dashboard": "Elija el panel en el que se guardará la tarjeta",
   "builder.note_detached": "Desvinculada del constructor, aún no guardada",
   "builder.op.after": "posterior a",

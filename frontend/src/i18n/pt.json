@@ -994,6 +994,7 @@
   "builder.no_summary": "Sem resumo, o cartão exibe as linhas como estão.",
   "builder.note_blank": "Escolha uma tabela e digite um título antes de salvar",
   "builder.note_broken": "A pergunta possui uma parte inexistente. Corrija-a antes de salvar",
+  "builder.note_unread": "Será possível salvar depois que as tabelas do novo banco de dados forem lidas",
   "builder.note_dashboard": "Escolha o painel em que o cartão será salvo",
   "builder.note_detached": "Desvinculado do construtor, ainda não salvo",
   "builder.op.after": "depois de",

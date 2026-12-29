@@ -944,6 +944,7 @@
   "builder.no_summary": "集計がない場合、カードは行をそのまま表示します。",
   "builder.note_blank": "保存する前にテーブルを選択しタイトルを入力してください",
   "builder.note_broken": "質問の一部が存在しません。保存する前に修正してください",
+  "builder.note_unread": "新しいデータベースのテーブルを読み込むと保存できます",
   "builder.note_dashboard": "カードを保存するダッシュボードを選択してください",
   "builder.note_detached": "ビルダーから切り離されています。まだ保存されていません",
   "builder.op.after": "指定日より後",

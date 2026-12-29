@@ -75,6 +75,8 @@ function startingForm({ saved, databases }: DraftHost, databaseId: number, entry
 
 interface StatusInput {
   form: WidgetForm;
+  /** It is on another database than the one it was opened on. */
+  moved: boolean;
   /** A blank title holds the save: nothing offers a name and nobody will ask for one. */
   nameless: boolean;
   preview: Preview;
@@ -88,7 +90,7 @@ interface StatusInput {
 }
 
 /** One primary at a time: the builder's rule for a builder card, the editor's for a SQL one. */
-function draftStatus({ form, nameless, preview, builder, entry, sqlNewerThanRun, access, dirty, issue }: StatusInput): EditorStatus {
+function draftStatus({ form, moved, nameless, preview, builder, entry, sqlNewerThanRun, access, dirty, issue }: StatusInput): EditorStatus {
   const invalid = validateWidget(form);
   const state = {
     dirty,
@@ -101,7 +103,7 @@ function draftStatus({ form, nameless, preview, builder, entry, sqlNewerThanRun,
   };
   const auto = form.visual_config.period ? !builder.runnable : builder.verdict?.auto === true;
   const status = builder.active
-    ? builderStatus(state, { auto, broken: builder.broken, needsDashboard: entry.needsDashboard })
+    ? builderStatus(state, { auto, broken: builder.broken, needsDashboard: entry.needsDashboard, unread: moved && builder.schema.data === undefined })
     : editorStatus(state);
   // A card taken out of the builder says so until it is saved, since going back is still possible.
   const detached = !builder.active && builder.canReattach && status.note === 'editor.note_dirty';
@@ -188,7 +190,8 @@ export function useCardDraft(host: DraftHost, databaseId: number, entry: CardEnt
   const dirty = host.alsoChanged === true || JSON.stringify(form) !== JSON.stringify(opened);
   const nameless = name === '' && host.asksName !== true;
   // A new question with a table is worth saving as it stands.
-  const status = draftStatus({ form, nameless, preview, builder, entry, sqlNewerThanRun, access, dirty: dirty || isNew, issue });
+  const moved = form.project_id !== saved.project_id;
+  const status = draftStatus({ form, moved, nameless, preview, builder, entry, sqlNewerThanRun, access, dirty: dirty || isNew, issue });
   return {
     form,
     setForm,
