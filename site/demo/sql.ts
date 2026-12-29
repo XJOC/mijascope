@@ -53,8 +53,10 @@ export function execute(sql: string, signal?: AbortSignal | null) {
 }
 
 export function render(sql: string, values: FilterValues) {
-  const slot = /\{\{\s*(\w+)\s*\}\}/g;
+  // A filter is called whatever its board calls it, in any language.
+  const slot = /\{\{([^{}]*)\}\}/g;
+  const picked = (name = '') => values[name.trim()] ?? [];
   return sql.replace(/\[\[([\s\S]*?)\]\]/g, (_, clause: string) =>
-    [...clause.matchAll(slot)].every(m => m[1] && values[m[1]]?.length) ? clause : '')
-    .replace(slot, (_, key: string) => values[key]?.map(literal).join(',') || 'NULL');
+    [...clause.matchAll(slot)].every(m => picked(m[1]).length) ? clause : '')
+    .replace(slot, (_, name: string) => picked(name).map(literal).join(',') || 'NULL');
 }

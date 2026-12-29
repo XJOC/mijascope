@@ -56,4 +56,8 @@ describe('isolated website session', () => {
   it('quotes text filters and drops absent optional filters', () => {
     expect(render('SELECT {{name}} [[WHERE city = {{city}}]]', { name: ["O'Neil"] })).toBe("SELECT 'O''Neil' ");
   });
+  it('fills a filter whatever its name is', () => {
+    const sql = 'SELECT 1 [[WHERE city IN ({{ المدينة }})]] [[AND day >= {{from-day}}]]';
+    expect(render(sql, { المدينة: ['مكة', 'جدة'] })).toBe("SELECT 1 WHERE city IN ('مكة','جدة') ");
+  });
 });
