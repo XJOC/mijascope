@@ -20,7 +20,7 @@ const write = async sql => {
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.press('Delete');
   await page.keyboard.insertText(sql);
-  await button('Run').or(button('Run again')).first().click();
+  await page.getByRole('button', { name: /^Run/ }).first().click();
 };
 try {
   await page.goto('http://localhost:8080');
@@ -58,11 +58,14 @@ JOIN products p ON p.id = o.product_id
 GROUP BY p.category
 ORDER BY revenue DESC`);
   await seen('grouped query', page.getByText('Widget'));
+  await button('Charts and options').click();
+  await shot('06-options');
   await page.getByRole('group', { name: 'Display type' }).getByRole('button', { name: 'Bars', exact: true }).click();
   await page.getByRole('textbox', { name: 'Question name' }).fill('Revenue by product category');
-  await shot('06-editor');
-  await button('Save').click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
+  await shot('07-editor');
+  await button('Save question').click();
+  const dialog = page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Save', exact: true }) });
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
   await page.waitForURL(/\/questions\/\d+$/);
   await page.waitForLoadState('networkidle');
   await page.mouse.move(0, 0);

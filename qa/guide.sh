@@ -20,7 +20,8 @@ rm block.sh
 for i in $(seq 60); do curl -fs http://localhost:8080/api/v1/health >/dev/null && break; [ "$i" = 60 ] && { docker logs mijhar; exit 1; }; sleep 1; done
 echo "PASS guide docker commands"
 
+before=$(sql -c 'select sum(quantity) from orders')
 status=0; node qa/guide.mjs || status=$?
-echo "rows the refused UPDATE changed: $(sql -c 'select count(*) from orders where quantity = 0')"
+echo "sum of quantity before and after the browser steps: $before $(sql -c 'select sum(quantity) from orders')"
 docker logs mijhar 2>&1 | grep -E 'WARN|ERROR' | sed "s#$YB_PASSWORD#***#g" | head -20 || true
 exit $status
