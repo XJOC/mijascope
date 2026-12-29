@@ -113,6 +113,8 @@ If you used Docker, stop the trial with `docker stop mijascope-trial`. Keep the 
 
 Reopen [Home](http://localhost:18080/) and go to **Shop → Sales**. You should see the same three numbers.
 
+Stuck on a step? [Tell us which one and what you saw](https://github.com/XJOC/mijhar/issues/new?title=SQLite%20tutorial%2C%20step%20). Issues are public, so leave out passwords and your data.
+
 ## Check net sales
 
 The three orders in the West came to 350 SAR before refunds and discounts. How much did the store keep?

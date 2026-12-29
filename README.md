@@ -68,6 +68,8 @@ docker run -d --name mijhar --restart unless-stopped -p 127.0.0.1:8080:8080 -v m
 5. Choose **New → SQL query**. Name your question, select the database and enter a read-only query. Choose **Run**, then **Save question**. With MySQL or MariaDB, **New → Question** also offers a visual builder.
 6. On the saved question page, select **Add to a dashboard**, choose the dashboard and confirm with **Add to dashboard**.
 
+Stuck on a step? [Tell us which one and what you saw](https://github.com/XJOC/mijhar/issues/new?title=Quick%20start%2C%20step%20). Issues are public, so leave out passwords and your data.
+
 Only this computer can reach MijaScope with these settings. The `mijhar-data` volume keeps its SQLite database and encryption key across restarts. To share your dashboard with your team, [deploy MijaScope on a server](docs/deploy/install.md#2-on-a-server-docker-with-a-settings-file).
 
 ## What you can do
