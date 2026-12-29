@@ -1,0 +1,72 @@
+name: dokploy template once
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+      load:
+        type: boolean
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  template:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Put the version in the template
+        run: |
+          sed -i 's/v2\.20\.1/${{ inputs.version }}/' qa/blueprints/mijascope/docker-compose.yml qa/blueprints/mijascope/meta.json
+          grep -n '${{ inputs.version }}' -r qa/blueprints
+      - name: Checks of the template repository
+        run: |
+          git clone --quiet --depth 1 https://github.com/Dokploy/templates.git "$RUNNER_TEMP/templates"
+          cp -R qa/blueprints/mijascope "$RUNNER_TEMP/templates/blueprints/"
+          cd "$RUNNER_TEMP/templates"
+          node build-scripts/generate-meta.js --check
+          cd build-scripts
+          npx --yes pnpm@8 install --silent
+          npx --yes pnpm@8 exec tsx validate-docker-compose.ts --file ../blueprints/mijascope/docker-compose.yml --verbose
+          npx --yes pnpm@8 exec tsx validate-template.ts --dir ../blueprints/mijascope --verbose
+      - uses: actions/download-artifact@v4
+        if: inputs.load
+        with:
+          name: image
+      - name: Load the version that is not published yet
+        if: inputs.load
+        run: docker load -i image.tar
+      - name: Install Dokploy with its own installer
+        run: |
+          curl -sSL https://dokploy.com/install.sh -o "$RUNNER_TEMP/install.sh"
+          # Something on the runner holds :443 now and then; the installer refuses to go on.
+          for _ in $(seq 30); do held="$(sudo ss -tulnp | grep ':443 ' || true)"; [ -z "$held" ] && break; echo "443 is held: $held"; sleep 2; done
+          sudo sh "$RUNNER_TEMP/install.sh"
+          for _ in $(seq 90); do curl -fsS -o /dev/null http://localhost:3000/register 2> /dev/null && break; sleep 1; done
+          curl -fsS -o /dev/null -w 'dokploy answers %{http_code}\n' http://localhost:3000/register
+          docker service inspect dokploy -f '{{.Spec.TaskTemplate.ContainerSpec.Image}}'
+      - name: Install the template as a person does
+        run: |
+          pip install --quiet playwright
+          source="$RUNNER_TEMP/source"
+          mkdir "$source"
+          cp -R qa/blueprints "$source/"
+          jq -s . "$source/blueprints/mijascope/meta.json" > "$source/meta.json"
+          address="$(hostname -I | cut -d' ' -f1)"
+          (cd "$source" && exec python3 -m http.server 9000 --bind "$address") > templates.log 2>&1 &
+          sleep 1
+          status=0
+          python3 -u qa/dokploy.py "http://$address:9000" > result.txt 2>&1 || status=$?
+          cat result.txt templates.log
+          cat result.txt >> "$GITHUB_STEP_SUMMARY"
+          docker ps -a --format '{{.Names}} {{.Image}} {{.Status}}'
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: shots-${{ inputs.version }}
+          path: shots
