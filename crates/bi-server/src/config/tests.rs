@@ -15,6 +15,7 @@ fn defaults_need_no_variables() {
     let config = config_from(&[]).unwrap();
     assert!(config.bind_addr.ip().is_loopback());
     assert_eq!(config.public_origin(), "http://localhost:8080");
+    assert!(!config.public_url_is_set && !config.is_https());
     assert!(config.oidc.is_none());
     assert!(config.allowed_email_domains.is_empty());
     assert_eq!(config.max_concurrent_queries, DEFAULT_MAX_QUERIES);
@@ -105,6 +106,7 @@ fn public_url_must_be_a_bare_origin() {
     }
     let config = config_from(&[(PUBLIC_URL_VAR, "https://bi.example.com/")]).unwrap();
     assert_eq!(config.public_origin(), "https://bi.example.com");
+    assert!(config.public_url_is_set && config.is_https());
 }
 
 #[test]

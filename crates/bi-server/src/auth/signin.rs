@@ -10,6 +10,7 @@ use bi_store::models::User;
 use bi_store::repos::users;
 use serde::{Deserialize, Serialize};
 
+use super::origin::require_known_address;
 use super::provider::Provider;
 use super::{MeResponse, password, session};
 use crate::error::AppError;
@@ -24,7 +25,11 @@ pub(super) struct Methods {
     password: bool,
 }
 
-pub(super) async fn methods(State(state): State<AppState>) -> Result<Json<Methods>, AppError> {
+pub(super) async fn methods(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<Methods>, AppError> {
+    require_known_address(&state.config, &headers)?;
     let provider = Provider::load(&state).await?;
     let password = provider.password_enabled();
     Ok(Json(Methods {
@@ -59,7 +64,7 @@ pub(super) async fn setup(
         .await?
         .ok_or(StoreError::NotFound)?;
     tracing::info!(user_id = user.id, "first admin created");
-    let cookie = session::start(&state.pool, user.id).await?;
+    let cookie = session::start(&state, user.id).await?;
     let me = MeResponse::from(user);
     Ok((StatusCode::CREATED, jar.add(cookie), Json(me)))
 }
@@ -98,7 +103,7 @@ pub(super) async fn sign_in(
     if !Provider::load(&state).await?.password_enabled() {
         return Err(StoreError::NotFound.into());
     }
-    let cookie = session::start_verified(&state.pool, &user).await?;
+    let cookie = session::start_verified(&state, &user).await?;
     state.attempts.succeeded(&input.email);
     tracing::info!(user_id = user.id, "signed in with a password");
     let me = MeResponse::from(user);

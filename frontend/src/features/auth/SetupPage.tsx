@@ -3,12 +3,12 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 
 import { ApiError, apiSend } from '../../api/client';
-import { errorMessage } from '../../api/errors';
 import type { Me, SetupRequest } from '../../api/types';
 import { Icon } from '../../components/icons';
 import { t, type MessageKey } from '../../i18n';
 import { isBlank, isEmail } from '../admin/validate';
-import { AlertBlock, AuthCard, AuthCardSkeleton, AuthPage, PasswordField, TextField, authButtonClass, authSecondaryButtonClass } from './authUi';
+import { AuthCard, AuthCardSkeleton, AuthPage, PasswordField, TextField, authButtonClass, authSecondaryButtonClass } from './authUi';
+import { LoadAlert, RequestAlert } from './LoginAlert';
 import { passwordProblem } from './passwordRules';
 import { useAuthMethods } from './useAuthMethods';
 import { useAuthRequest } from './useAuthRequest';
@@ -147,9 +147,7 @@ function SetupForm({ setup }: { setup: ReturnType<typeof useSetup> }) {
           onBlur={() => setup.touch('password')}
           showCount
         />
-        {request.error !== null && (
-          <AlertBlock title={busy ? t('auth.busy') : errorMessage(request.error)} hint={busy ? t('auth.busy_hint') : undefined} />
-        )}
+        {request.error !== null && <RequestAlert error={request.error} />}
         <button type="submit" aria-disabled={request.pending} aria-busy={request.pending} className={authButtonClass}>
           {request.pending ? t('setup.submitting') : busy ? t('auth.busy_retry') : t('setup.submit')}
         </button>
@@ -175,7 +173,7 @@ export function SetupPage() {
     return (
       <AuthPage>
         <AuthCard title={t('setup.title')}>
-          <AlertBlock title={t('auth.load_error')} hint={t('auth.load_error_hint')} />
+          <LoadAlert error={methods.error} />
           <button type="button" onClick={() => void methods.refetch()} className={authSecondaryButtonClass}>
             {t('action.retry')}
           </button>

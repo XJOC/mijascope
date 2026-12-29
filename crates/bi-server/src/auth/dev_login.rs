@@ -41,7 +41,7 @@ pub async fn dev_login(
         .filter(|user| user.is_active)
         .ok_or(AppError::Forbidden)?;
     tracing::warn!(user_id = user.id, "dev-login session created");
-    let cookie = session::start(&state.pool, user.id).await?;
+    let cookie = session::start(&state, user.id).await?;
     let target = safe_return_to(params.return_to.as_deref());
     Ok((jar.add(cookie), Redirect::to(&target)))
 }

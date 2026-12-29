@@ -47,9 +47,11 @@ pub enum ConfigError {
 pub struct Config {
     pub bind_addr: SocketAddr,
     pub database_path: PathBuf,
-    /// The address users open in the browser, e.g. `https://bi.example.com`.
-    /// It is the only accepted `Origin` and the base of the OIDC redirect.
+    /// The address users open in the browser, e.g. `https://bi.example.com`:
+    /// the base of the OIDC redirect and of the links in mail.
     pub public_url: Url,
+    /// Whether the operator set it. It is then the only accepted `Origin`.
+    pub public_url_is_set: bool,
     /// Without a provider, the local sign-in form remains available.
     pub oidc: Option<OidcConfig>,
     /// Lowercase domains without `@`. Empty means every domain is allowed.
@@ -92,7 +94,9 @@ impl Config {
             .map_err(|_| invalid(BIND_ADDR_VAR, "expected host:port"))?;
         let database_path = var(DATABASE_PATH_VAR)?
             .map_or_else(|| PathBuf::from(DEFAULT_DATABASE_PATH), PathBuf::from);
-        let public_url = parse_public_url(var(PUBLIC_URL_VAR)?.as_deref())?;
+        let public_url = var(PUBLIC_URL_VAR)?;
+        let public_url_is_set = public_url.is_some();
+        let public_url = parse_public_url(public_url.as_deref())?;
         let oidc = parse_oidc(
             var(OIDC_ONLY_VAR)?,
             var(OIDC_ISSUER_VAR)?,
@@ -128,6 +132,7 @@ impl Config {
             bind_addr,
             database_path,
             public_url,
+            public_url_is_set,
             oidc,
             allowed_email_domains,
             max_concurrent_queries,
@@ -144,6 +149,10 @@ impl Config {
     /// The `Origin` header value a browser sends from `public_url`.
     pub fn public_origin(&self) -> String {
         self.public_url.origin().ascii_serialization()
+    }
+
+    pub(crate) fn is_https(&self) -> bool {
+        self.public_url.scheme() == "https"
     }
 }
 

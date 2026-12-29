@@ -54,6 +54,42 @@ export function LockAlert({ seconds, onExpire }: LockAlertProps) {
   );
 }
 
+/** Whoever runs the server needs the exact line to set. One press selects it: a page without https has no copy button. */
+function PublicUrlHint() {
+  const { origin, protocol } = window.location;
+  return (
+    <>
+      {t('auth.public_url_hint')}
+      <span className="my-1 block">
+        <bdi dir="ltr" className="font-mono text-ink select-all wrap-anywhere">{`PUBLIC_URL=${origin}`}</bdi>
+      </span>
+      {protocol === 'http:' && t('auth.https_hint')}
+    </>
+  );
+}
+
+/** What the setup and sign-in forms say the same way when a request fails. */
+export function RequestAlert({ error }: { error: unknown }) {
+  switch (error instanceof ApiError ? error.code : null) {
+    case 'server_busy':
+      return <AlertBlock title={t('auth.busy')} hint={t('auth.busy_hint')} />;
+    case 'origin_not_allowed':
+      return <AlertBlock title={errorMessage(error)} hint={t('auth.origin_hint')} />;
+    case 'public_url_not_set':
+      return <AlertBlock title={errorMessage(error)} hint={<PublicUrlHint />} />;
+    default:
+      return <AlertBlock title={errorMessage(error)} />;
+  }
+}
+
+/** Why neither form can open: the server refuses this address, or gives no answer to use. */
+export function LoadAlert({ error }: { error: unknown }) {
+  if (error instanceof ApiError && error.code === 'public_url_not_set') {
+    return <RequestAlert error={error} />;
+  }
+  return <AlertBlock title={t('auth.load_error')} hint={t('auth.load_error_hint')} />;
+}
+
 interface LoginAlertProps {
   failure: unknown;
   /** Seconds of the running lock, or null when the button is free. */
@@ -67,14 +103,11 @@ export function LoginAlert({ failure, lockedFor, providerError, onExpire }: Logi
   if (lockedFor !== null) {
     return <LockAlert seconds={lockedFor} onExpire={onExpire} />;
   }
-  if (failure instanceof ApiError && failure.code === 'server_busy') {
-    return <AlertBlock title={t('auth.busy')} hint={t('auth.busy_hint')} />;
-  }
   if (failure instanceof ApiError && failure.status === 401) {
     return <AlertBlock title={t('login.wrong')} hint={t('login.wrong_hint')} />;
   }
   if (failure !== null && !(failure instanceof ApiError && failure.status === 429)) {
-    return <AlertBlock title={errorMessage(failure)} />;
+    return <RequestAlert error={failure} />;
   }
   return providerError === null || failure !== null ? null : <AlertBlock title={codeMessage(providerError)} />;
 }

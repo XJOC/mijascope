@@ -82,7 +82,7 @@ pub async fn callback(
         })
         .unzip();
     // Single use: the flow cookie goes whether the sign-in succeeds or not.
-    let jar = jar.add(cookie::removal(FLOW_COOKIE, FLOW_PATH));
+    let jar = jar.add(cookie::removal(&state.config, FLOW_COOKIE, FLOW_PATH));
     let params = params.map(|Query(params)| params);
     match finish(&state, checks, params).await {
         Ok(session) => {
@@ -104,7 +104,7 @@ async fn begin(state: &AppState, return_to: &str) -> Result<(Url, Cookie<'static
     let selected = SignInProvider::load(state).await?;
     let provider = provider(&state.config, &selected).await?;
     let (challenge, verifier) = PkceCodeChallenge::new_random_sha256();
-    let (url, state, nonce) = provider
+    let (url, csrf, nonce) = provider
         .client
         .authorize_url(
             CoreAuthenticationFlow::AuthorizationCode,
@@ -116,12 +116,18 @@ async fn begin(state: &AppState, return_to: &str) -> Result<(Url, Cookie<'static
         .set_pkce_challenge(challenge)
         .url();
     let pending = PendingLogin {
-        state: state.secret().to_owned(),
+        state: csrf.secret().to_owned(),
         nonce,
         verifier,
         return_to: return_to.to_owned(),
     };
-    let flow = cookie::build(FLOW_COOKIE, pending.encode(), FLOW_PATH, FLOW_TTL)?;
+    let flow = cookie::build(
+        &state.config,
+        FLOW_COOKIE,
+        pending.encode(),
+        FLOW_PATH,
+        FLOW_TTL,
+    )?;
     Ok((url, flow))
 }
 
@@ -171,7 +177,7 @@ async fn admit_selected(
     }
     let rules = SignInRules::load(&state.pool, &state.config.allowed_email_domains).await?;
     let user = sign_in(&state.pool, identity, &rules).await?;
-    let cookie = session::start(&state.pool, user.id).await?;
+    let cookie = session::start(state, user.id).await?;
     if matches!(selected, SignInProvider::Google(_)) && user.role == bi_store::models::Role::Admin {
         confirmations.record(cookie.value(), identity);
     }
