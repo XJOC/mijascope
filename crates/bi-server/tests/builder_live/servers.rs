@@ -1,0 +1,211 @@
+//! The real servers, and what each of them needs before it is asked.
+//! `just test-db` starts them and names them in the environment.
+
+use std::time::Duration;
+
+use bi_engine::executor::{Format, Query, Status, execute};
+use bi_engine::explorer::{Column, schema};
+use bi_engine::limits::{Limits, QueryLimiter};
+use bi_engine::source::{Connection as Link, ProjectSource, SourceKind, Sources};
+use bi_engine::template::Variable;
+use bi_store::builder::Dialect;
+use serde_json::Value;
+use sqlx::sqlite::SqliteConnectOptions;
+use sqlx::{AssertSqlSafe, Connection, Database, Executor, MySql, Postgres, Sqlite};
+
+use crate::Outcome;
+use crate::shop::Shop;
+
+/// The database of these tests, or the schema on PostgreSQL.
+const PLACE: &str = "builder_live";
+
+/// How a server writes what the shared rows need.
+pub struct Spelling {
+    pub quote: &'static str,
+    pub stamp: &'static str,
+    pub zoned: &'static str,
+}
+
+pub struct Server {
+    pub name: &'static str,
+    /// As `projects.kind` has it.
+    pub kind: &'static str,
+    /// The environment variable with its URL.
+    url: &'static str,
+}
+
+/// The others are compared with the first.
+pub const SERVERS: [Server; 4] = [
+    Server {
+        name: "MySQL 8",
+        kind: "mysql",
+        url: "MIJHAR_TEST_MYSQL_URL",
+    },
+    Server {
+        name: "MariaDB 11",
+        kind: "mysql",
+        url: "MIJHAR_TEST_MARIADB_URL",
+    },
+    Server {
+        name: "PostgreSQL 17",
+        kind: "postgres",
+        url: "MIJHAR_TEST_POSTGRES_URL",
+    },
+    Server {
+        name: "SQLite",
+        kind: "sqlite",
+        url: "MIJHAR_TEST_SQLITE_URL",
+    },
+];
+
+/// Everything of `script`, one statement after another.
+async fn run<DB: Database>(mut conn: DB::Connection, script: String) -> Outcome<()>
+where
+    for<'c> &'c mut DB::Connection: Executor<'c, Database = DB>,
+{
+    sqlx::raw_sql(AssertSqlSafe(script))
+        .execute(&mut conn)
+        .await?;
+    conn.close().await?;
+    Ok(())
+}
+
+impl Server {
+    /// Makes the shared tables. The questions are asked of a reader, as a
+    /// project's are, so somebody else writes them.
+    pub async fn fill(&self, shop: &Shop) -> Outcome<()> {
+        let url = std::env::var(self.url)?;
+        match SourceKind::from_name(self.kind)? {
+            // The day has to be the same everywhere, and MySQL alone takes it
+            // from the server's own zone.
+            SourceKind::MySql => {
+                let conn = connect::<MySql>(&url.replace("reader:reader@", "root:root@")).await?;
+                let tables = shop.script(Spelling {
+                    quote: "`",
+                    stamp: "DATETIME",
+                    zoned: "TIMESTAMP",
+                });
+                let script = format!(
+                    "SET GLOBAL time_zone = '+00:00'; SET time_zone = '+00:00';
+                     DROP DATABASE IF EXISTS {PLACE}; CREATE DATABASE {PLACE} CHARACTER SET utf8mb4;
+                     USE {PLACE}; {tables} GRANT SELECT ON {PLACE}.* TO 'reader'@'%';"
+                );
+                run::<MySql>(conn, script).await
+            }
+            SourceKind::Postgres => {
+                let conn =
+                    connect::<Postgres>(&url.replace("reader:reader@", "postgres:root@")).await?;
+                let tables = shop.script(Spelling {
+                    quote: "\"",
+                    stamp: "TIMESTAMP",
+                    zoned: "TIMESTAMP WITH TIME ZONE",
+                });
+                let script = format!(
+                    "SET client_min_messages = warning; SET TIME ZONE 'UTC';
+                     DROP SCHEMA IF EXISTS {PLACE} CASCADE; CREATE SCHEMA {PLACE}; SET search_path = {PLACE};
+                     {tables} GRANT USAGE ON SCHEMA {PLACE} TO reader;
+                     GRANT SELECT ON ALL TABLES IN SCHEMA {PLACE} TO reader;"
+                );
+                run::<Postgres>(conn, script).await
+            }
+            SourceKind::Sqlite => {
+                let file = url.trim_start_matches("sqlite://");
+                if std::fs::exists(file)? {
+                    std::fs::remove_file(file)?;
+                }
+                let options = SqliteConnectOptions::new()
+                    .filename(file)
+                    .create_if_missing(true);
+                let tables = shop.script(Spelling {
+                    quote: "`",
+                    stamp: "DATETIME",
+                    zoned: "TIMESTAMP",
+                });
+                run::<Sqlite>(
+                    sqlx::SqliteConnection::connect_with(&options).await?,
+                    tables,
+                )
+                .await
+            }
+        }
+    }
+
+    pub fn dialect(&self) -> Outcome<&'static Dialect> {
+        Dialect::of(self.kind).ok_or_else(|| format!("{} has no row in DIALECTS", self.kind).into())
+    }
+
+    fn project(&self) -> Outcome<ProjectSource> {
+        let kind = SourceKind::from_name(self.kind)?;
+        Ok(ProjectSource {
+            id: 1,
+            kind,
+            connection: Link::EnvUrl(self.url.to_owned()),
+            db_name: match kind {
+                SourceKind::Sqlite => "main".to_owned(),
+                SourceKind::MySql | SourceKind::Postgres => PLACE.to_owned(),
+            },
+            max_connections: 2,
+            limits: Limits {
+                max_rows: 10_000,
+                max_bytes: 4 << 20,
+            },
+            query_timeout: Duration::from_secs(20),
+        })
+    }
+}
+
+async fn connect<DB: Database>(url: &str) -> Outcome<DB::Connection> {
+    Ok(DB::Connection::connect(url).await?)
+}
+
+/// A server as a project of Mijhar reaches it: with its guard and its limits.
+pub struct Asked<'a> {
+    pub server: &'a Server,
+    sources: Sources,
+    limiter: QueryLimiter,
+    project: ProjectSource,
+}
+
+impl<'a> Asked<'a> {
+    pub fn new(server: &'a Server) -> Outcome<Self> {
+        Ok(Self {
+            server,
+            sources: Sources::new(),
+            limiter: QueryLimiter::new(4),
+            project: server.project()?,
+        })
+    }
+
+    pub async fn rows(&self, sql: &str, vars: &[Variable<'_>]) -> Outcome<Vec<Value>> {
+        let query = Query {
+            sql,
+            vars,
+            format: Format::Json,
+        };
+        let execution = execute(&self.sources, &self.limiter, &self.project, &query).await;
+        if execution.status != Status::Ok {
+            let name = self.server.name;
+            return Err(format!(
+                "{name}: {:?} {:?}\n{sql}",
+                execution.status, execution.error
+            )
+            .into());
+        }
+        let bytes = execution
+            .output
+            .map(|o| o.chunks.concat())
+            .unwrap_or_default();
+        let mut body: Value = serde_json::from_slice(&bytes)?;
+        match body["rows"].take() {
+            Value::Array(rows) => Ok(rows),
+            other => Err(format!("{}: no rows in {other}", self.server.name).into()),
+        }
+    }
+
+    /// The columns of a table as the builder's screens are told of them.
+    pub async fn columns(&self, table: &str) -> Outcome<Vec<Column>> {
+        let catalog = schema(&self.sources, &self.limiter, &self.project).await?;
+        let found = catalog.tables.iter().find(|t| t.name == table);
+        Ok(found.map(|t| t.columns.clone()).unwrap_or_default())
+    }
+}

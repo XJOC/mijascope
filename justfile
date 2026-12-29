@@ -61,7 +61,7 @@ upgrade-linux:
 test-stack:
     cargo test --release --locked -p bi-engine --lib guard::nesting
 
-# اختبارات المحرك الحية على MySQL 8 وMariaDB 11 في Docker، ثم تُحذف الحاويتان
+# الاختبارات الحية على MySQL 8 وMariaDB 11 وPostgreSQL 17 في Docker، ثم منشئ الأسئلة عليها وعلى ملف SQLite، ثم تُحذف الحاويات
 test-db *args:
     scripts/test-db.sh {{args}}
 
