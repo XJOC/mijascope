@@ -100,6 +100,7 @@
     "whole numbers that divide with a fraction": "SELECT SUM(CAST(\"orders\".\"id\" AS NUMERIC) / NULLIF(\"orders\".\"customer_id\", 0)) AS \"s\",\n       MAX(CAST(\"orders\".\"id\" AS NUMERIC) / NULLIF(\"orders\".\"customer_id\", 0)) AS \"most\"\nFROM \"orders\"",
     "a price less a percentage": "SELECT \"orders\".\"id\",\n       (\"orders\".\"total\" * (1 - 15 / 100.0)) AS \"reduced\"\nFROM \"orders\"",
     "how many rows found their pair": "SELECT COUNT(*) AS \"n\",\n       SUM(CASE WHEN \"customers\".\"id\" IS NOT NULL THEN 1 ELSE 0 END) AS \"found\"\nFROM \"orders\"\nLEFT JOIN \"customers\" ON \"customers\".\"id\" = \"orders\".\"customer_id\"",
-    "a text of two lines in an earlier question": "SELECT COUNT(*) AS \"n\"\nFROM (\n  SELECT \"words\".*\n  FROM \"words\"\n  WHERE \"words\".\"word\" = 'two\nlines'\n) AS \"step_1\""
+    "a text of two lines in an earlier question": "SELECT COUNT(*) AS \"n\"\nFROM (\n  SELECT \"words\".*\n  FROM \"words\"\n  WHERE \"words\".\"word\" = 'two\nlines'\n) AS \"step_1\"",
+    "a filter on a number an earlier question worked out": "SELECT \"step_1\".*\nFROM (\n  SELECT \"orders\".\"status\" AS \"status\",\n         COUNT(*) AS \"n\"\n  FROM \"orders\"\n  GROUP BY \"orders\".\"status\"\n) AS \"step_1\"\nWHERE 1 = 1\n  [[AND \"step_1\".\"n\" IN ({{how_many}})]]"
   }
 }

@@ -4,6 +4,7 @@
 //! servers.
 #![cfg(feature = "live-builder")]
 
+mod own_ways;
 mod rows;
 mod servers;
 mod shop;
@@ -12,7 +13,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 
 use bi_engine::template::{VarKind, Variable};
-use bi_store::builder::{BuilderDef, DIALECTS, Rule, generate_sql_for};
+use bi_store::builder::{BuilderDef, DIALECTS, Op, Rule, generate_sql_for};
 use rows::{difference, plain};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
@@ -74,21 +75,39 @@ fn on_kind(kind: &str, def: &BuilderDef) -> Outcome<BuilderDef> {
     Ok(def)
 }
 
-const FILLED: [(&str, &[&str]); 5] = [
+const FILLED: [(&str, &[&str]); 6] = [
     ("city", &["Riyadh", "Jeddah"]),
     ("min_total", &["10", "5"]),
     ("from", &["2024-01-01"]),
     ("to", &["2024-03-31"]),
     ("month", &["2024-03-05"]),
+    ("how_many", &["3", "6"]),
 ];
 
+/// The filters somebody picked a value for: none, each alone, and all of them.
+/// Every condition on a filter stands or falls by itself.
+fn picks(case: &Case) -> BTreeSet<Vec<&str>> {
+    let all: Vec<&str> = case.filters.iter().map(|f| f.name.as_str()).collect();
+    let each = all.iter().map(|name| vec![*name]);
+    BTreeSet::from_iter(each.chain([Vec::new(), all.clone()]))
+}
+
+/// Whether a stage of the question reads the filter as a list of values.
+fn is_list(def: &BuilderDef, filter: &str) -> bool {
+    let lists = |d: &BuilderDef| {
+        let mut own = d.conditions.iter().filter(|c| c.op == Op::Filter);
+        own.any(|c| c.filter.as_deref() == Some(filter))
+    };
+    lists(def) || def.source.as_deref().is_some_and(|d| is_list(d, filter))
+}
+
 /// What a board sends with the case: every filter, with its values or empty.
-fn sent(case: &Case, sql: &str, filled: bool) -> Vec<(String, VarKind, bool, Vec<String>)> {
+fn sent(case: &Case, picked: &[&str]) -> Vec<(String, VarKind, bool, Vec<String>)> {
     let one = |filter: &Filter| {
-        let many = sql.contains(&format!("IN ({{{{{}}}}})", filter.name));
+        let many = is_list(&case.def, &filter.name);
         let values = FILLED
             .iter()
-            .find(|(name, _)| filled && *name == filter.name);
+            .find(|(name, _)| *name == filter.name && picked.contains(name));
         let values = values.map_or(&[][..], |(_, values)| values);
         let kind = match filter.kind.as_str() {
             "number" => VarKind::Number,
@@ -107,14 +126,14 @@ fn sent(case: &Case, sql: &str, filled: bool) -> Vec<(String, VarKind, bool, Vec
 }
 
 /// `None` where this kind has no answer and says so.
-async fn answer(asked: &Asked<'_>, case: &Case, filled: bool) -> Outcome<Option<Vec<Value>>> {
+async fn answer(asked: &Asked<'_>, case: &Case, picked: &[&str]) -> Outcome<Option<Vec<Value>>> {
     let def = on_kind(asked.server.kind, &case.def)?;
     let sql = match generate_sql_for(asked.server.dialect()?, &def) {
         Ok(sql) => sql,
         Err(issue) if issue.rule == Rule::Unsupported => return Ok(None),
         Err(issue) => return Err(format!("{}: {issue}", case.name).into()),
     };
-    let sent = sent(case, &sql, filled);
+    let sent = sent(case, picked);
     let vars: Vec<Variable<'_>> = sent
         .iter()
         .map(|(name, kind, multiple, values)| Variable {
@@ -150,22 +169,19 @@ async fn every_question_has_the_same_answer_on_every_server() {
     let mut compared = BTreeMap::new();
     let cases = cases().unwrap();
     for case in &cases {
-        for filled in [false, true] {
-            if filled && case.filters.is_empty() {
-                continue;
-            }
-            let wanted = answer(first, case, filled).await.unwrap().unwrap();
+        for picked in picks(case) {
+            let wanted = answer(first, case, &picked).await.unwrap().unwrap();
             if wanted.is_empty() {
                 empty.push(&case.name);
             }
             for other in others {
                 let name = other.server.name;
-                match answer(other, case, filled).await {
+                match answer(other, case, &picked).await {
                     Ok(None) => _ = refused.insert((name, case.name.as_str())),
                     Ok(Some(got)) => {
                         *compared.entry(name).or_insert(0) += 1;
                         if let Some(how) = difference(&case.def, &wanted, &got) {
-                            wrong.push(format!("{name}, {} (filled: {filled}): {how}", case.name));
+                            wrong.push(format!("{name}, {} with {picked:?}: {how}", case.name));
                         }
                     }
                     Err(err) => wrong.push(format!("{}: {err}", case.name)),
@@ -223,56 +239,9 @@ async fn every_period_starts_on_the_same_day_on_every_server() {
             "2024-02-01",
             "2024-01-01",
             "2024-01-01",
-        ];
+        ]
+        .map(|day| Some(day.to_owned()));
         assert!(plain(&wanted).iter().any(|row| *row == leap));
-    }
-}
-
-/// What is not the same, on purpose: each database compares text in its own
-/// way, and making them agree would keep its indexes out of the question.
-/// MySQL's collations take no notice of capitals nor of the accents of Latin
-/// letters. PostgreSQL and SQLite compare a text as it is written, and look
-/// past capitals only in a search for a part of it, which SQLite does for
-/// the English letters alone.
-#[tokio::test]
-async fn each_kind_reads_text_in_its_own_way() {
-    let word = json!({ "table": "words", "name": "word" });
-    let sort = json!([{ "by": word, "dir": "asc" }]);
-    let ask = |op: &str, text: &str| {
-        let condition = json!([{ "column": word, "op": op, "values": [text] }]);
-        json!({ "conditions": condition, "columns": [word], "sort": sort })
-    };
-    let counted = json!({
-        "conditions": [{ "column": word, "op": "contains", "values": ["pend"] }],
-        "measures": [{ "fn": "count", "as": "n" }],
-        "breakdowns": [{ "column": word, "bucket": null, "as": "word" }],
-    });
-    // The rows on MySQL and MariaDB, on PostgreSQL and on SQLite.
-    let questions = [
-        (ask("is", "pending"), [2, 1, 1]),
-        (counted, [1, 2, 2]),
-        (ask("contains", "pend"), [2, 2, 2]),
-        (ask("is", "cafe"), [2, 1, 1]),
-        (ask("contains", "CAFÉ"), [2, 1, 0]),
-        // No kind takes one for the other.
-        (ask("contains", "احمد"), [1, 1, 1]),
-    ];
-    let every = json!({ "columns": [word], "sort": sort });
-    for asked in open().await.unwrap() {
-        let (name, dialect) = (asked.server.name, asked.server.dialect().unwrap());
-        let kinds = ["mysql", "postgres", "sqlite"];
-        let at = kinds.iter().position(|kind| *kind == asked.server.kind);
-        let at = at.unwrap();
-        for (value, rows) in &questions {
-            let sql = generate_sql_for(dialect, &question("words", value).unwrap()).unwrap();
-            let got = asked.rows(&sql, &[]).await.unwrap();
-            assert_eq!(got.len(), rows[at], "{name}: {sql}");
-        }
-        // SQLite puts every capital before the first small letter.
-        let sql = generate_sql_for(dialect, &question("words", &every).unwrap()).unwrap();
-        let got = asked.rows(&sql, &[]).await.unwrap();
-        let first = ["apple", "apple", "Café"][at];
-        assert_eq!(got[0], json!([first]), "{name}");
     }
 }
 

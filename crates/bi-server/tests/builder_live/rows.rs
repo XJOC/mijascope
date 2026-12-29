@@ -16,22 +16,27 @@ const ORDERS: [&str; 8] = [
     "seen_at",
 ];
 
+/// `None` for a cell with no value, which no text can be taken for.
+type Cell = Option<String>;
+
 /// A cell without what each kind adds of its own. A number keeps four places,
 /// which is as far as MySQL divides, and SQLite has no fixed point. A time that
 /// has a zone comes from PostgreSQL with `Z` at its end.
-fn cell(value: &Value) -> String {
+fn cell(value: &Value) -> Cell {
     let text = match value {
-        Value::Null => return "NULL".to_owned(),
-        Value::String(text) => text.strip_suffix('Z').unwrap_or(text),
+        Value::Null => return None,
+        Value::String(text) => text,
         other => return cell(&Value::String(other.to_string())),
     };
-    match text.parse::<f64>() {
+    let is_time = |text: &&str| text.starts_with("20") && text.contains(':');
+    let text = text.strip_suffix('Z').filter(is_time).unwrap_or(text);
+    Some(match text.parse::<f64>() {
         Ok(number) if number.is_finite() => format!("{:.4}", (number * 1e4).round() / 1e4 + 0.0),
         _ => text.to_owned(),
-    }
+    })
 }
 
-pub fn plain(rows: &[Value]) -> Vec<Vec<String>> {
+pub fn plain(rows: &[Value]) -> Vec<Vec<Cell>> {
     let cells = |row: &Value| row.as_array().map(|row| row.iter().map(cell).collect());
     rows.iter().filter_map(cells).collect()
 }
@@ -60,14 +65,14 @@ fn sorted(def: &BuilderDef) -> Vec<usize> {
 /// places.
 pub fn difference(def: &BuilderDef, wanted: &[Value], got: &[Value]) -> Option<String> {
     let (wanted, got) = (plain(wanted), plain(got));
-    let all = |rows: &[Vec<String>]| {
+    let all = |rows: &[Vec<Cell>]| {
         let mut rows = rows.to_vec();
         rows.sort();
         rows
     };
     let (a, b) = (all(&wanted), all(&got));
     if a != b {
-        let only = |x: &[Vec<String>], y: &[Vec<String>]| {
+        let only = |x: &[Vec<Cell>], y: &[Vec<Cell>]| {
             let rows: Vec<_> = x
                 .iter()
                 .filter(|row| !y.contains(row))
@@ -85,8 +90,8 @@ pub fn difference(def: &BuilderDef, wanted: &[Value], got: &[Value]) -> Option<S
         ));
     }
     let places = sorted(def);
-    let order = |rows: &[Vec<String>]| -> Vec<Vec<String>> {
-        let keys = |row: &Vec<String>| places.iter().filter_map(|&i| row.get(i).cloned()).collect();
+    let order = |rows: &[Vec<Cell>]| -> Vec<Vec<Cell>> {
+        let keys = |row: &Vec<Cell>| places.iter().filter_map(|&i| row.get(i).cloned()).collect();
         rows.iter().map(keys).collect()
     };
     let (a, b) = (order(&wanted), order(&got));
