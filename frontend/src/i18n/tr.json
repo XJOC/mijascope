@@ -536,7 +536,7 @@
   "kpi.down": "azalış",
   "kpi.higher": "{change} artış,",
   "kpi.lower": "{change} düşüş,",
-  "kpi.than": "karşılaştırma:",
+  "kpi.than": "önceki:",
   "kpi.unchanged": "Değişiklik yok, karşılaştırma:",
   "kpi.highest": "En yüksek: {period}",
   "table.rows.one": "1 satır",
