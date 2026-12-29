@@ -4,15 +4,17 @@
 //! the shape of the query.
 
 use crate::EngineError;
-use crate::dialect::{marker, quote};
+use crate::dialect::quote;
 use crate::source::SourceKind;
-use crate::template::{BindValue, Rendered};
+use crate::template::Rendered;
+
+mod condition;
 
 /// The alias of the wrapped query. A name the wrapper owns, so it cannot
 /// collide with one in the rows source, whose own aliases stay inside.
 const ALIAS: &str = "mijhar_rows";
 
-/// A condition a click adds: rows whose `column` equals `value`.
+/// A condition a click adds: rows whose `column` reads `value` on the page.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RowsBy<'a> {
     pub column: &'a str,
@@ -25,11 +27,8 @@ pub struct RowsBy<'a> {
 /// which would otherwise swallow it.
 ///
 /// The markers follow the source's own variables, so PostgreSQL numbers them
-/// after the last of those. PostgreSQL declares the bound text as `text` and
-/// does not compare it with a number or a date, so the column is cast to
-/// text there, and in SQLite, where a column the source computes has no type
-/// to turn the text into the number it holds. A column the source does not
-/// return is the database's error.
+/// after the last of those. A column the source does not return is the
+/// database's error.
 pub(crate) fn wrap(
     rendered: Rendered,
     by: &[RowsBy<'_>],
@@ -43,13 +42,7 @@ pub(crate) fn wrap(
     let mut conditions = Vec::with_capacity(by.len());
     for RowsBy { column, value } in by {
         let column = format!("{ALIAS}.{}", quote(column, kind));
-        let column = match kind {
-            SourceKind::MySql => column,
-            SourceKind::Postgres => format!("CAST({column} AS text)"),
-            SourceKind::Sqlite => format!("CAST({column} AS TEXT)"),
-        };
-        conditions.push(format!("{column} = {}", marker(kind, binds.len())));
-        binds.push(BindValue::Text((*value).to_owned()));
+        conditions.push(condition::condition(&column, value, kind, &mut binds));
     }
     let conditions = conditions.join(" AND ");
     let sql = format!("SELECT * FROM (\n{source}\n) AS {ALIAS} WHERE {conditions}");
@@ -59,6 +52,8 @@ pub(crate) fn wrap(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::guard;
+    use crate::template::BindValue;
 
     fn rendered(sql: &str, binds: Vec<BindValue>) -> Rendered {
         Rendered {
@@ -232,6 +227,29 @@ mod tests {
     }
 
     #[test]
+    fn the_guard_accepts_the_condition_of_every_value() {
+        for kind in [SourceKind::MySql, SourceKind::Postgres, SourceKind::Sqlite] {
+            for value in [
+                "paid",
+                "true",
+                "false",
+                "80",
+                "0.1",
+                "{\"a\": 1}",
+                "SAR  ",
+                "2024-05-06T07:08:09",
+                "2024-05-06T07:08:09Z",
+                "10.0.0.1",
+            ] {
+                let mark = [by("a", value), by("b", value)].concat();
+                let out = wrap(rendered("SELECT a, b FROM t", vec![]), &mark, kind).unwrap();
+                let checked = guard::check_for(&out.sql, "shop", kind);
+                assert_eq!(checked, Ok(()), "{}", out.sql);
+            }
+        }
+    }
+
+    #[test]
     fn a_source_with_nothing_left_is_empty() {
         for sql in ["", "  ", ";", " ;\n; "] {
             assert_eq!(mysql(sql, "a"), Err(EngineError::SqlEmpty), "{sql:?}");
@@ -252,9 +270,11 @@ mod tests {
         assert_eq!(
             out.sql,
             "SELECT * FROM (\nSELECT id % 2 AS half FROM t WHERE a = ?\n) AS mijhar_rows \
-             WHERE CAST(mijhar_rows.\"half\" AS TEXT) = ?"
+             WHERE (CAST(mijhar_rows.\"half\" AS TEXT) = ? \
+             OR (typeof(mijhar_rows.\"half\") = 'real' AND mijhar_rows.\"half\" = ?))"
         );
-        assert_eq!(out.binds, [BindValue::Int(1), text("1")]);
+        let binds = [BindValue::Int(1), text("1"), BindValue::Float(1.0)];
+        assert_eq!(out.binds, binds);
         // A line comment on the last line cannot swallow the parenthesis.
         let out = wrap(
             rendered("SELECT 1 AS a -- the end", vec![]),
