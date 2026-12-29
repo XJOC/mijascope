@@ -1,0 +1,28 @@
+# Follows the YugabyteDB guide as written. It lives on this branch only and never reaches main.
+name: yugabyte guide
+
+on:
+  push:
+    branches: ["qa/yugabyte-guide"]
+
+permissions:
+  contents: read
+
+jobs:
+  guide:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the browser
+        run: |
+          mkdir -p "$RUNNER_TEMP/pw"
+          npm --prefix "$RUNNER_TEMP/pw" install playwright@1
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Follow the guide
+        run: PW_DIR="$RUNNER_TEMP/pw" bash qa/guide.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: guide-screens
+          path: shots/
