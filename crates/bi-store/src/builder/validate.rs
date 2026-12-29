@@ -42,6 +42,8 @@ pub enum Rule {
     Duplicate,
     #[error("points at nothing in the definition")]
     UnknownRef,
+    #[error("not on this kind of database")]
+    Unsupported,
 }
 
 /// The first fault found, and where: a path like `conditions[2].values[0]`,

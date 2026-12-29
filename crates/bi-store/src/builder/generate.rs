@@ -1,31 +1,40 @@
-//! SQL for MySQL and MariaDB from a question, one clause per line in a fixed
-//! order (PROJECT_PLAN section 8). The server writes the SQL of a person who
-//! is not an admin with this, so it never takes their text. The browser's
-//! `generate.ts` matches `generate_sql` byte for byte in `cases.json`. Only
-//! the server writes the multi-level pivot query.
+//! SQL from a question, one clause per line in a fixed order (PROJECT_PLAN
+//! section 8). The clauses are the same for every kind of database; what
+//! differs is a text of its `Dialect`. The server writes the SQL of a person
+//! who is not an admin with this, so it never takes their text. The browser's
+//! `generate.ts` writes the same, byte for byte (`cases.json`). Only the
+//! server writes the multi-level pivot query.
 
 mod pivot;
 
 pub use pivot::generate_pivot_sql;
 
 use super::condition_sql::condition_parts;
+use super::dialect::{Dialect, MYSQL, fill};
 use super::sql_text::{bucket_sql, column_sql, measure_column_sql, quote_name};
 use super::{
     Breakdown, BuilderDef, BuilderIssue, ColumnRef, JoinKind, Measure, MeasureFn, SortDir, SortKey,
     validate,
 };
 
-/// The SQL of `def`, with no `;` at the end. A definition `validate` refuses
-/// gets none: numbers and expressions go into the text as written, so those
-/// checks are what make the text safe to run.
+/// The SQL of `def` for MySQL and MariaDB, the only kinds the catalog, the
+/// metrics, the period comparisons and the pivot levels are written for.
 pub fn generate_sql(def: &BuilderDef) -> Result<String, BuilderIssue> {
+    generate_sql_for(&MYSQL, def)
+}
+
+/// The SQL of `def`, with no `;` at the end. A definition `validate` or the
+/// database refuses gets none: numbers and expressions go into the text as
+/// written, so those checks are what make the text safe to run.
+pub fn generate_sql_for(d: &Dialect, def: &BuilderDef) -> Result<String, BuilderIssue> {
     validate(def)?;
-    let mut lines = list_lines("SELECT", &select_items(def));
-    let table = quote_name(&def.table);
+    d.check(def)?;
+    let mut lines = list_lines("SELECT", &select_items(d, def));
+    let table = quote_name(d, &def.table);
     if let Some(source) = def.source.as_deref() {
         lines.push("FROM (".into());
         lines.extend(
-            generate_sql(source)?
+            generate_sql_for(d, source)?
                 .lines()
                 .map(|line| format!("  {line}")),
         );
@@ -33,15 +42,15 @@ pub fn generate_sql(def: &BuilderDef) -> Result<String, BuilderIssue> {
     } else {
         lines.push(format!("FROM {table}"));
     }
-    lines.extend(join_lines(def));
-    lines.extend(where_lines(def));
+    lines.extend(join_lines(d, def));
+    lines.extend(where_lines(d, def));
     let groups: Vec<String> = def
         .breakdowns
         .iter()
-        .map(|b| breakdown_sql(def, b))
+        .map(|b| breakdown_sql(d, def, b))
         .collect();
     lines.extend(list_lines("GROUP BY", &groups));
-    lines.extend(list_lines("ORDER BY", &order_items(def)));
+    lines.extend(list_lines("ORDER BY", &order_items(d, def)));
     if let Some(limit) = def.limit {
         lines.push(format!("LIMIT {limit}"));
     }
@@ -64,93 +73,95 @@ fn list_lines(keyword: &str, items: &[String]) -> Vec<String> {
         .collect()
 }
 
-fn breakdown_sql(def: &BuilderDef, breakdown: &Breakdown) -> String {
-    let column = column_sql(def, &breakdown.column);
+fn breakdown_sql(d: &Dialect, def: &BuilderDef, breakdown: &Breakdown) -> String {
+    let column = column_sql(d, def, &breakdown.column);
     if let Some(width) = def.bin_width {
-        return format!("FLOOR({column} / {width}) * {width}");
+        return fill(d.bins, &[("x", &column), ("w", &width.to_string())]);
     }
     match breakdown.bucket {
         None => column,
-        Some(bucket) => bucket_sql(bucket, &column),
+        Some(bucket) => bucket_sql(d, bucket, &column),
     }
 }
 
-fn measure_sql(def: &BuilderDef, measure: &Measure) -> String {
-    let value = aggregate_sql(def, measure);
+fn measure_sql(d: &Dialect, def: &BuilderDef, measure: &Measure) -> String {
+    let value = aggregate_sql(d, def, measure);
     if def.running
         && matches!(measure.func, MeasureFn::Count | MeasureFn::Sum)
         && let [group] = def.breakdowns.as_slice()
     {
-        let order = breakdown_sql(def, group);
+        let order = breakdown_sql(d, def, group);
         let desc = def.sort.iter().any(|s| {
             matches!(&s.by, SortKey::Result(r) if r.result == group.alias) && s.dir == SortDir::Desc
         });
-        let dir = if desc { "DESC" } else { "ASC" };
+        let dir = if desc { d.desc } else { d.asc };
         return format!("SUM({value}) OVER (ORDER BY {order} {dir} ROWS UNBOUNDED PRECEDING)");
     }
     value
 }
 
-fn aggregate_sql(def: &BuilderDef, measure: &Measure) -> String {
+fn aggregate_sql(d: &Dialect, def: &BuilderDef, measure: &Measure) -> String {
     // Only `count` has no column, as `validate` holds.
     let column = measure.column.as_ref();
-    let column = column.map_or_else(String::new, |column| measure_column_sql(def, column));
+    let column = column.map_or_else(String::new, |column| measure_column_sql(d, def, column));
     let function = match measure.func {
         MeasureFn::Count => return "COUNT(*)".to_owned(),
         MeasureFn::Distinct => return format!("COUNT(DISTINCT {column})"),
         MeasureFn::Sum => "SUM",
         MeasureFn::Avg => "AVG",
-        MeasureFn::Stddev => "STDDEV",
+        // `Dialect::check` refuses it where there is none.
+        MeasureFn::Stddev => d.stddev.unwrap_or_default(),
         MeasureFn::Min => "MIN",
         MeasureFn::Max => "MAX",
     };
     format!("{function}({column})")
 }
 
-fn row_items(def: &BuilderDef) -> Vec<String> {
+fn row_items(d: &Dialect, def: &BuilderDef) -> Vec<String> {
     if def.columns.is_empty() {
-        return vec![format!("{}.*", quote_name(&def.table))];
+        return vec![format!("{}.*", quote_name(d, &def.table))];
     }
     def.columns
         .iter()
         .map(|column| match column {
             ColumnRef::Computed(computed) => {
-                let name = quote_name(&computed.computed);
-                format!("{} AS {name}", column_sql(def, column))
+                let name = quote_name(d, &computed.computed);
+                format!("{} AS {name}", column_sql(d, def, column))
             }
-            ColumnRef::Table(_) => column_sql(def, column),
+            ColumnRef::Table(_) => column_sql(d, def, column),
         })
         .collect()
 }
 
-fn select_items(def: &BuilderDef) -> Vec<String> {
+fn select_items(d: &Dialect, def: &BuilderDef) -> Vec<String> {
     if def.breakdowns.is_empty() && def.measures.is_empty() {
-        return row_items(def);
+        return row_items(d, def);
     }
+    let named = |value: String, alias: &str| format!("{value} AS {}", quote_name(d, alias));
     let breakdowns = def
         .breakdowns
         .iter()
-        .map(|b| format!("{} AS {}", breakdown_sql(def, b), quote_name(&b.alias)));
+        .map(|b| named(breakdown_sql(d, def, b), &b.alias));
     let measures = def
         .measures
         .iter()
-        .map(|m| format!("{} AS {}", measure_sql(def, m), quote_name(&m.alias)));
+        .map(|m| named(measure_sql(d, def, m), &m.alias));
     breakdowns.chain(measures).collect()
 }
 
-fn join_lines(def: &BuilderDef) -> impl Iterator<Item = String> {
+fn join_lines(d: &Dialect, def: &BuilderDef) -> impl Iterator<Item = String> {
     def.joins.iter().map(|join| {
         let kind = match join.kind {
             JoinKind::Inner => "INNER",
             JoinKind::Left => "LEFT",
             JoinKind::RightOuter => "RIGHT OUTER",
         };
-        let table = quote_name(&join.table);
-        let from = quote_name(&join.from);
+        let table = quote_name(d, &join.table);
+        let from = quote_name(d, &join.from);
         let predicate = |column: &str, other: &str, comparison: super::Comparison| {
             use super::Comparison;
-            let left = format!("{from}.{}", quote_name(column));
-            let right = format!("{table}.{}", quote_name(other));
+            let left = format!("{from}.{}", quote_name(d, column));
+            let right = format!("{table}.{}", quote_name(d, other));
             let op = match comparison {
                 // The order of the original equality matters for saved SQL.
                 Comparison::Eq => return format!("{right} = {left}"),
@@ -176,11 +187,11 @@ fn join_lines(def: &BuilderDef) -> impl Iterator<Item = String> {
 
 /// Fixed conditions first, in order, then the blocks that wait for a filter
 /// value.
-fn where_lines(def: &BuilderDef) -> Vec<String> {
+fn where_lines(d: &Dialect, def: &BuilderDef) -> Vec<String> {
     let mut fixed = Vec::new();
     let mut optional = Vec::new();
     for condition in &def.conditions {
-        let parts = condition_parts(def, condition);
+        let parts = condition_parts(d, def, condition);
         if def.any_of.is_some() && !parts.fixed.is_empty() {
             fixed.push(format!("({})", parts.fixed.join(" AND ")));
         } else {
@@ -211,17 +222,17 @@ fn where_lines(def: &BuilderDef) -> Vec<String> {
     lines
 }
 
-fn order_items(def: &BuilderDef) -> Vec<String> {
+fn order_items(d: &Dialect, def: &BuilderDef) -> Vec<String> {
     def.sort
         .iter()
         .map(|sort| {
             let target = match &sort.by {
-                SortKey::Result(by) => quote_name(&by.result),
-                SortKey::Column(column) => column_sql(def, column),
+                SortKey::Result(by) => quote_name(d, &by.result),
+                SortKey::Column(column) => column_sql(d, def, column),
             };
             let dir = match sort.dir {
-                SortDir::Desc => "DESC",
-                SortDir::Asc => "ASC",
+                SortDir::Desc => d.desc,
+                SortDir::Asc => d.asc,
             };
             format!("{target} {dir}")
         })

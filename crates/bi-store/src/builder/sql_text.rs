@@ -1,12 +1,13 @@
 //! Names, texts, columns and time periods as SQL. The browser's
 //! `sqlText.ts` writes the same text, byte for byte.
 
+use super::dialect::{Dialect, fill};
 use super::{Bucket, BuilderDef, ColumnRef, LastUnit};
 
-/// Every name goes between backticks, so there is no list of reserved words.
-/// A backtick inside a name is refused by `validate`, so nothing is doubled.
-pub(super) fn quote_name(name: &str) -> String {
-    format!("`{name}`")
+/// Every name goes between quotes, so there is no list of reserved words.
+pub(super) fn quote_name(d: &Dialect, name: &str) -> String {
+    let quote = d.quote;
+    format!("{quote}{}{quote}", name.replace(quote, &quote.repeat(2)))
 }
 
 /// A text value between quotes, with each quote doubled: the same under either
@@ -25,46 +26,44 @@ fn computed_expr<'a>(def: &'a BuilderDef, name: &str) -> &'a str {
 
 /// A column where a whole value is wanted: a computed column goes between
 /// parentheses.
-pub(super) fn column_sql(def: &BuilderDef, column: &ColumnRef) -> String {
+pub(super) fn column_sql(d: &Dialect, def: &BuilderDef, column: &ColumnRef) -> String {
     match column {
         ColumnRef::Computed(computed) => format!("({})", computed_expr(def, &computed.computed)),
         ColumnRef::Table(column) => {
-            format!("{}.{}", quote_name(&column.table), quote_name(&column.name))
+            let table = quote_name(d, &column.table);
+            format!("{table}.{}", quote_name(d, &column.name))
         }
     }
 }
 
 /// A column inside an aggregate function, which already has its own
 /// parentheses.
-pub(super) fn measure_column_sql(def: &BuilderDef, column: &ColumnRef) -> String {
+pub(super) fn measure_column_sql(d: &Dialect, def: &BuilderDef, column: &ColumnRef) -> String {
     match column {
         ColumnRef::Computed(computed) => computed_expr(def, &computed.computed).to_owned(),
-        ColumnRef::Table(_) => column_sql(def, column),
+        ColumnRef::Table(_) => column_sql(d, def, column),
     }
 }
 
-/// The first day of the period that holds `column`, as a `DATE` (the week
-/// starts on Sunday).
-pub(super) fn bucket_sql(bucket: Bucket, column: &str) -> String {
-    match bucket {
-        Bucket::Day => format!("DATE({column})"),
-        Bucket::Week => format!("DATE({column}) - INTERVAL (DAYOFWEEK({column}) - 1) DAY"),
-        Bucket::Month => format!("CAST(DATE_FORMAT({column}, '%Y-%m-01') AS DATE)"),
-        Bucket::Quarter => {
-            format!("MAKEDATE(YEAR({column}), 1) + INTERVAL (QUARTER({column}) - 1) QUARTER")
-        }
-        Bucket::Year => format!("MAKEDATE(YEAR({column}), 1)"),
-    }
+/// The first day of the period that holds `column`, as a date.
+pub(super) fn bucket_sql(d: &Dialect, bucket: Bucket, column: &str) -> String {
+    let text = match bucket {
+        Bucket::Day => d.day,
+        Bucket::Week => d.week,
+        Bucket::Month => d.month,
+        Bucket::Quarter => d.quarter,
+        Bucket::Year => d.year,
+    };
+    fill(text, &[("x", column)])
 }
 
-/// The first day of the current day, month, quarter or year, by the
-/// database's clock.
-pub(super) fn period_start_sql(unit: LastUnit) -> String {
+/// The first day of the current day, month, quarter or year.
+pub(super) fn period_start_sql(d: &Dialect, unit: LastUnit) -> String {
     let bucket = match unit {
-        LastUnit::Day => return "CURDATE()".to_owned(),
+        LastUnit::Day => return d.today.to_owned(),
         LastUnit::Month => Bucket::Month,
         LastUnit::Quarter => Bucket::Quarter,
         LastUnit::Year => Bucket::Year,
     };
-    bucket_sql(bucket, "CURDATE()")
+    bucket_sql(d, bucket, d.today)
 }

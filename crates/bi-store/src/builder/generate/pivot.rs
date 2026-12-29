@@ -1,4 +1,4 @@
-use super::{aggregate_sql, breakdown_sql, list_lines, quote_name, where_lines};
+use super::{MYSQL, aggregate_sql, breakdown_sql, list_lines, quote_name, where_lines};
 use crate::builder::validate::issue;
 use crate::builder::{BuilderDef, BuilderIssue, ColumnRef, MeasureFn, Rule, validate};
 use crate::json_fields::VisualConfig;
@@ -26,22 +26,23 @@ pub fn generate_pivot_sql(def: &BuilderDef, visual: &VisualConfig) -> Result<Str
         } else {
             format!("{scope}.`__level` >= {}", index + 1)
         };
-        let column = breakdown_sql(def, axis);
+        let column = breakdown_sql(&MYSQL, def, axis);
         let key = format!("CASE WHEN {visible} THEN CAST({column} AS CHAR) END");
-        items.push(format!("{key} AS {}", quote_name(&axis.alias)));
+        items.push(format!("{key} AS {}", quote_name(&MYSQL, &axis.alias)));
         // A case-insensitive collation can pick different spellings of one
         // member for its parent and its leaves. Break ties by the exact ID.
         let bytes = format!("HEX({key})");
         groups.extend([key, bytes]);
     }
     for measure in &def.measures {
-        let aggregate = aggregate_sql(def, measure);
-        items.push(format!("{aggregate} AS {}", quote_name(&measure.alias)));
+        let aggregate = aggregate_sql(&MYSQL, def, measure);
+        let name = quote_name(&MYSQL, &measure.alias);
+        items.push(format!("{aggregate} AS {name}"));
     }
     let mut lines = list_lines("SELECT", &items);
-    lines.push(format!("FROM {}", quote_name(&def.table)));
+    lines.push(format!("FROM {}", quote_name(&MYSQL, &def.table)));
     lines.push(scope_join(scope, depth));
-    lines.extend(where_lines(def));
+    lines.extend(where_lines(&MYSQL, def));
     // MySQL resolves GROUP BY names against input columns before aliases.
     lines.extend(list_lines("GROUP BY", &groups));
     lines.extend(list_lines("ORDER BY", &groups));

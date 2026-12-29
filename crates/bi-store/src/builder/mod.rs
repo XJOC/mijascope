@@ -10,6 +10,7 @@
 
 mod condition;
 mod condition_sql;
+mod dialect;
 mod generate;
 mod sql_text;
 mod stages;
@@ -18,7 +19,8 @@ mod validate;
 
 use serde::{Deserialize, Serialize};
 
-pub use generate::{generate_pivot_sql, generate_sql};
+pub use dialect::{DIALECTS, Dialect};
+pub use generate::{generate_pivot_sql, generate_sql, generate_sql_for};
 pub use validate::{BuilderIssue, Rule, validate};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

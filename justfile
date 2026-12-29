@@ -23,6 +23,10 @@ check-web:
 i18n:
     scripts/check-rules.sh --i18n-report
 
+# نسخة المتصفح من جدول الفروق بين القواعد في المنشئ (crates/bi-store/src/builder/dialect.rs)
+dialects:
+    cargo run -q -p bi-store --example dialects > frontend/src/features/builder/dialects.json
+
 # الخادم في وضع التطوير على BIND_ADDR
 dev-server:
     cargo run -p bi-server
