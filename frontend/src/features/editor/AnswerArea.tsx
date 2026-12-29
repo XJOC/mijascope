@@ -1,3 +1,5 @@
+import { useRef } from 'react';
+
 import { DataTable } from '../../components/DataTable';
 import { t } from '../../i18n';
 import { numbersShown } from '../dashboards/cardKind';
@@ -23,15 +25,21 @@ function QuestionStage({ draft, answer }: { draft: CardDraft; answer: StandingAn
   const held = state !== undefined && state !== 'ready';
   const rows = preview.pending || preview.error !== null || held ? null : preview.result;
   const drawn = rows !== null && rows.rows.length > 0;
+  const stage = useRef<HTMLElement>(null);
+  // A run pressed on the stage takes its own button away, so the focus waits where the answer will be.
+  const run = () => {
+    stage.current?.focus({ preventScroll: true });
+    draft.run();
+  };
   return (
     <PreviewDrill draft={draft} answer={answer}>{(behind) => (
-      <AnswerStage last label={draft.name} answer={form} form={behind === null ? form.chart_type : 'table'} drawn={drawn} shape={shape} numbers={behind === null ? numbersShown(form, rows ?? undefined) : 0}
+      <AnswerStage ref={stage} last label={draft.name} answer={form} form={behind === null ? form.chart_type : 'table'} drawn={drawn} shape={shape} numbers={behind === null ? numbersShown(form, rows ?? undefined) : 0}
         over={behind} className={`${PLACE} transition-opacity duration-200 ${drawn && old ? 'opacity-50' : ''}`}>
         {drawn && form.chart_type === 'table' ? (
           <DataTable result={rows} columns={form.visual_config.table_columns} money={form.visual_config.money} variant="card" footer={false} />
         ) : (
           // The room of a board's largest card, which the stage always has.
-          <PreviewBody stage form={{ ...form, title: draft.name, width: 12, height: 3 }} preview={preview} filtered={draft.filtered} onRun={draft.run}
+          <PreviewBody stage form={{ ...form, title: draft.name, width: 12, height: 3 }} preview={preview} filtered={draft.filtered} onRun={run}
             builder={state} writesSql={access !== 'looks' && !builder.limited} waiting={waitingReason(builder)} onDropCondition={dropCondition(draft)} />
         )}
       </AnswerStage>

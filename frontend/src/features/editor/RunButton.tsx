@@ -1,4 +1,4 @@
-import { Button } from '../../components/Button';
+import { Button, WAITING } from '../../components/Button';
 import { Icon } from '../../components/icons';
 import { APPLE } from '../../components/platform';
 import { t } from '../../i18n';
@@ -20,7 +20,7 @@ interface RunButtonProps {
 
 export function RunButton({ onRun, pending, primary, shortcut = false, className = '', labels, disabled = false }: RunButtonProps) {
   return (
-    <Button variant={primary ? 'primary' : 'secondary'} onClick={onRun} disabled={pending || disabled} className={className}>
+    <Button variant={primary ? 'primary' : 'secondary'} onClick={() => !pending && onRun()} disabled={disabled} aria-disabled={pending} className={`${WAITING} ${className}`}>
       <Icon name="play" />
       {pending ? (labels?.pending ?? t('editor.running')) : (labels?.idle ?? t('editor.run'))}
       {shortcut && (
