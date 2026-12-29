@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import landing from '../../site/site.js?raw';
+import landing from '../../site/home.js?raw';
 import type { QueryResult, WorkspaceTree } from '../src/api/types';
 import type { SearchIndex } from '../src/api/search';
 import { demoRequest } from './api';

@@ -16,10 +16,10 @@ copy_asset() {
     cp "$src" "$out/$dest"
 }
 
-for file in 404.html site.css site.js motion.js _headers robots.txt sitemap.xml indexnow.txt; do
+for file in 404.html site.css site.js home.js motion.js _headers robots.txt sitemap.xml indexnow.txt; do
     copy_asset "site/$file" "$file"
 done
-git ls-files --error-unmatch -- site/index.html scripts/site-pages.mjs >/dev/null
+git ls-files --error-unmatch -- site/{index,metabase}.html scripts/site-{pages,article}.mjs docs/metabase-comparison{,.ar}.md >/dev/null
 node scripts/site-pages.mjs "$out"
 for file in {dashboard,mobile,data,data-mobile,question,question-mobile}{,-ar}-{dark,light}.png card{,-ar}.png; do
     copy_asset "site/previews/$file" "previews/$file"
@@ -36,7 +36,7 @@ stage=$(mktemp -d "$PWD/target/site-build.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 git archive HEAD frontend | tar -x -C "$stage"
 mkdir "$stage/frontend/mirror" "$stage/site"
-cp "$out/site.js" "$stage/site/"
+cp "$out/home.js" "$stage/site/"
 cp site/demo/* "$stage/frontend/mirror/"
 lock="$PWD/Cargo.lock"
 (
@@ -56,8 +56,11 @@ copy_asset frontend/public/favicon.svg favicon.svg
 grep -Fq 'src="/demo/assets/' "$out/demo/index.html"
 
 node --check "$out/site.js"
+node --check "$out/home.js"
 node --check "$out/motion.js"
 grep -Fq "script-src 'self'" "$out/_headers"
 grep -Fq 'src="motion.js"' "$out/index.html"
-grep -Fq '<html class="no-script" lang="ar" dir="rtl"' "$out/ar/index.html"
+for page in ar ar/metabase; do
+    grep -Fq '<html class="no-script" lang="ar" dir="rtl"' "$out/$page/index.html"
+done
 printf 'Prepared %s files in %s\n' "$(find "$out" -type f | wc -l)" "$out"

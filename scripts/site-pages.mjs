@@ -1,9 +1,10 @@
-// Writes the English and Arabic pages from the one bilingual source, so each
+// Writes each page in English and Arabic from one bilingual source, so each
 // language has its own address and can be read before any script runs.
 //
-// In `site/index.html`, `data-ar` holds the Arabic of an element that contains
+// In the sources, `data-ar` holds the Arabic of an element that contains
 // only text, and `data-ar-<name>` the Arabic value of the attribute `<name>`.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { article } from './site-article.mjs';
 
 const TAG = /<[a-z][^<>]*>/gi;
 const MARK = / data-ar(?:-([a-z-]+))?="([^"]*)"/g;
@@ -34,8 +35,41 @@ function arabic(source) {
   return page;
 }
 
+const english = source => source.replace(MARK, '');
+
+/** Puts `values` in place of the comments that name them, and stops when one is missing. */
+function fill(page, kind, values) {
+  return page.replace(new RegExp(`<!-- ${kind}: (\\w+) -->`, 'g'), (_, name) => {
+    if (!values[name]) throw new Error(`Nothing to put at ${kind}: ${name}`);
+    return values[name];
+  });
+}
+
+/** Moves a page into the folder `name` beside the home page of its language. */
+function inside(name, page) {
+  return page
+    .replace(TAG, tag => tag.replace(/ (href|src|srcset)="(?!https?:|[#/])([^"]*)"/g, ' $1="../$2"'))
+    .replace(/(<a [^<>]*href=")#/g, '$1../#')
+    .replace(/(<a id="language" href="[^"]*)"/, `$1${name}/"`);
+}
+
 const [out] = process.argv.slice(2);
-const source = readFileSync('site/index.html', 'utf8');
-mkdirSync(`${out}/ar`, { recursive: true });
-writeFileSync(`${out}/index.html`, source.replace(MARK, ''));
-writeFileSync(`${out}/ar/index.html`, arabic(source));
+function write(folder, page) {
+  mkdirSync(`${out}/${folder}`, { recursive: true });
+  writeFileSync(`${out}/${folder}index.html`, page);
+}
+
+const home = readFileSync('site/index.html', 'utf8');
+write('', english(home));
+write('ar/', arabic(home));
+
+const shared = Object.fromEntries(Object.entries({
+  header: /<svg hidden[\s\S]*<\/header>/,
+  actions: /<div class="actions row">[\s\S]*?<\/div>/,
+  measures: /<ul>\s*<li>\s*<h3[\s\S]*?<\/ul>/,
+  footer: /<footer[\s\S]*<\/footer>/,
+}).map(([name, part]) => [name, part.exec(home)?.[0]]));
+const comparison = fill(readFileSync('site/metabase.html', 'utf8'), 'home', shared);
+const text = file => article(readFileSync(`docs/${file}`, 'utf8'));
+write('metabase/', fill(inside('metabase', english(comparison)), 'article', text('metabase-comparison.md')));
+write('ar/metabase/', fill(inside('metabase', arabic(comparison)), 'article', text('metabase-comparison.ar.md')));
