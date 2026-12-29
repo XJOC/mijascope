@@ -145,6 +145,7 @@ code { font: 400 var(--label)/1.8 var(--mono); overflow-wrap: anywhere; }
 #notice:not(:empty) { color: var(--link); margin-block-end: var(--l); }
 .resources { gap: var(--s) var(--xl); flex-wrap: wrap; }
 .missing { display: grid; gap: var(--space); padding-block: var(--space); }
+.missing p { margin-block-start: var(--m); }
 .missing .button { width: fit-content; margin-block-start: var(--xl); }
 footer { padding-block: 32px; flex-wrap: wrap; }
 footer .brand { margin-inline-end: auto; }
