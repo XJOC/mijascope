@@ -38,10 +38,14 @@ fn mysql(column: &str, value: &str, mut bind: impl FnMut(BindValue) -> String) -
     let equal = format!("{column} = {}", bind(BindValue::Text(value.to_owned())));
     if let Some(kept) = as_float(value) {
         // Only a FLOAT differs from its own text, which has six digits. As
-        // two texts they could have two collations, which is an error.
-        let kept = bind(BindValue::Text(kept));
+        // two texts they could have two collations, which is an error. After
+        // `=` MySQL writes the value in place of the column inside the cast,
+        // and the two never differ; after `BETWEEN` it does not.
+        let low = bind(BindValue::Text(kept.clone()));
+        let high = bind(BindValue::Text(kept));
         return format!(
-            "({equal} OR ({column} = {kept} AND {column} <> CAST({column} AS CHAR) + 0))"
+            "({equal} OR ({column} BETWEEN {low} AND {high} \
+             AND {column} <> CAST({column} AS CHAR) + 0))"
         );
     }
     let as_number = match value {
@@ -193,10 +197,10 @@ mod tests {
         ] {
             let (sql, binds) = on(SourceKind::MySql, value);
             assert_eq!(
-                sql, "(c = ? OR (c = ? AND c <> CAST(c AS CHAR) + 0))",
+                sql, "(c = ? OR (c BETWEEN ? AND ? AND c <> CAST(c AS CHAR) + 0))",
                 "{value}"
             );
-            assert_eq!(binds, [text(value), text(kept)]);
+            assert_eq!(binds, [text(value), text(kept), text(kept)]);
         }
         for value in [
             "3",
