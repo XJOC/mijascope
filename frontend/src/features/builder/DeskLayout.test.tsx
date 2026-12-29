@@ -156,7 +156,7 @@ test.each<[string, BuilderCondition, MessageKey]>([
 test('what is wrong with a filter calls it what its pill calls it, and a lost one by the name that is left', () => {
   const note = (condition: BuilderCondition) => /<p[^>]*text-down[^>]*>(.*?)<\/p>/.exec(render({ ...bareDef(), conditions: [condition] }))?.[1] ?? '';
   const kind = note({ column: { table: 'orders', name: 'created_at' }, op: 'filter_month', filter: 'city' });
-  expect(kind).toContain('<bdi>المدينة</bdi>');
+  expect(kind.replace(/<[^>]+>/g, '')).toContain(t('roles.quoted').replace('{name}', 'المدينة'));
   expect(kind).not.toContain('city');
   expect(text(note({ column: { table: 'orders', name: 'status' }, op: 'filter', filter: 'region' }))).toContain('region');
 });

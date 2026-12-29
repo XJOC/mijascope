@@ -16,6 +16,22 @@ import type { CardDraft } from './useCardDraft';
 // It is the foot of what holds its tools, a sheet or a card, so its corners are that one's.
 const PLACE = 'rounded-none border-t border-seam';
 
+/**
+ * A run pressed on the stage takes its own button away, so the focus waits where the answer will be. The stage can take
+ * it for that alone: a click on a drawing must not leave a ring around it.
+ */
+function holdFocus(stage: HTMLElement) {
+  const moved = () => {
+    // Another window took it, and gives it back.
+    if (document.activeElement === stage) return;
+    stage.removeAttribute('tabindex');
+    stage.removeEventListener('blur', moved);
+  };
+  stage.tabIndex = -1;
+  stage.addEventListener('blur', moved);
+  stage.focus({ preventScroll: true });
+}
+
 /** A question's answer, on the stage its own page draws it on. */
 function QuestionStage({ draft, answer }: { draft: CardDraft; answer: StandingAnswer }) {
   const { builder, access } = draft;
@@ -26,9 +42,8 @@ function QuestionStage({ draft, answer }: { draft: CardDraft; answer: StandingAn
   const rows = preview.pending || preview.error !== null || held ? null : preview.result;
   const drawn = rows !== null && rows.rows.length > 0;
   const stage = useRef<HTMLElement>(null);
-  // A run pressed on the stage takes its own button away, so the focus waits where the answer will be.
   const run = () => {
-    stage.current?.focus({ preventScroll: true });
+    if (stage.current) holdFocus(stage.current);
     draft.run();
   };
   return (

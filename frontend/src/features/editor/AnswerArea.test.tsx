@@ -41,12 +41,16 @@ test('the focus waits on the stage when the button pressed there gives way to wh
   const page = await mount('', {}, () => <Asked />);
   const stage = () => drawn(page.host.find((node) => node.tagName === 'SECTION')[0]);
   const first = stage();
-  expect(first.attributes.get('tabindex')).toBe('-1');
-  const focus = vi.spyOn(first, 'focus');
+  const [focus, listens, drops] = [vi.spyOn(first, 'focus'), vi.spyOn(first, 'addEventListener'), vi.spyOn(first, 'removeAttribute')];
   await page.press(t('editor.run'));
   expect(page.button(t('editor.run'))).toBeUndefined();
   // Where it is already in sight: a phone must not jump to its top.
   expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+  // It holds the focus for this alone: a click on a drawing must not put a ring around it.
+  const [, moved] = drawn(listens.mock.calls.find(([type]) => String(type) === 'blur'));
+  expect(drops).not.toHaveBeenCalled();
+  moved({ target: first, type: 'blur', preventDefault() {} });
+  expect(drops).toHaveBeenCalledExactlyOnceWith('tabindex');
   await page.press('Fail');
   await page.press(t('builder.retry'));
   expect(focus).toHaveBeenCalledTimes(2);

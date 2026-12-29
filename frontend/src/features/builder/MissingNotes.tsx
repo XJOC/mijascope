@@ -26,12 +26,12 @@ const WHAT: Record<Missing['what'], MessageKey> = {
 /** One missing part, explained in coral: what left, and what to do about it. */
 function Note({ missing }: { missing: Missing }) {
   const words = useSubjectText();
-  // A filter that is still there goes by its label, as on its pill.
+  // A filter that is still there goes by its label, as on its pill. Quotes set a label off, as code sets off a name.
   const label = useBuilderEnv().filters.find((filter) => filter.name === missing.filter)?.label;
   const slots = {
     table: <Id>{missing.table ?? ''}</Id>,
     column: <Id>{missing.column ?? ''}</Id>,
-    filter: label === undefined ? <Id>{missing.filter ?? ''}</Id> : <bdi>{label}</bdi>,
+    filter: label === undefined ? <Id>{missing.filter ?? ''}</Id> : <Sentence text={t('roles.quoted')} slots={{ name: <bdi>{label}</bdi> }} />,
   };
   return (
     <StepError>

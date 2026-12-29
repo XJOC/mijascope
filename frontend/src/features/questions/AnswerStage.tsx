@@ -76,7 +76,6 @@ export function AnswerStage({ ref, label, answer, form, drawn, shape, numbers = 
   return (
     <section
       ref={ref}
-      tabIndex={ref === undefined ? undefined : -1}
       aria-label={label}
       data-shape={shape}
       data-figure={figure || undefined}
