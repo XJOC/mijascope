@@ -997,7 +997,7 @@
   "builder.no_summary": "Sans résumé, la carte affiche les lignes brutes.",
   "builder.note_blank": "Choisissez une table et donnez un titre avant d'enregistrer",
   "builder.note_broken": "La question comporte un élément manquant. Corrigez-le avant d'enregistrer",
-  "builder.note_dashboard": "Choisissez le tableau de bord où enregistrer la carte",
+  "builder.note_dashboard": "Choisissez un tableau de bord pour la carte ou créez-en un",
   "builder.note_detached": "Détachée du générateur, pas encore enregistrée",
   "builder.op.after": "après le",
   "builder.op.before": "avant le",

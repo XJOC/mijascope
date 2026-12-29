@@ -46,7 +46,9 @@ export function CardEditor({ dashboard, widget, databaseId, databases, access, l
   // Back to the tab the card is on, or the tab the new card was added to.
   const tabId = widget === null ? (openTab?.id ?? null) : widget.tab_id;
   const backTo = `/dashboards/${String(dashboard.id)}/edit${tabId === null ? '' : `?${TAB_PARAM}=${String(tabId)}`}`;
-  const save = useSaveCard(dashboard, widget, openTab?.id ?? null, access, backTo);
+  // A card made from a table was not opened while arranging: its dashboard shows it, ringed, as people will see it.
+  const next = (saved: Widget) => (chrome === undefined ? backTo : `/dashboards/${String(dashboard.id)}?card=${String(saved.id)}`);
+  const save = useSaveCard(dashboard, widget, openTab?.id ?? null, access, next);
   const runPath = widget === null ? null : `/widgets/${String(widget.id)}/run`;
   const draft = useCardDraft({ saved: savedContent(widget), filters: dashboard.filters, backTo, runPath, save }, databaseId, entry, access);
   const [tab, setTab] = useState<SourceTab>('sql');

@@ -972,7 +972,7 @@
   "builder.no_summary": "Özet olmadığında kart satırları olduğu gibi gösterir.",
   "builder.note_blank": "Kaydetmeden önce bir tablo seçin ve bir başlık yazın",
   "builder.note_broken": "Sorunun eksik bir parçası var. Kaydetmeden önce düzeltin",
-  "builder.note_dashboard": "Kartın kaydedileceği panoyu seçin",
+  "builder.note_dashboard": "Kart için bir pano seçin veya yeni bir pano oluşturun",
   "builder.note_detached": "Oluşturucudan ayrıldı, henüz kaydedilmedi",
   "builder.op.after": "sonra",
   "builder.op.before": "önce",

@@ -1,7 +1,7 @@
 // `/questions/new?folder=<id>` and `/questions/:id/edit`: what stands before the editor, and who gets it.
 
 import { useQuery } from '@tanstack/react-query';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { useParams, useSearchParams } from 'react-router';
 
 import { questionQuery } from '../../api/questions';
 import type { Question, WorkspaceDatabase, WorkspaceTree } from '../../api/types';
@@ -10,7 +10,6 @@ import { t } from '../../i18n';
 import { NotBuilder } from '../admin/AdminGuard';
 import { AdminPage } from '../admin/AdminPage';
 import { useMe } from '../auth/useMe';
-import { NEW_PROJECT_STATE } from '../browse/editing';
 import { PagePadding } from '../dashboards/PagePadding';
 import { questionFolders } from '../questions/access';
 import { questionPath } from '../questions/path';
@@ -18,7 +17,7 @@ import { SubjectContext } from '../questions/words';
 import { useWorkspaceTree } from '../workspace/useWorkspaceTree';
 import { folderOf } from '../workspace/treeModel';
 import { cardAccess, useCardDatabases } from './cardAccess';
-import { ClosedByLock } from './closedPage';
+import { ClosedByLock, NoFolder } from './closedPage';
 import { QuestionEditor } from './QuestionEditor';
 import { readLastDatabase, startingDatabase } from './startingDatabase';
 import { NoDatabase, Waiting } from './WidgetEditorPage';
@@ -60,19 +59,6 @@ function closed(question: Question) {
   return <ClosedByLock title={question.title} reason={reason} back={{ to: questionPath(question.id), label: t('question.back') }} />;
 }
 
-function FirstProject() {
-  return (
-    <AdminPage title={t('question.new_title')}>
-      <div className="rounded-sheet bg-panel px-4.5 py-5 text-control text-ink-2">
-        <p>{t('question.no_project')}</p>
-        <Link to="/" state={NEW_PROJECT_STATE} className="mt-2 inline-block text-label text-accent-text">
-          {t('browse.new_project')}
-        </Link>
-      </div>
-    </AdminPage>
-  );
-}
-
 interface ReadyProps {
   question: Question | null;
   /** The folder a new question was asked in. */
@@ -93,8 +79,7 @@ function Ready({ question, folder, database, sql, tree, databases, admin }: Read
   // A new question starts in the folder it was asked from, when they may save there.
   const start = question?.folder_id ?? folders.map(folderOf).find((item) => item.id === folder)?.id ?? (folders[0] === undefined ? undefined : folderOf(folders[0]).id);
   if (start === undefined) {
-    const firstProject = admin && question === null && tree.projects.length === 0;
-    return <PagePadding>{firstProject ? <FirstProject /> : <NotBuilder />}</PagePadding>;
+    return <PagePadding><NoFolder admin={admin} /></PagePadding>;
   }
   const picked = database !== null && databases.some((item) => item.id === database) ? database : null;
   const preferred = sql ? databases.filter((item) => !item.builder_only) : databases;
