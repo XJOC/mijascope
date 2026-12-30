@@ -1,0 +1,34 @@
+name: Druid probe
+on:
+  push:
+    branches: [qa/druid-probe]
+permissions:
+  contents: read
+concurrency:
+  group: druid-probe
+  cancel-in-progress: true
+jobs:
+  ask:
+    name: ${{ matrix.version }} ${{ matrix.accounts }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { version: 39.0.0, accounts: accounts }
+          - { version: 39.0.0, accounts: open }
+          - { version: 35.0.1, accounts: open }
+          - { version: 31.0.2, accounts: accounts }
+          - { version: 28.0.1, accounts: open }
+          - { version: 25.0.0, accounts: open }
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/start.sh ${{ matrix.version }} ${{ matrix.accounts }}
+      - run: python3 -u scripts/load.py ${{ matrix.version }} ${{ matrix.accounts }}
+      - run: python3 -u scripts/probe.py ${{ matrix.version }} ${{ matrix.accounts }}
+      - if: always()
+        run: |
+          docker stats --no-stream druid || true
+          docker logs --tail 40 druid || true
+          docker exec druid sh -c 'ls -la /tmp/log; tail -n 25 /tmp/log/*.log' || true
