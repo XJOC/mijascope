@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" width="760" height="300" role="img" font-family="'Geeza Pro','Segoe UI',Tahoma,'Noto Sans Arabic',Arial,sans-serif">
+<title>محرر SQL فيه مقطع محفوظ، وبجانبه قائمة المقاطع</title>
+<rect x="0.0" y="0.0" width="760.0" height="300.0" rx="14" fill="#dfe6ea"/>
+<rect x="20.0" y="20.0" width="500.0" height="260.0" rx="10" fill="#ffffff" stroke="#d4dce1" stroke-width="1"/>
+<text x="504.0" y="48.0" font-size="16" fill="#14171b" text-anchor="start" direction="rtl" font-weight="700">سؤال جديد</text>
+<rect x="36.0" y="64.0" width="468.0" height="150.0" rx="8" fill="#f1f4f6" stroke="#d4dce1" stroke-width="1"/>
+<text x="52.0" y="94.0" font-size="15" fill="#14171b" text-anchor="start" direction="ltr" font-family="ui-monospace,Menlo,Consolas,monospace">SELECT city, SUM(total)</text>
+<text x="52.0" y="126.0" font-size="15" fill="#14171b" text-anchor="start" direction="ltr" font-family="ui-monospace,Menlo,Consolas,monospace">FROM orders</text>
+<text x="52.0" y="158.0" font-size="15" fill="#14171b" text-anchor="start" direction="ltr" font-family="ui-monospace,Menlo,Consolas,monospace">WHERE</text>
+<text x="52.0" y="190.0" font-size="15" fill="#14171b" text-anchor="start" direction="ltr" font-family="ui-monospace,Menlo,Consolas,monospace">GROUP BY city</text>
+<rect x="112.0" y="140.0" width="262.0" height="26.0" rx="6" fill="#d5e9f0"/>
+<text x="120.0" y="158.0" font-size="14" fill="#0e7799" text-anchor="start" direction="ltr" font-family="ui-monospace,Menlo,Consolas,monospace">{{snippet: الطلبات المكتملة}}</text>
+<rect x="36.0" y="230.0" width="110.0" height="34.0" rx="8" fill="#14171b"/>
+<text x="91.0" y="252.0" font-size="14" fill="#ffffff" text-anchor="middle" direction="rtl">شغّل</text>
+<rect x="156.0" y="230.0" width="150.0" height="34.0" rx="8" fill="#ffffff" stroke="#b4bec7" stroke-width="1"/>
+<text x="231.0" y="252.0" font-size="14" fill="#14171b" text-anchor="middle" direction="rtl">اعرض SQL النهائي</text>
+<rect x="536.0" y="20.0" width="204.0" height="260.0" rx="10" fill="#ffffff" stroke="#d4dce1" stroke-width="1"/>
+<text x="724.0" y="48.0" font-size="16" fill="#14171b" text-anchor="start" direction="rtl" font-weight="700">المقاطع</text>
+<rect x="552.0" y="60.0" width="172.0" height="34.0" rx="8" fill="#f1f4f6" stroke="#d4dce1" stroke-width="1"/>
+<text x="712.0" y="82.0" font-size="13" fill="#545d68" text-anchor="start" direction="rtl">ابحث في المقاطع</text>
+<rect x="544.0" y="106.0" width="188.0" height="50.0" rx="8" fill="#e4eff3"/>
+<text x="720.0" y="127.0" font-size="14" fill="#14171b" text-anchor="start" direction="rtl" font-weight="700">الطلبات المكتملة</text>
+<text x="720.0" y="146.0" font-size="13" fill="#545d68" text-anchor="start" direction="rtl">يستعمله 6 أسئلة</text>
+<text x="720.0" y="183.0" font-size="14" fill="#14171b" text-anchor="start" direction="rtl" font-weight="700">عملاء هذا العام</text>
+<text x="720.0" y="202.0" font-size="13" fill="#545d68" text-anchor="start" direction="rtl">يستعمله سؤالان</text>
+<text x="720.0" y="239.0" font-size="14" fill="#14171b" text-anchor="start" direction="rtl" font-weight="700">أسعار بلا ضريبة</text>
+<text x="720.0" y="258.0" font-size="13" fill="#545d68" text-anchor="start" direction="rtl">يستعمله 4 أسئلة</text>
+</svg>

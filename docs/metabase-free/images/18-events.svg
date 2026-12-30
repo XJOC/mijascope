@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" width="760" height="300" role="img" font-family="'Geeza Pro','Segoe UI',Tahoma,'Noto Sans Arabic',Arial,sans-serif">
+<title>رسم مبيعات عليه حدثان: حملة رمضان، وتوقف الدفع</title>
+<rect x="0.0" y="0.0" width="760.0" height="300.0" rx="14" fill="#dfe6ea"/>
+<rect x="20.0" y="20.0" width="720.0" height="260.0" rx="10" fill="#ffffff" stroke="#d4dce1" stroke-width="1"/>
+<text x="724.0" y="48.0" font-size="16" fill="#14171b" text-anchor="start" direction="rtl" font-weight="700">المبيعات اليومية</text>
+<line x1="80.0" y1="80.0" x2="720.0" y2="80.0" stroke="#d4dce1" stroke-width="1" stroke-linecap="round"/>
+<text x="72.0" y="85.0" font-size="13" fill="#545d68" text-anchor="end" direction="ltr">10,000</text>
+<line x1="80.0" y1="155.0" x2="720.0" y2="155.0" stroke="#d4dce1" stroke-width="1" stroke-linecap="round"/>
+<text x="72.0" y="160.0" font-size="13" fill="#545d68" text-anchor="end" direction="ltr">5,000</text>
+<line x1="80.0" y1="230.0" x2="720.0" y2="230.0" stroke="#d4dce1" stroke-width="1" stroke-linecap="round"/>
+<text x="72.0" y="235.0" font-size="13" fill="#545d68" text-anchor="end" direction="ltr">0</text>
+<path d="M92.0 164.6 L112.0 179.6 L132.0 175.4 L152.0 181.4 L172.0 173.1 L192.0 177.4 L212.0 169.9 L232.0 168.0 L252.0 166.6 L272.0 174.4 L292.0 148.2 L312.0 142.6 L332.0 132.7 L352.0 126.8 L372.0 126.8 L392.0 128.0 L412.0 125.8 L432.0 152.4 L452.0 158.2 L472.0 160.4 L492.0 164.1 L512.0 167.0 L532.0 175.2 L552.0 210.9 L572.0 210.6 L592.0 180.1 L612.0 170.2 L632.0 170.6 L652.0 164.2 L672.0 177.2 L692.0 179.8 L712.0 173.3" fill="none" stroke="#0479a3" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="312.0" y1="64.0" x2="312.0" y2="230.0" stroke="#39414a" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="4 4"/>
+<circle cx="312.0" cy="230.0" r="8.0" fill="#14171b"/>
+<path d="M309 225 v10 M309 225 h7 l-2 3 l2 3 h-7" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="320.0" y="76.0" font-size="13.5" fill="#14171b" text-anchor="end" direction="rtl" font-weight="700">حملة رمضان</text>
+<text x="320.0" y="94.0" font-size="12.5" fill="#545d68" text-anchor="end" direction="rtl">12 مارس</text>
+<line x1="552.0" y1="64.0" x2="552.0" y2="230.0" stroke="#39414a" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="4 4"/>
+<circle cx="552.0" cy="230.0" r="8.0" fill="#14171b"/>
+<path d="M549 225 v10 M549 225 h7 l-2 3 l2 3 h-7" fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="560.0" y="76.0" font-size="13.5" fill="#14171b" text-anchor="end" direction="rtl" font-weight="700">توقف الدفع</text>
+<text x="560.0" y="94.0" font-size="12.5" fill="#545d68" text-anchor="end" direction="rtl">24 مارس</text>
+<text x="92.0" y="258.0" font-size="13" fill="#545d68" text-anchor="middle" direction="rtl">1 مارس</text>
+<text x="232.0" y="258.0" font-size="13" fill="#545d68" text-anchor="middle" direction="rtl">8 مارس</text>
+<text x="372.0" y="258.0" font-size="13" fill="#545d68" text-anchor="middle" direction="rtl">15 مارس</text>
+<text x="512.0" y="258.0" font-size="13" fill="#545d68" text-anchor="middle" direction="rtl">22 مارس</text>
+<text x="652.0" y="258.0" font-size="13" fill="#545d68" text-anchor="middle" direction="rtl">29 مارس</text>
+</svg>

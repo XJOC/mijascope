@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" width="760" height="300" role="img" font-family="'Geeza Pro','Segoe UI',Tahoma,'Noto Sans Arabic',Arial,sans-serif">
+<title>لوحة فيها قسم جاهز: عنوان، وثلاث بطاقات أرقام، ورسم كبير تحتها</title>
+<rect x="0.0" y="0.0" width="760.0" height="300.0" rx="14" fill="#dfe6ea"/>
+<rect x="20.0" y="20.0" width="500.0" height="260.0" rx="10" fill="#ffffff" stroke="#d4dce1" stroke-width="1"/>
+<text x="504.0" y="48.0" font-size="16" fill="#14171b" text-anchor="start" direction="rtl" font-weight="700">لوحة المبيعات</text>
+<rect x="36.0" y="30.0" width="110.0" height="30.0" rx="8" fill="#ffffff" stroke="#b4bec7" stroke-width="1"/>
+<text x="91.0" y="50.0" font-size="13" fill="#14171b" text-anchor="middle" direction="rtl">أضف قسمًا</text>
+<rect x="34.0" y="68.0" width="472.0" height="200.0" rx="8" fill="#e4eff3" stroke="#0e7799" stroke-width="1" stroke-dasharray="5 4"/>
+<text x="494.0" y="92.0" font-size="15" fill="#14171b" text-anchor="start" direction="rtl" font-weight="700">ملخص الشهر</text>
+<rect x="350.0" y="102.0" width="144.0" height="58.0" rx="6" fill="#ffffff" stroke="#d4dce1" stroke-width="1"/>
+<text x="484.0" y="120.0" font-size="12.5" fill="#545d68" text-anchor="start" direction="rtl">المبيعات</text>
+<text x="484.0" y="148.0" font-size="19" fill="#14171b" text-anchor="start" direction="rtl" font-weight="700">120,000</text>
+<rect x="198.0" y="102.0" width="144.0" height="58.0" rx="6" fill="#ffffff" stroke="#d4dce1" stroke-width="1"/>
+<text x="332.0" y="120.0" font-size="12.5" fill="#545d68" text-anchor="start" direction="rtl">الطلبات</text>
+<text x="332.0" y="148.0" font-size="19" fill="#14171b" text-anchor="start" direction="rtl" font-weight="700">3,410</text>
+<rect x="46.0" y="102.0" width="144.0" height="58.0" rx="6" fill="#ffffff" stroke="#d4dce1" stroke-width="1"/>
+<text x="180.0" y="120.0" font-size="12.5" fill="#545d68" text-anchor="start" direction="rtl">متوسط السلة</text>
+<text x="180.0" y="148.0" font-size="19" fill="#14171b" text-anchor="start" direction="rtl" font-weight="700">35.2</text>
+<rect x="46.0" y="168.0" width="448.0" height="92.0" rx="6" fill="#ffffff" stroke="#d4dce1" stroke-width="1"/>
+<path d="M62.0 252.0 V227.0 Q62.0 223.0 66.0 223.0 H82.0 Q86.0 223.0 86.0 227.0 V252.0 Z" fill="#0479a3"/>
+<path d="M98.0 252.0 V218.0 Q98.0 214.0 102.0 214.0 H118.0 Q122.0 214.0 122.0 218.0 V252.0 Z" fill="#0479a3"/>
+<path d="M134.0 252.0 V216.0 Q134.0 212.0 138.0 212.0 H154.0 Q158.0 212.0 158.0 216.0 V252.0 Z" fill="#0479a3"/>
+<path d="M170.0 252.0 V219.0 Q170.0 215.0 174.0 215.0 H190.0 Q194.0 215.0 194.0 219.0 V252.0 Z" fill="#0479a3"/>
+<path d="M206.0 252.0 V213.0 Q206.0 209.0 210.0 209.0 H226.0 Q230.0 209.0 230.0 213.0 V252.0 Z" fill="#0479a3"/>
+<path d="M242.0 252.0 V206.0 Q242.0 202.0 246.0 202.0 H262.0 Q266.0 202.0 266.0 206.0 V252.0 Z" fill="#0479a3"/>
+<path d="M278.0 252.0 V205.0 Q278.0 201.0 282.0 201.0 H298.0 Q302.0 201.0 302.0 205.0 V252.0 Z" fill="#0479a3"/>
+<path d="M314.0 252.0 V199.0 Q314.0 195.0 318.0 195.0 H334.0 Q338.0 195.0 338.0 199.0 V252.0 Z" fill="#0479a3"/>
+<path d="M350.0 252.0 V197.0 Q350.0 193.0 354.0 193.0 H370.0 Q374.0 193.0 374.0 197.0 V252.0 Z" fill="#0479a3"/>
+<path d="M386.0 252.0 V202.0 Q386.0 198.0 390.0 198.0 H406.0 Q410.0 198.0 410.0 202.0 V252.0 Z" fill="#0479a3"/>
+<path d="M422.0 252.0 V191.0 Q422.0 187.0 426.0 187.0 H442.0 Q446.0 187.0 446.0 191.0 V252.0 Z" fill="#0479a3"/>
+<path d="M458.0 252.0 V197.0 Q458.0 193.0 462.0 193.0 H478.0 Q482.0 193.0 482.0 197.0 V252.0 Z" fill="#0479a3"/>
+<rect x="536.0" y="20.0" width="204.0" height="260.0" rx="10" fill="#ffffff" stroke="#d4dce1" stroke-width="1"/>
+<text x="724.0" y="48.0" font-size="16" fill="#14171b" text-anchor="start" direction="rtl" font-weight="700">أقسام جاهزة</text>
+<rect x="552.0" y="60.0" width="172.0" height="62.0" rx="8" fill="#f1f4f6" stroke="#d4dce1" stroke-width="1"/>
+<text x="714.0" y="80.0" font-size="12.5" fill="#14171b" text-anchor="start" direction="rtl">شبكة أرقام</text>
+<rect x="562.0" y="90.0" width="46.0" height="22.0" rx="3" fill="#b4bec7"/>
+<rect x="614.0" y="90.0" width="46.0" height="22.0" rx="3" fill="#b4bec7"/>
+<rect x="666.0" y="90.0" width="46.0" height="22.0" rx="3" fill="#b4bec7"/>
+<rect x="552.0" y="132.0" width="172.0" height="62.0" rx="8" fill="#f1f4f6" stroke="#d4dce1" stroke-width="1"/>
+<text x="714.0" y="152.0" font-size="12.5" fill="#14171b" text-anchor="start" direction="rtl">رسم كبير وأرقام بجانبه</text>
+<rect x="562.0" y="162.0" width="46.0" height="10.0" rx="2" fill="#b4bec7"/>
+<rect x="562.0" y="175.0" width="46.0" height="10.0" rx="2" fill="#b4bec7"/>
+<rect x="614.0" y="162.0" width="98.0" height="23.0" rx="3" fill="#b4bec7"/>
+<rect x="552.0" y="204.0" width="172.0" height="62.0" rx="8" fill="#f1f4f6" stroke="#0e7799" stroke-width="2"/>
+<text x="714.0" y="224.0" font-size="12.5" fill="#14171b" text-anchor="start" direction="rtl">أرقام وتحتها رسم كبير</text>
+<rect x="562.0" y="232.0" width="46.0" height="9.0" rx="2" fill="#b4bec7"/>
+<rect x="614.0" y="232.0" width="46.0" height="9.0" rx="2" fill="#b4bec7"/>
+<rect x="666.0" y="232.0" width="46.0" height="9.0" rx="2" fill="#b4bec7"/>
+<rect x="562.0" y="244.0" width="150.0" height="16.0" rx="3" fill="#b4bec7"/>
+</svg>

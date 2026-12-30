@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" width="760" height="330" role="img" font-family="'Geeza Pro','Segoe UI',Tahoma,'Noto Sans Arabic',Arial,sans-serif">
+<title>ثلاث لوحات فوق بعضها على الأشهر نفسها: الطلبات، والإيراد، ومتوسط السلة</title>
+<rect x="0.0" y="0.0" width="760.0" height="330.0" rx="14" fill="#dfe6ea"/>
+<rect x="20.0" y="20.0" width="720.0" height="290.0" rx="10" fill="#ffffff" stroke="#d4dce1" stroke-width="1"/>
+<text x="724.0" y="48.0" font-size="16" fill="#14171b" text-anchor="start" direction="rtl" font-weight="700">الأداء الشهري</text>
+<line x1="90.0" y1="122.0" x2="560.0" y2="122.0" stroke="#b4bec7" stroke-width="1" stroke-linecap="round"/>
+<line x1="90.0" y1="68.0" x2="560.0" y2="68.0" stroke="#d4dce1" stroke-width="1" stroke-linecap="round"/>
+<text x="82.0" y="127.0" font-size="12.5" fill="#545d68" text-anchor="end" direction="ltr">0</text>
+<text x="82.0" y="73.0" font-size="12.5" fill="#545d68" text-anchor="end" direction="ltr">4,000</text>
+<rect x="708.0" y="82.0" width="12.0" height="12.0" rx="3" fill="#0479a3"/>
+<text x="700.0" y="93.0" font-size="14.5" fill="#14171b" text-anchor="start" direction="rtl" font-weight="700">الطلبات</text>
+<text x="720.0" y="116.0" font-size="13.5" fill="#545d68" text-anchor="start" direction="rtl">يونيو: 3,410</text>
+<path d="M111.0 122.0 V96.7 Q111.0 93.7 114.0 93.7 H142.0 Q145.0 93.7 145.0 96.7 V122.0 Z" fill="#0479a3"/>
+<path d="M191.0 122.0 V92.6 Q191.0 89.6 194.0 89.6 H222.0 Q225.0 89.6 225.0 92.6 V122.0 Z" fill="#0479a3"/>
+<path d="M271.0 122.0 V94.0 Q271.0 91.0 274.0 91.0 H302.0 Q305.0 91.0 305.0 94.0 V122.0 Z" fill="#0479a3"/>
+<path d="M351.0 122.0 V85.8 Q351.0 82.8 354.0 82.8 H382.0 Q385.0 82.8 385.0 85.8 V122.0 Z" fill="#0479a3"/>
+<path d="M431.0 122.0 V83.2 Q431.0 80.2 434.0 80.2 H462.0 Q465.0 80.2 465.0 83.2 V122.0 Z" fill="#0479a3"/>
+<path d="M511.0 122.0 V79.0 Q511.0 76.0 514.0 76.0 H542.0 Q545.0 76.0 545.0 79.0 V122.0 Z" fill="#0479a3"/>
+<line x1="90.0" y1="198.0" x2="560.0" y2="198.0" stroke="#b4bec7" stroke-width="1" stroke-linecap="round"/>
+<line x1="90.0" y1="144.0" x2="560.0" y2="144.0" stroke="#d4dce1" stroke-width="1" stroke-linecap="round"/>
+<text x="82.0" y="203.0" font-size="12.5" fill="#545d68" text-anchor="end" direction="ltr">0</text>
+<text x="82.0" y="149.0" font-size="12.5" fill="#545d68" text-anchor="end" direction="ltr">120</text>
+<rect x="708.0" y="158.0" width="12.0" height="12.0" rx="3" fill="#c95f14"/>
+<text x="700.0" y="169.0" font-size="14.5" fill="#14171b" text-anchor="start" direction="rtl" font-weight="700">الإيراد، بالآلاف</text>
+<text x="720.0" y="192.0" font-size="13.5" fill="#545d68" text-anchor="start" direction="rtl">يونيو: 120</text>
+<path d="M128.0 167.8 L208.0 161.7 L288.0 164.3 L368.0 156.5 L448.0 151.3 L528.0 146.2" fill="none" stroke="#c95f14" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="128.0" cy="167.8" r="4.0" fill="#c95f14" stroke="#fff" stroke-width="2"/>
+<circle cx="208.0" cy="161.7" r="4.0" fill="#c95f14" stroke="#fff" stroke-width="2"/>
+<circle cx="288.0" cy="164.3" r="4.0" fill="#c95f14" stroke="#fff" stroke-width="2"/>
+<circle cx="368.0" cy="156.5" r="4.0" fill="#c95f14" stroke="#fff" stroke-width="2"/>
+<circle cx="448.0" cy="151.3" r="4.0" fill="#c95f14" stroke="#fff" stroke-width="2"/>
+<circle cx="528.0" cy="146.2" r="4.0" fill="#c95f14" stroke="#fff" stroke-width="2"/>
+<line x1="90.0" y1="274.0" x2="560.0" y2="274.0" stroke="#b4bec7" stroke-width="1" stroke-linecap="round"/>
+<line x1="90.0" y1="220.0" x2="560.0" y2="220.0" stroke="#d4dce1" stroke-width="1" stroke-linecap="round"/>
+<text x="82.0" y="279.0" font-size="12.5" fill="#545d68" text-anchor="end" direction="ltr">0</text>
+<text x="82.0" y="225.0" font-size="12.5" fill="#545d68" text-anchor="end" direction="ltr">40</text>
+<rect x="708.0" y="234.0" width="12.0" height="12.0" rx="3" fill="#3f5fd6"/>
+<text x="700.0" y="245.0" font-size="14.5" fill="#14171b" text-anchor="start" direction="rtl" font-weight="700">متوسط السلة</text>
+<text x="720.0" y="268.0" font-size="13.5" fill="#545d68" text-anchor="start" direction="rtl">يونيو: 35.2</text>
+<path d="M128.0 229.0 L208.0 226.8 L288.0 228.2 L368.0 229.3 L448.0 227.0 L528.0 226.5" fill="none" stroke="#3f5fd6" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="128.0" cy="229.0" r="4.0" fill="#3f5fd6" stroke="#fff" stroke-width="2"/>
+<circle cx="208.0" cy="226.8" r="4.0" fill="#3f5fd6" stroke="#fff" stroke-width="2"/>
+<circle cx="288.0" cy="228.2" r="4.0" fill="#3f5fd6" stroke="#fff" stroke-width="2"/>
+<circle cx="368.0" cy="229.3" r="4.0" fill="#3f5fd6" stroke="#fff" stroke-width="2"/>
+<circle cx="448.0" cy="227.0" r="4.0" fill="#3f5fd6" stroke="#fff" stroke-width="2"/>
+<circle cx="528.0" cy="226.5" r="4.0" fill="#3f5fd6" stroke="#fff" stroke-width="2"/>
+<text x="128.0" y="296.0" font-size="13" fill="#545d68" text-anchor="middle" direction="rtl">يناير</text>
+<text x="208.0" y="296.0" font-size="13" fill="#545d68" text-anchor="middle" direction="rtl">فبراير</text>
+<text x="288.0" y="296.0" font-size="13" fill="#545d68" text-anchor="middle" direction="rtl">مارس</text>
+<text x="368.0" y="296.0" font-size="13" fill="#545d68" text-anchor="middle" direction="rtl">أبريل</text>
+<text x="448.0" y="296.0" font-size="13" fill="#545d68" text-anchor="middle" direction="rtl">مايو</text>
+<text x="528.0" y="296.0" font-size="13" fill="#545d68" text-anchor="middle" direction="rtl">يونيو</text>
+<line x1="528.0" y1="58.0" x2="528.0" y2="276.0" stroke="#39414a" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="3 4"/>
+</svg>
