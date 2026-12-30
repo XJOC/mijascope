@@ -95,6 +95,15 @@ async function copyCommand() {
   }
 }
 
+// The film is an animated picture that plays once. A new address starts it from the beginning.
+let plays = 0;
+function playRace() {
+  const again = ".webp?" + ++plays;
+  $("#race source").srcset = home + "previews/race-phone" + again;
+  $("#race img").src = home + "previews/race" + again;
+  $("#replay span").textContent = t("Play again", "أعد تشغيل المقطع");
+}
+
 cities.forEach(([city, value], index) => {
   const point = document.createElement("button");
   point.dataset.city = index;
@@ -110,6 +119,14 @@ for (const button of $(".views").children) {
   };
 }
 $("#copy").onclick = copyCommand;
+$("#replay").onclick = playRace;
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  new IntersectionObserver((entries, observer) => {
+    if (!entries.some(entry => entry.isIntersecting)) return;
+    observer.disconnect();
+    playRace();
+  }, { threshold: .6 }).observe($("#race img"));
+}
 
 // Shared links in the README and older posts still use the original fragment.
 function openDemo() {

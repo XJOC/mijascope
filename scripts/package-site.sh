@@ -21,7 +21,8 @@ for file in 404.html site.css site.js home.js motion.js _headers robots.txt site
 done
 git ls-files --error-unmatch -- site/{index,metabase,compare,dolt}.html scripts/site-{pages,article}.mjs docs/{metabase-comparison,dashboard-tools-compared,dolt}{,.ar}.md >/dev/null
 node scripts/site-pages.mjs "$out"
-for file in {dashboard,mobile,data,data-mobile,question,question-mobile}{,-ar}-{dark,light}.png {card,compare,dolt}{,-ar}.png; do
+for file in {dashboard,mobile,data,data-mobile,question,question-mobile}{,-ar}-{dark,light}.png {card,compare,dolt}{,-ar}.png \
+    race{,-phone}{,-still}.webp; do
     copy_asset "site/previews/$file" "previews/$file"
 done
 for src in docs/assets/logo.svg docs/assets/{dashboard,mobile}{,-ar}-{dark,light}.png docs/assets/dolt{,-phone}-{dark,light}.png \

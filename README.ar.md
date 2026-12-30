@@ -9,7 +9,7 @@
 اربط قاعدة بياناتك، وابنِ لوحتك، وشاركها مع من تشاء من فريقك. مِجهَر أداة لوحات مجانية مفتوحة المصدر بواجهة عربية كاملة، ويكفيك للبدء خادم بخمسة دولارات في الشهر.<br />
 يقرأ MySQL وMariaDB وPostgreSQL وSQLite دون أن يغيّرها. [تستعمل Metabase؟](#النقل-من-metabase)
 
-[جرّبه في متصفحك](https://mijascope.pages.dev/ar/#demo) · [أنشئ لوحة من ملف SQLite](docs/try-store.ar.md) · [نزّل مِجهَر لنظام Linux](https://github.com/XJOC/mijhar/releases/latest)
+[جرّبه في متصفحك](https://mijascope.pages.dev/ar/#demo) · [شغّله على الإنترنت مجانًا](#على-الإنترنت-بلا-مقابل) · [أنشئ لوحة من ملف SQLite](docs/try-store.ar.md) · [نزّل مِجهَر لنظام Linux](https://github.com/XJOC/mijhar/releases/latest)
 
 [![الإصدار](https://img.shields.io/github/v/release/XJOC/mijhar?style=flat-square&color=4cb5d5&label=الإصدار)](https://github.com/XJOC/mijhar/releases)
 [![الرخصة](https://img.shields.io/badge/الرخصة-MIT-4cb5d5?style=flat-square)](LICENSE)
@@ -31,11 +31,18 @@
 ## أسرع من Metabase وأخف
 
 <picture>
+  <source media="(prefers-reduced-motion: no-preference)" type="image/webp" srcset="docs/assets/race.webp" />
+  <img src="docs/assets/race-still.webp" width="900" alt="اللوحة نفسها في الأداتين: اكتملت بطاقاتها الثماني بعد 2.18 ثانية في مِجهَر، وبعد 3.99 ثانية في Metabase" />
+</picture>
+
+زيارة مسجّلة واحدة لكل أداة بسرعتها الحقيقية. يتوقف العدّاد حين تكتمل البطاقات الثماني، ومنها ما يقع أسفل حدّ الصورة. وفي 75 زيارة أولى على اتصال بسرعة 10 ميجابت كان الوسيط [2.1 ثانية في مِجهَر و3.7 في Metabase](docs/metabase-comparison.ar.md#ماذا-قسنا). ويضيق الفرق في الزيارات التالية.
+
+<picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/memory-ar-dark.svg" />
   <img src="docs/assets/memory-ar-light.svg" width="560" alt="الذاكرة عند الخمول، قبل وصل أي قاعدة: مِجهَر 17 ميجابايت، وGrafana 794، وSuperset 1,023، وMetabase 1,932، وRedash 3,068" />
 </picture>
 
-فتحنا اللوحة نفسها أول مرة على اتصال بسرعة 10 ميجابت، فجهزت بعد [2.1 ثانية في مِجهَر و3.7 في Metabase](docs/metabase-comparison.ar.md#ماذا-قسنا). وعلى خادم بذاكرة 1 جيجابايت، ويؤجَّر [بنحو خمسة دولارات في الشهر](docs/metabase-comparison.ar.md#على-خادم-بذاكرة-1-أو-2-جيجابايت)، كان مِجهَر جاهزًا خلال أقل من نصف ثانية. ولم يعمل عليه Metabase وRedash في أي من خمس جولات.
+على خادم بذاكرة 1 جيجابايت، ويؤجَّر [بنحو خمسة دولارات في الشهر](docs/metabase-comparison.ar.md#على-خادم-بذاكرة-1-أو-2-جيجابايت)، كان مِجهَر جاهزًا خلال أقل من نصف ثانية. ولم يعمل عليه Metabase وRedash في أي من خمس جولات.
 
 [كيف قسنا الأدوات الخمس، وما تتفوّق فيه كل أداة](docs/dashboard-tools-compared.ar.md) · [التفصيل عن Metabase](docs/metabase-comparison.ar.md)
 
@@ -57,6 +64,20 @@
 ## البدء السريع
 
 مِجهَر [مفتوح المصدر](LICENSE) و**مجاني مهما كان عدد المستخدمين**. ما زال الاسم الإنجليزي Mijhar يظهر في الواجهة وأدلة التثبيت. يبقى اسم الملف التنفيذي وصورة Docker هو `mijhar`.
+
+### على الإنترنت بلا مقابل
+
+[![شغّله على Railway](https://railway.com/button.svg)](https://railway.com/deploy/lTDRkt)
+
+بلا خادم ولا أوامر: تستضيف شركة Railway مِجهَر مجانًا، ولا تطلب بطاقة بنكية. وتناسبك هذه الطريقة إن كانت قاعدتك MySQL أو MariaDB أو PostgreSQL، وكان الوصول إليها ممكنًا عبر الإنترنت.
+
+1. اضغط الزر وسجّل دخولك بحساب GitHub، فمن دونه تقيّد Railway القواعد التي يستطيع مِجهَر الاتصال بها.
+2. اختر **Deploy**. وحين تعمل الخدمة، افتح عنوانها وأنشئ حساب المدير فورًا، لأن أول زائر يصبح المدير.
+3. أضف قاعدتك، وتابع من الخطوة 2 [أدناه](#على-جهازك). أما مع PostgreSQL فأضف أولًا متغيّرًا باسم `SALES_DB_URL` في تبويب **Variables**، وقيمته رابط الاتصال، ثم انشر التغيير من زر **Deploy**.
+
+بعد 30 يومًا تنتهي تجربة Railway ويتوقف مِجهَر. اختر الخطة المجانية هناك وأعد نشره خلال 30 يومًا أخرى، وإلا حذفت Railway لوحاتك وإعداداتك. وفي الخطة المجانية ينام مِجهَر حين لا يستعمله أحد ويصحو خلال ثانية أو ثانيتين، ولهذا تحتاج الرسائل المجدولة إلى الخطة المدفوعة. [النسخ الاحتياطي وبقية الحدود على Railway](docs/deploy/install.md#15-on-railway-online-and-free) بالإنجليزية.
+
+### على جهازك
 
 لتثبيت [الإصدار ٢٫٢٠٫٢](https://github.com/XJOC/mijhar/releases/tag/v2.20.2) على جهازك، شغّل [Docker Desktop](https://www.docker.com/products/docker-desktop/). إذا كانت قاعدتك **MySQL أو MariaDB** فنفّذ الأمر أدناه. مع [SQLite](docs/deploy/install.md#11-sqlite-databases) استخدم أمر الدليل لإتاحة الملف للحاوية وتمرير مساره عند التشغيل. مع [PostgreSQL](docs/deploy/install.md#3-settings-file) ضع رابط الاتصال في متغيّر البيئة `SALES_DB_URL` وأضف `-e SALES_DB_URL` قبل اسم الصورة في الأمر.
 

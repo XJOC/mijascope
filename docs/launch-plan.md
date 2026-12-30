@@ -38,6 +38,7 @@
 
 | المنصة | الحال |
 | --- | --- |
+| Railway | [قالبنا](https://railway.com/deploy/lTDRkt) يعمل منذ ٣٠ ديسمبر، ويشغّل مِجهَر على الإنترنت بضغطة وبلا مقابل. جرّبناه بتثبيت حقيقي، وجرّبنا الدخول والقاعدتين [على أجهزة GitHub](https://github.com/XJOC/mijhar/actions/runs/52702245533). زره في الموقع وصفحتي المشروع. بقي إدراجه في سوق Railway، وتشترط له توثيق حسابنا بحساب GitHub. وتعهّدنا لها أن نرد على من يستعمله |
 | Easypanel | [أُرسل](https://github.com/easypanel-io/templates/pull/1802)، وحُدّث إلى ٢٫٢٠٫٢. تدمج على دفعات بعد نحو أسبوع |
 | Dokploy | [أُرسل](https://github.com/Dokploy/templates/pull/1763) بعد تجربته على Dokploy حقيقي، وحُدّث إلى ٢٫٢٠٫٢. ينتظر فيها أكثر من ١٠٠ طلب |
 | TrueNAS | [دُمج](https://github.com/truenas/apps/pull/7181) في ٢٩ ديسمبر، وهو في فهرسها بالإصدار ٢٫٢٠٫٢. روبوتها يرفع الإصدار وحده. ننبّه مراجعها حين يصدر الأمر [`mijhar healthcheck`](tracks/healthcheck.md) الذي طلبه |
@@ -108,7 +109,7 @@
 - نقرأ قواعد كل مجتمع قبل المشاركة، ولا نطلب تصويتًا، ونفصح عن صلتنا بالمشروع.
 - يمنع [Hacker News](https://news.ycombinator.com/newsguidelines.html) النص المولّد والنشر الآلي. يكتب المالك منشوره بنفسه، ونجهّز له الحقائق وإجابات الأسئلة المتوقعة.
 - لا نطلب بيانات أي فريق أو مفاتيحه عند المساعدة في النقل.
-- [dev.to](https://dev.to/devteam/guidelines-for-ai-assisted-articles-on-dev-17n6) لا يقبل أن يروّج مقال كُتب بمساعدة الذكاء الاصطناعي لمنتج كاتبه، ولا تعليقات مكتوبة به. ننشر فيه درسًا يفيد القارئ، بلا إعلان. أولها في ٣٠ ديسمبر: [ثلاث طرق أخطأنا بها في قياس ذاكرة الحاويات](https://dev.to/xjoc/three-ways-we-measured-docker-container-memory-wrong-410i)، وكتبنا فيه أن وكيل ذكاء اصطناعي كتبه.
+- [dev.to](https://dev.to/devteam/guidelines-for-ai-assisted-articles-on-dev-17n6) لا يقبل أن يروّج مقال كُتب بمساعدة الذكاء الاصطناعي لمنتج كاتبه، ولا تعليقات مكتوبة به. ننشر فيه درسًا يفيد القارئ، بلا إعلان. أولها في ٣٠ ديسمبر: [ثلاث طرق أخطأنا بها في قياس ذاكرة الحاويات](https://dev.to/xjoc/three-ways-we-measured-docker-container-memory-wrong-410i)، وكتبنا فيه أن وكيل ذكاء اصطناعي كتبه. والثاني في اليوم نفسه: [تضاعفت ذاكرة Grafana تقريبًا، وإعداد واحد يعيدها](https://dev.to/xjoc/grafanas-memory-at-rest-nearly-doubled-since-131-one-setting-takes-it-back-4j29)، وأبلغنا [أصحاب Grafana](https://github.com/grafana/grafana/issues/141340) بما قسناه قبل نشره.
 - نفصح عن استعمال الذكاء الاصطناعي حيث يُطلب ذلك. [r/opensource](https://helpnetsecurity.com/2026/10/26/reddit-r-opensource-ai-ban) مغلق لنا، فهو يمنع منذ أكتوبر أي مشروع استعمله، ويشترط عمر سنة.
 - مجتمع selfhosted في Lemmy [يقبل هذه المشاريع](https://lemmy.world/post/49151085) بوسم `[AIP]` وبيان المراحل التي استُعمل فيها الذكاء الاصطناعي، من [حساب عمره ٣٠ يومًا](https://lemmy.world/post/48725669).
 - لم نقرأ قواعد r/selfhosted بعد، فلا ننشر فيه قبل قراءتها.

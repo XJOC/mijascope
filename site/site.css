@@ -26,7 +26,7 @@
 * { box-sizing: border-box; }
 ::selection { color: var(--on); background: var(--accent); }
 html { scrollbar-color: var(--muted) var(--bg); }
-.no-script :is(.views, #copy, #theme) { display: none; }
+.no-script :is(.views, #copy, #replay, #theme) { display: none; }
 .no-script .intro { grid-column: 1/-1; }
 noscript a { color: var(--link); }
 [hidden], .moon, .shot.light, [data-theme="light"] :is(.sun, .shot.dark) { display: none; }
@@ -124,7 +124,8 @@ section[id] { scroll-margin-block-start: var(--l); }
 .measured h2, .tour h2, .install h2 { font-weight: 500; font-size: clamp(2rem, 3.5vw, 3rem); line-height: 1.15; text-wrap: balance; }
 h2:lang(en) { letter-spacing: -.035em; }
 h2:lang(ar) { line-height: 1.45; }
-.install h2 { margin-block-end: var(--xl); }
+.install h2 { margin-block-end: 32px; }
+.install h3 { font-size: 1.625rem; line-height: 1.4; text-wrap: balance; }
 .views { display: flex; align-items: stretch; flex-wrap: wrap; gap: var(--s) var(--xl); }
 .views button { min-height: 48px; border-block-end: 2px solid transparent; color: var(--body); font-weight: 500; font-size: var(--copy); }
 .views button[aria-pressed="true"] { color: var(--accent); border-color: currentColor; }
@@ -138,13 +139,26 @@ p:not(.lead) { font-size: var(--copy); }
 #full { display: block; border-radius: var(--radius); }
 #preview { width: 100%; height: auto; border-radius: var(--radius); border: 1px solid var(--line); background: var(--panel); }
 #full:hover #preview { border-color: var(--link); }
+#race { margin-block-start: 32px; }
+#race img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+#race figcaption { justify-content: start; align-items: start; flex-wrap: nowrap; margin-block: var(--l) 0; }
+#replay { flex: none; }
 .resources { margin-block-start: var(--l); }
 .install { background: var(--panel); padding-block: var(--space); border-block: 1px solid var(--seam); }
-.install .wrap { max-width: 920px; overflow-wrap: anywhere; }
-.command { display: flex; align-items: center; gap: var(--xl); padding: var(--xl); margin-block: var(--xl); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); }
+.ways { display: grid; grid-template-columns: 3fr 2fr; gap: var(--gap); overflow-wrap: anywhere; }
+.ways > div { display: flex; flex-direction: column; align-items: start; gap: var(--l); }
+.ways > div + div { border-inline-start: 1px solid var(--line); padding-inline-start: var(--gap); }
+.ways p { text-wrap: pretty; }
+.ways .resources { margin: 0; }
+.command { display: flex; flex-direction: column; align-items: start; gap: var(--l); width: 100%; padding: var(--xl); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); }
 code { font: 400 var(--label)/1.8 var(--mono); overflow-wrap: anywhere; }
+/* The command wraps between its parts, never inside a name. */
+code span { display: inline-block; max-width: 100%; }
+.command code { font-size: .9375rem; }
 .command button { flex: none; max-width: 100%; }
-#notice:not(:empty) { color: var(--link); margin-block-end: var(--l); }
+#notice { color: var(--link); }
+/* Empty, it stays in the page so that its first message is read out, and takes no room. */
+#notice:empty { margin-block-start: calc(-1 * var(--l)); }
 .resources { gap: var(--s) var(--xl); flex-wrap: wrap; }
 .article { padding-block: clamp(36px, 5vw, 72px) var(--space); }
 main.article h1 { font-size: clamp(2.125rem, 4.4vw, 3.75rem); line-height: 1.1; margin-block-end: var(--xl); text-wrap: balance; }
@@ -190,7 +204,8 @@ footer .brand { margin-inline-end: auto; }
   .actions { margin-block-start: var(--xl); }
   .scene { width: min(100vw, 740px); margin-inline-start: 0; margin-block-start: max(0px, 4.5rem - 11vw); }
   .lens-controls { padding-inline: var(--gutter); }
-  .command { flex-direction: column; align-items: start; }
+  .ways { grid-template-columns: 1fr; gap: 40px; }
+  .ways > div + div { border: 0; border-block-start: 1px solid var(--line); padding: 40px 0 0; }
   #example, figcaption { flex-direction: column; align-items: start; gap: var(--s); }
   .views { gap: var(--s) var(--l); }
   figcaption { margin-block: var(--m); }
@@ -217,7 +232,7 @@ footer .brand { margin-inline-end: auto; }
   .views button { font-size: 1rem; min-width: 48px; }
 }
 @media (max-width: 600px) {
-  #full, .shot { max-width: 390px; margin-inline: auto; }
+  #full, #race picture, .shot { display: block; max-width: 390px; margin-inline: auto; }
 }
 @media (max-width: 380px) {
   .actions .button { flex-basis: 100%; }

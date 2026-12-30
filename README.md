@@ -9,7 +9,7 @@
 Connect your database, build a dashboard, and share it with your whole team. MijaScope is a free, open-source dashboard tool, and a server at $5 a month is enough to start.<br />
 It reads MySQL, MariaDB, PostgreSQL and SQLite without changing them. [Coming from Metabase?](#moving-from-metabase)
 
-[Try it in your browser](https://mijascope.pages.dev/#demo) · [Build a SQLite dashboard](docs/try-store.md) · [Download for Linux](https://github.com/XJOC/mijhar/releases/latest)
+[Try it in your browser](https://mijascope.pages.dev/#demo) · [Run it online for free](#online-for-free) · [Build a SQLite dashboard](docs/try-store.md) · [Download for Linux](https://github.com/XJOC/mijhar/releases/latest)
 
 [![Release](https://img.shields.io/github/v/release/XJOC/mijhar?style=flat-square&color=4cb5d5)](https://github.com/XJOC/mijhar/releases)
 [![License](https://img.shields.io/badge/license-MIT-4cb5d5?style=flat-square)](LICENSE)
@@ -31,11 +31,18 @@ Sales by channel · Sample data · [Phone&nbsp;view](docs/assets/mobile-light.pn
 ## Faster and lighter than Metabase
 
 <picture>
+  <source media="(prefers-reduced-motion: no-preference)" type="image/webp" srcset="docs/assets/race.webp" />
+  <img src="docs/assets/race-still.webp" width="900" alt="The same dashboard opened in both. All eight cards are ready after 2.18 seconds in MijaScope and 3.99 in Metabase" />
+</picture>
+
+One recorded visit to each, at real speed. Each clock stops when all eight cards are ready, including those below the edge. Over 75 first visits on a 10 Mbit/s connection, the median was [2.1 seconds in MijaScope and 3.7 in Metabase](docs/metabase-comparison.md#what-we-measured). On later visits the gap is smaller.
+
+<picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/memory-en-dark.svg" />
   <img src="docs/assets/memory-en-light.svg" width="560" alt="Memory at rest, before connecting any data: MijaScope 17 MB, Grafana 794 MB, Superset 1,023 MB, Metabase 1,932 MB, Redash 3,068 MB" />
 </picture>
 
-The same dashboard, on a first visit over a 10 Mbit/s connection, was ready after [2.1 seconds in MijaScope and 3.7 in Metabase](docs/metabase-comparison.md#what-we-measured). On a server with 1 GB of memory, the [$5-a-month](docs/metabase-comparison.md#on-a-server-with-1-or-2-gb-of-memory) kind, MijaScope started in under half a second. Metabase and Redash did not start there in any of five runs.
+On a server with 1 GB of memory, the [$5-a-month](docs/metabase-comparison.md#on-a-server-with-1-or-2-gb-of-memory) kind, MijaScope started in under half a second. Metabase and Redash did not start there in any of five runs.
 
 [How we measured the five tools, and what each one does better](docs/dashboard-tools-compared.md) · [More on Metabase](docs/metabase-comparison.md)
 
@@ -57,6 +64,20 @@ Every screen has a new look. A question’s answer fills its page, text and butt
 ## Quick start
 
 MijaScope is [open source](LICENSE) with **no per-user fees**. The app and installation guides still say **Mijhar**. The executable and Docker image keep the name `mijhar`.
+
+### Online, for free
+
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/lTDRkt)
+
+No server and no commands: the hosting company Railway runs MijaScope for free and asks for no card. It suits a MySQL, MariaDB or PostgreSQL database that is reachable from the internet.
+
+1. Press the button and sign in with GitHub. Without it, Railway limits which databases MijaScope can reach.
+2. Choose **Deploy**. When the service is online, open its address and create the admin account right away, because the first visitor becomes the admin.
+3. Add your database, and go on from step 2 [below](#on-your-computer). For PostgreSQL, first add a variable named `SALES_DB_URL` in the service’s **Variables** tab, with the connection URL as its value, and deploy the change.
+
+After 30 days Railway’s trial ends and MijaScope stops. Choose the free plan there and deploy again within 30 more days, or Railway deletes your dashboards and settings. On the free plan MijaScope sleeps when nobody is using it and wakes in a second or two, so scheduled emails need the paid plan. [Backups and other limits on Railway](docs/deploy/install.md#15-on-railway-online-and-free)
+
+### On your computer
 
 To install [v2.20.2](https://github.com/XJOC/mijhar/releases/tag/v2.20.2) locally, start [Docker Desktop](https://www.docker.com/products/docker-desktop/). For **MySQL or MariaDB**, run the command below. For [SQLite](docs/deploy/install.md#11-sqlite-databases), use the guide’s command to mount your file and pass its location at startup. For [PostgreSQL](docs/deploy/install.md#3-settings-file), set the connection URL in `SALES_DB_URL` and add `-e SALES_DB_URL` before the image name.
 
