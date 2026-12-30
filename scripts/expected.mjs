@@ -51,9 +51,9 @@ export function expected(raw, filters) {
       const used = t => (t.max_budget ? t.spend / t.max_budget : -Infinity);
       return (used(b) - used(a) || 0) || b.spend - a.spend;
     })
-    .map(t => [t.team_alias || `Unnamed team ${t.team_id.slice(0, 8)}`, r2(t.spend),
-      t.max_budget === null ? 'No budget' : t.max_budget.toFixed(2),
+    .map(t => [t.team_alias || `Unnamed team ${t.team_id.slice(0, 8)}`,
       t.max_budget === null ? 'No budget' : t.max_budget === 0 ? 'Zero budget' : `${(100 * t.spend / t.max_budget).toFixed(1)}%`,
+      r2(t.spend), t.max_budget === null ? 'No budget' : t.max_budget.toFixed(2),
       t.max_budget === null ? '-' : t.budget_duration ?? 'Never']);
 
   const keys = [...group(src, r => r.api_key)].map(([hash, list]) => [hash, sum(list, 'spend'), list]).sort(byValueThenName).slice(0, 10)
@@ -63,7 +63,7 @@ export function expected(raw, filters) {
       const key = live ?? gone;
       const owner = live?.team_id ?? gone?.team_id;
       return [(hash === 'litellm_proxy_master_key' ? 'Master key' : key?.key_alias || key?.key_name || 'Unknown key') + (gone && !live ? ' (deleted)' : ''),
-        owner ? nameOf(owner) : 'No team', sum(list, 'api_requests'), sum(list, 'failed_requests'), r2(spend)];
+        r2(spend), owner ? nameOf(owner) : 'No team', sum(list, 'api_requests'), sum(list, 'failed_requests')];
     });
 
   const models = [...group(src, model)];
@@ -71,16 +71,16 @@ export function expected(raw, filters) {
     'Spend (USD)': [[r2(sum(src, 'spend'))]],
     'Requests': [[requests]],
     'Failed requests (%)': [[requests ? Math.round(1000 * sum(src, 'failed_requests') / requests) / 10 : 0]],
-    'Tokens, input and output': [[sum(src, 'prompt_tokens') + sum(src, 'completion_tokens')]],
+    'Tokens': [[sum(src, 'prompt_tokens') + sum(src, 'completion_tokens')]],
     'Spend per day (USD)': perDay,
     'Top 10 teams by spend (USD)': ranked([...teamSpend]),
     'Top 10 models by spend (USD)': ranked(models.map(([name, list]) => [name, sum(list, 'spend')])),
-    'Team budgets: spend counted against each budget now (USD)': budgets,
+    'Team budgets and current spend (USD)': budgets,
     'Top 10 keys by spend (USD)': keys,
     'Failed requests by model, top 10': models.map(([name, list]) => [name, sum(list, 'failed_requests')]).filter(([, v]) => v > 0).sort(byValueThenName).slice(0, 10),
     'Slowest models: average seconds per successful request': models.filter(([, list]) => sum(list, 'timed_requests') > 0)
       .map(([name, list]) => [name, sum(list, 'total_response_time_ms') / sum(list, 'timed_requests') / 1000])
-      .sort(byValueThenName).slice(0, 10).map(([name, v]) => [name, r2(v)]),
+      .sort(byValueThenName).slice(0, 10).map(([name, v]) => [name, r2(v), sum(models.find(m => m[0] === name)[1], 'timed_requests')]),
   };
 }
 

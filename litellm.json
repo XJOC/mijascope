@@ -145,7 +145,7 @@
   },
   {
    "ref": "tokens",
-   "title": "Tokens, input and output",
+   "title": "Tokens",
    "chart_type": "kpi",
    "sql_query": "WITH picked AS (\n  SELECT team_id FROM \"LiteLLM_TeamTable\" WHERE 1 = 0 [[OR lower(team_alias) = lower({{team}})]]\n  UNION\n  SELECT team_id FROM \"LiteLLM_DeletedTeamTable\" WHERE 1 = 0 [[OR lower(team_alias) = lower({{team}})]]\n),\nu AS (\n  SELECT date, api_key, model, model_group, spend, prompt_tokens, completion_tokens, api_requests, failed_requests, total_response_time_ms, timed_requests FROM \"LiteLLM_DailyUserSpend\"\n  WHERE 1 = 1 [[AND CAST({{team}} AS text) IS NULL]] [[AND date >= CAST({{start}} AS text)]] [[AND date <= CAST({{end}} AS text)]]\n  UNION ALL\n  SELECT date, api_key, model, model_group, spend, prompt_tokens, completion_tokens, api_requests, failed_requests, total_response_time_ms, timed_requests FROM \"LiteLLM_DailyTeamSpend\"\n  WHERE team_id IN (SELECT team_id FROM picked) [[AND date >= CAST({{start}} AS text)]] [[AND date <= CAST({{end}} AS text)]]\n)\nSELECT CAST(COALESCE(sum(prompt_tokens + completion_tokens), 0) AS bigint) AS \"Tokens\" FROM u",
    "builder": null,
@@ -183,7 +183,7 @@
   {
    "ref": "per_day",
    "title": "Spend per day (USD)",
-   "chart_type": "bar",
+   "chart_type": "line",
    "sql_query": "WITH picked AS (\n  SELECT team_id FROM \"LiteLLM_TeamTable\" WHERE 1 = 0 [[OR lower(team_alias) = lower({{team}})]]\n  UNION\n  SELECT team_id FROM \"LiteLLM_DeletedTeamTable\" WHERE 1 = 0 [[OR lower(team_alias) = lower({{team}})]]\n),\nu AS (\n  SELECT date, api_key, model, model_group, spend, prompt_tokens, completion_tokens, api_requests, failed_requests, total_response_time_ms, timed_requests FROM \"LiteLLM_DailyUserSpend\"\n  WHERE 1 = 1 [[AND CAST({{team}} AS text) IS NULL]] [[AND date >= CAST({{start}} AS text)]] [[AND date <= CAST({{end}} AS text)]]\n  UNION ALL\n  SELECT date, api_key, model, model_group, spend, prompt_tokens, completion_tokens, api_requests, failed_requests, total_response_time_ms, timed_requests FROM \"LiteLLM_DailyTeamSpend\"\n  WHERE team_id IN (SELECT team_id FROM picked) [[AND date >= CAST({{start}} AS text)]] [[AND date <= CAST({{end}} AS text)]]\n),\ns AS (SELECT date, sum(spend) AS spend FROM u GROUP BY date),\nedges AS (\n  SELECT CAST(date AS date) AS x FROM s\n  [[UNION ALL SELECT CAST({{start}} AS date)]]\n  [[UNION ALL SELECT CAST({{end}} AS date)]]\n),\nbounds AS (SELECT min(x) AS lo, max(x) AS hi FROM edges),\ndays AS (\n  SELECT to_char(g, 'YYYY-MM-DD') AS day\n  FROM bounds, generate_series(CAST(bounds.lo AS timestamp), CAST(bounds.hi AS timestamp), INTERVAL '1 day') AS g\n)\nSELECT days.day AS \"Day\", CAST(round(CAST(COALESCE(s.spend, 0) AS numeric), 2) AS float8) AS \"Spend (USD)\"\nFROM days LEFT JOIN s ON s.date = days.day\nORDER BY days.day",
    "builder": null,
    "rows_sql": null,
@@ -299,9 +299,9 @@
   },
   {
    "ref": "budgets",
-   "title": "Team budgets: spend counted against each budget now (USD)",
+   "title": "Team budgets and current spend (USD)",
    "chart_type": "table",
-   "sql_query": "SELECT COALESCE(NULLIF(team_alias, ''), 'Unnamed team ' || left(team_id, 8)) AS \"Team\",\n  CAST(round(CAST(spend AS numeric), 2) AS float8) AS \"Spend (USD)\",\n  CASE WHEN max_budget IS NULL THEN 'No budget' ELSE to_char(max_budget, 'FM999999990.00') END AS \"Budget (USD)\",\n  CASE WHEN max_budget IS NULL THEN 'No budget'\n       WHEN max_budget = 0 THEN 'Zero budget'\n       ELSE CAST(round(CAST(100 * spend / max_budget AS numeric), 1) AS text) || '%' END AS \"Used\",\n  CASE WHEN max_budget IS NULL THEN '-' ELSE COALESCE(budget_duration, 'Never') END AS \"Resets every\"\nFROM \"LiteLLM_TeamTable\"\nWHERE 1 = 1 [[AND lower(team_alias) = lower({{team}})]]\nORDER BY spend / NULLIF(max_budget, 0) DESC NULLS LAST, spend DESC, 1\nLIMIT 100",
+   "sql_query": "SELECT COALESCE(NULLIF(team_alias, ''), 'Unnamed team ' || left(team_id, 8)) AS \"Team\",\n  CASE WHEN max_budget IS NULL THEN 'No budget'\n       WHEN max_budget = 0 THEN 'Zero budget'\n       ELSE CAST(round(CAST(100 * spend / max_budget AS numeric), 1) AS text) || '%' END AS \"Used\",\n  CAST(round(CAST(spend AS numeric), 2) AS float8) AS \"Spend (USD)\",\n  CASE WHEN max_budget IS NULL THEN 'No budget' ELSE to_char(max_budget, 'FM999999990.00') END AS \"Budget (USD)\",\n  CASE WHEN max_budget IS NULL THEN '-' ELSE COALESCE(budget_duration, 'Never') END AS \"Resets every\"\nFROM \"LiteLLM_TeamTable\"\nWHERE 1 = 1 [[AND lower(team_alias) = lower({{team}})]]\nORDER BY spend / NULLIF(max_budget, 0) DESC NULLS LAST, spend DESC, 1\nLIMIT 100",
    "builder": null,
    "rows_sql": null,
    "visual_config": {
@@ -323,7 +323,7 @@
    "ref": "keys",
    "title": "Top 10 keys by spend (USD)",
    "chart_type": "table",
-   "sql_query": "WITH picked AS (\n  SELECT team_id FROM \"LiteLLM_TeamTable\" WHERE 1 = 0 [[OR lower(team_alias) = lower({{team}})]]\n  UNION\n  SELECT team_id FROM \"LiteLLM_DeletedTeamTable\" WHERE 1 = 0 [[OR lower(team_alias) = lower({{team}})]]\n),\nu AS (\n  SELECT date, api_key, model, model_group, spend, prompt_tokens, completion_tokens, api_requests, failed_requests, total_response_time_ms, timed_requests FROM \"LiteLLM_DailyUserSpend\"\n  WHERE 1 = 1 [[AND CAST({{team}} AS text) IS NULL]] [[AND date >= CAST({{start}} AS text)]] [[AND date <= CAST({{end}} AS text)]]\n  UNION ALL\n  SELECT date, api_key, model, model_group, spend, prompt_tokens, completion_tokens, api_requests, failed_requests, total_response_time_ms, timed_requests FROM \"LiteLLM_DailyTeamSpend\"\n  WHERE team_id IN (SELECT team_id FROM picked) [[AND date >= CAST({{start}} AS text)]] [[AND date <= CAST({{end}} AS text)]]\n),\nk AS (\n  SELECT api_key, sum(api_requests) AS requests, sum(failed_requests) AS failed, sum(spend) AS spend\n  FROM u GROUP BY api_key\n  ORDER BY sum(spend) DESC, api_key\n  LIMIT 10\n),\nn AS (\n  SELECT k.*,\n    COALESCE(\n    (SELECT NULLIF(key_alias, '') FROM \"LiteLLM_VerificationToken\" WHERE token = k.api_key),\n    (SELECT NULLIF(key_alias, '') FROM \"LiteLLM_DeletedVerificationToken\" WHERE token = k.api_key ORDER BY deleted_at DESC LIMIT 1)) AS alias,\n    COALESCE(\n    (SELECT key_name FROM \"LiteLLM_VerificationToken\" WHERE token = k.api_key),\n    (SELECT key_name FROM \"LiteLLM_DeletedVerificationToken\" WHERE token = k.api_key ORDER BY deleted_at DESC LIMIT 1)) AS masked,\n    COALESCE(\n    (SELECT team_id FROM \"LiteLLM_VerificationToken\" WHERE token = k.api_key),\n    (SELECT team_id FROM \"LiteLLM_DeletedVerificationToken\" WHERE token = k.api_key ORDER BY deleted_at DESC LIMIT 1)) AS team_id,\n    EXISTS (SELECT 1 FROM \"LiteLLM_VerificationToken\" WHERE token = k.api_key) AS live,\n    EXISTS (SELECT 1 FROM \"LiteLLM_DeletedVerificationToken\" WHERE token = k.api_key) AS gone\n  FROM k\n)\nSELECT CASE WHEN api_key = 'litellm_proxy_master_key' THEN 'Master key' ELSE COALESCE(alias, masked, 'Unknown key') END || CASE WHEN gone AND NOT live THEN ' (deleted)' ELSE '' END AS \"Key\",\n  CASE WHEN COALESCE(team_id, '') = '' THEN 'No team' ELSE COALESCE(\n    (SELECT COALESCE(NULLIF(team_alias, ''), 'Unnamed team ' || left(team_id, 8)) FROM \"LiteLLM_TeamTable\" WHERE team_id = n.team_id),\n    (SELECT COALESCE(NULLIF(team_alias, ''), 'Unnamed team ' || left(team_id, 8)) || ' (deleted)' FROM \"LiteLLM_DeletedTeamTable\" WHERE team_id = n.team_id ORDER BY deleted_at DESC LIMIT 1),\n    'Unknown team ' || left(n.team_id, 8)) END AS \"Team\",\n  CAST(requests AS bigint) AS \"Requests\",\n  CAST(failed AS bigint) AS \"Failed\",\n  CAST(round(CAST(spend AS numeric), 2) AS float8) AS \"Spend (USD)\"\nFROM n\nORDER BY spend DESC, api_key",
+   "sql_query": "WITH picked AS (\n  SELECT team_id FROM \"LiteLLM_TeamTable\" WHERE 1 = 0 [[OR lower(team_alias) = lower({{team}})]]\n  UNION\n  SELECT team_id FROM \"LiteLLM_DeletedTeamTable\" WHERE 1 = 0 [[OR lower(team_alias) = lower({{team}})]]\n),\nu AS (\n  SELECT date, api_key, model, model_group, spend, prompt_tokens, completion_tokens, api_requests, failed_requests, total_response_time_ms, timed_requests FROM \"LiteLLM_DailyUserSpend\"\n  WHERE 1 = 1 [[AND CAST({{team}} AS text) IS NULL]] [[AND date >= CAST({{start}} AS text)]] [[AND date <= CAST({{end}} AS text)]]\n  UNION ALL\n  SELECT date, api_key, model, model_group, spend, prompt_tokens, completion_tokens, api_requests, failed_requests, total_response_time_ms, timed_requests FROM \"LiteLLM_DailyTeamSpend\"\n  WHERE team_id IN (SELECT team_id FROM picked) [[AND date >= CAST({{start}} AS text)]] [[AND date <= CAST({{end}} AS text)]]\n),\nk AS (\n  SELECT api_key, sum(api_requests) AS requests, sum(failed_requests) AS failed, sum(spend) AS spend\n  FROM u GROUP BY api_key\n  ORDER BY sum(spend) DESC, api_key\n  LIMIT 10\n),\nn AS (\n  SELECT k.*,\n    COALESCE(\n    (SELECT NULLIF(key_alias, '') FROM \"LiteLLM_VerificationToken\" WHERE token = k.api_key),\n    (SELECT NULLIF(key_alias, '') FROM \"LiteLLM_DeletedVerificationToken\" WHERE token = k.api_key ORDER BY deleted_at DESC LIMIT 1)) AS alias,\n    COALESCE(\n    (SELECT key_name FROM \"LiteLLM_VerificationToken\" WHERE token = k.api_key),\n    (SELECT key_name FROM \"LiteLLM_DeletedVerificationToken\" WHERE token = k.api_key ORDER BY deleted_at DESC LIMIT 1)) AS masked,\n    COALESCE(\n    (SELECT team_id FROM \"LiteLLM_VerificationToken\" WHERE token = k.api_key),\n    (SELECT team_id FROM \"LiteLLM_DeletedVerificationToken\" WHERE token = k.api_key ORDER BY deleted_at DESC LIMIT 1)) AS team_id,\n    EXISTS (SELECT 1 FROM \"LiteLLM_VerificationToken\" WHERE token = k.api_key) AS live,\n    EXISTS (SELECT 1 FROM \"LiteLLM_DeletedVerificationToken\" WHERE token = k.api_key) AS gone\n  FROM k\n)\nSELECT CASE WHEN api_key = 'litellm_proxy_master_key' THEN 'Master key' ELSE COALESCE(alias, masked, 'Unknown key') END || CASE WHEN gone AND NOT live THEN ' (deleted)' ELSE '' END AS \"Key\",\n  CAST(round(CAST(spend AS numeric), 2) AS float8) AS \"Spend (USD)\",\n  CASE WHEN COALESCE(team_id, '') = '' THEN 'No team' ELSE COALESCE(\n    (SELECT COALESCE(NULLIF(team_alias, ''), 'Unnamed team ' || left(team_id, 8)) FROM \"LiteLLM_TeamTable\" WHERE team_id = n.team_id),\n    (SELECT COALESCE(NULLIF(team_alias, ''), 'Unnamed team ' || left(team_id, 8)) || ' (deleted)' FROM \"LiteLLM_DeletedTeamTable\" WHERE team_id = n.team_id ORDER BY deleted_at DESC LIMIT 1),\n    'Unknown team ' || left(n.team_id, 8)) END AS \"Team\",\n  CAST(requests AS bigint) AS \"Requests\",\n  CAST(failed AS bigint) AS \"Failed\"\nFROM n\nORDER BY spend DESC, api_key",
    "builder": null,
    "rows_sql": null,
    "visual_config": {
@@ -398,15 +398,13 @@
   {
    "ref": "slow",
    "title": "Slowest models: average seconds per successful request",
-   "chart_type": "hbar",
-   "sql_query": "WITH picked AS (\n  SELECT team_id FROM \"LiteLLM_TeamTable\" WHERE 1 = 0 [[OR lower(team_alias) = lower({{team}})]]\n  UNION\n  SELECT team_id FROM \"LiteLLM_DeletedTeamTable\" WHERE 1 = 0 [[OR lower(team_alias) = lower({{team}})]]\n),\nu AS (\n  SELECT date, api_key, model, model_group, spend, prompt_tokens, completion_tokens, api_requests, failed_requests, total_response_time_ms, timed_requests FROM \"LiteLLM_DailyUserSpend\"\n  WHERE 1 = 1 [[AND CAST({{team}} AS text) IS NULL]] [[AND date >= CAST({{start}} AS text)]] [[AND date <= CAST({{end}} AS text)]]\n  UNION ALL\n  SELECT date, api_key, model, model_group, spend, prompt_tokens, completion_tokens, api_requests, failed_requests, total_response_time_ms, timed_requests FROM \"LiteLLM_DailyTeamSpend\"\n  WHERE team_id IN (SELECT team_id FROM picked) [[AND date >= CAST({{start}} AS text)]] [[AND date <= CAST({{end}} AS text)]]\n)\nSELECT COALESCE(NULLIF(model_group, ''), NULLIF(model, ''), 'Unknown model') AS \"Model\",\n  CAST(round(CAST(sum(total_response_time_ms) AS numeric) / sum(timed_requests) / 1000, 2) AS float8) AS \"Seconds\"\nFROM u\nGROUP BY 1\nHAVING sum(timed_requests) > 0\nORDER BY CAST(sum(total_response_time_ms) AS numeric) / sum(timed_requests) DESC, 1\nLIMIT 10",
+   "chart_type": "table",
+   "sql_query": "WITH picked AS (\n  SELECT team_id FROM \"LiteLLM_TeamTable\" WHERE 1 = 0 [[OR lower(team_alias) = lower({{team}})]]\n  UNION\n  SELECT team_id FROM \"LiteLLM_DeletedTeamTable\" WHERE 1 = 0 [[OR lower(team_alias) = lower({{team}})]]\n),\nu AS (\n  SELECT date, api_key, model, model_group, spend, prompt_tokens, completion_tokens, api_requests, failed_requests, total_response_time_ms, timed_requests FROM \"LiteLLM_DailyUserSpend\"\n  WHERE 1 = 1 [[AND CAST({{team}} AS text) IS NULL]] [[AND date >= CAST({{start}} AS text)]] [[AND date <= CAST({{end}} AS text)]]\n  UNION ALL\n  SELECT date, api_key, model, model_group, spend, prompt_tokens, completion_tokens, api_requests, failed_requests, total_response_time_ms, timed_requests FROM \"LiteLLM_DailyTeamSpend\"\n  WHERE team_id IN (SELECT team_id FROM picked) [[AND date >= CAST({{start}} AS text)]] [[AND date <= CAST({{end}} AS text)]]\n)\nSELECT COALESCE(NULLIF(model_group, ''), NULLIF(model, ''), 'Unknown model') AS \"Model\",\n  CAST(round(CAST(sum(total_response_time_ms) AS numeric) / sum(timed_requests) / 1000, 2) AS float8) AS \"Seconds\",\n  CAST(sum(timed_requests) AS bigint) AS \"Successful requests\"\nFROM u\nGROUP BY 1\nHAVING sum(timed_requests) > 0\nORDER BY CAST(sum(total_response_time_ms) AS numeric) / sum(timed_requests) DESC, 1\nLIMIT 10",
    "builder": null,
    "rows_sql": null,
    "visual_config": {
-    "x": "Model",
-    "y": [
-     "Seconds"
-    ],
+    "x": null,
+    "y": [],
     "money": []
    },
    "filters": [
@@ -482,7 +480,7 @@
    "tab_id": null,
    "position": 5,
    "width": 12,
-   "height": 2
+   "height": 3
   },
   {
    "dashboard_ref": "litellm",
@@ -490,7 +488,7 @@
    "tab_id": null,
    "position": 6,
    "width": 12,
-   "height": 2
+   "height": 3
   },
   {
    "dashboard_ref": "litellm",
@@ -498,7 +496,7 @@
    "tab_id": null,
    "position": 7,
    "width": 12,
-   "height": 2
+   "height": 3
   },
   {
    "dashboard_ref": "litellm",
@@ -506,7 +504,7 @@
    "tab_id": null,
    "position": 8,
    "width": 12,
-   "height": 2
+   "height": 3
   },
   {
    "dashboard_ref": "litellm",
@@ -514,7 +512,7 @@
    "tab_id": null,
    "position": 9,
    "width": 12,
-   "height": 2
+   "height": 3
   },
   {
    "dashboard_ref": "litellm",
@@ -522,7 +520,7 @@
    "tab_id": null,
    "position": 10,
    "width": 12,
-   "height": 2
+   "height": 3
   }
  ]
 }

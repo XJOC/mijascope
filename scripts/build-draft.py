@@ -84,11 +84,11 @@ ORDER BY sum(spend) DESC, 1
 LIMIT 10"""
 
 BUDGETS = """SELECT COALESCE(NULLIF(team_alias, ''), 'Unnamed team ' || left(team_id, 8)) AS "Team",
-  CAST(round(CAST(spend AS numeric), 2) AS float8) AS "Spend (USD)",
-  CASE WHEN max_budget IS NULL THEN 'No budget' ELSE to_char(max_budget, 'FM999999990.00') END AS "Budget (USD)",
   CASE WHEN max_budget IS NULL THEN 'No budget'
        WHEN max_budget = 0 THEN 'Zero budget'
        ELSE CAST(round(CAST(100 * spend / max_budget AS numeric), 1) AS text) || '%' END AS "Used",
+  CAST(round(CAST(spend AS numeric), 2) AS float8) AS "Spend (USD)",
+  CASE WHEN max_budget IS NULL THEN 'No budget' ELSE to_char(max_budget, 'FM999999990.00') END AS "Budget (USD)",
   CASE WHEN max_budget IS NULL THEN '-' ELSE COALESCE(budget_duration, 'Never') END AS "Resets every"
 FROM "LiteLLM_TeamTable"
 WHERE 1 = 1 [[AND lower(team_alias) = lower({{team}})]]
@@ -119,10 +119,10 @@ n AS (
   FROM k
 )
 SELECT CASE WHEN api_key = 'litellm_proxy_master_key' THEN 'Master key' ELSE COALESCE(alias, masked, 'Unknown key') END || CASE WHEN gone AND NOT live THEN ' (deleted)' ELSE '' END AS "Key",
+  CAST(round(CAST(spend AS numeric), 2) AS float8) AS "Spend (USD)",
   CASE WHEN COALESCE(team_id, '') = '' THEN 'No team' ELSE {team_name('n.team_id')} END AS "Team",
   CAST(requests AS bigint) AS "Requests",
-  CAST(failed AS bigint) AS "Failed",
-  CAST(round(CAST(spend AS numeric), 2) AS float8) AS "Spend (USD)"
+  CAST(failed AS bigint) AS "Failed"
 FROM n
 ORDER BY spend DESC, api_key"""
 
@@ -136,7 +136,8 @@ LIMIT 10"""
 
 SLOW = f"""{USAGE}
 SELECT {MODEL} AS "Model",
-  CAST(round(CAST(sum(total_response_time_ms) AS numeric) / sum(timed_requests) / 1000, 2) AS float8) AS "Seconds"
+  CAST(round(CAST(sum(total_response_time_ms) AS numeric) / sum(timed_requests) / 1000, 2) AS float8) AS "Seconds",
+  CAST(sum(timed_requests) AS bigint) AS "Successful requests"
 FROM u
 GROUP BY 1
 HAVING sum(timed_requests) > 0
@@ -157,15 +158,15 @@ CARDS = [
          kpi('CAST(COALESCE(sum(api_requests), 0) AS bigint) AS "Requests"'), None, [], 6, 1),
     card("failed", "Failed requests (%)", "kpi",
          kpi('CAST(COALESCE(round(100.0 * sum(failed_requests) / NULLIF(sum(api_requests), 0), 1), 0) AS float8) AS "Failed (%)"'), None, [], 6, 1),
-    card("tokens", "Tokens, input and output", "kpi",
+    card("tokens", "Tokens", "kpi",
          kpi('CAST(COALESCE(sum(prompt_tokens + completion_tokens), 0) AS bigint) AS "Tokens"'), None, [], 6, 1),
-    card("per_day", "Spend per day (USD)", "bar", PER_DAY, "Day", ["Spend (USD)"], 24, 2),
-    card("by_team", "Top 10 teams by spend (USD)", "hbar", BY_TEAM, "Team", ["Spend (USD)"], 12, 2),
-    card("by_model", "Top 10 models by spend (USD)", "hbar", BY_MODEL, "Model", ["Spend (USD)"], 12, 2),
-    card("budgets", "Team budgets: spend counted against each budget now (USD)", "table", BUDGETS, None, [], 12, 2, [TEAM]),
-    card("keys", "Top 10 keys by spend (USD)", "table", KEYS, None, [], 12, 2),
-    card("failures", "Failed requests by model, top 10", "hbar", FAILURES, "Model", ["Failed requests"], 12, 2),
-    card("slow", "Slowest models: average seconds per successful request", "hbar", SLOW, "Model", ["Seconds"], 12, 2),
+    card("per_day", "Spend per day (USD)", "line", PER_DAY, "Day", ["Spend (USD)"], 24, 2),
+    card("by_team", "Top 10 teams by spend (USD)", "hbar", BY_TEAM, "Team", ["Spend (USD)"], 12, 3),
+    card("by_model", "Top 10 models by spend (USD)", "hbar", BY_MODEL, "Model", ["Spend (USD)"], 12, 3),
+    card("budgets", "Team budgets and current spend (USD)", "table", BUDGETS, None, [], 12, 3, [TEAM]),
+    card("keys", "Top 10 keys by spend (USD)", "table", KEYS, None, [], 12, 3),
+    card("failures", "Failed requests by model, top 10", "hbar", FAILURES, "Model", ["Failed requests"], 12, 3),
+    card("slow", "Slowest models: average seconds per successful request", "table", SLOW, None, [], 12, 3),
 ]
 
 placements = [{"dashboard_ref": "litellm", "question_ref": c["ref"], "tab_id": None, "position": i,

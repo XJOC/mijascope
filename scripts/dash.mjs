@@ -153,7 +153,7 @@ function againstLiteLLM(seed, got) {
   say('\n== LiteLLM API (today) vs MijaScope (filters empty) ==');
   const pairs = [['spend', own.user.meta.total_spend, kpi('Spend (USD)')], ['requests', own.user.meta.total_api_requests, kpi('Requests')],
     ['failed %', Math.round(1000 * own.user.meta.total_failed_requests / own.user.meta.total_api_requests) / 10, kpi('Failed requests (%)')],
-    ['tokens', own.user.meta.total_tokens, kpi('Tokens, input and output')]];
+    ['tokens', own.user.meta.total_tokens, kpi('Tokens')]];
   for (const [what, theirs, ours] of pairs) check(`/user/daily/activity ${what}`, Math.abs(theirs - ours) < 0.0101, `LiteLLM ${theirs}, MijaScope ${ours}`);
   const add = (map, k, v) => map.set(k, (map.get(k) ?? 0) + v);
   const perTeam = new Map(), perModel = new Map();
@@ -168,7 +168,7 @@ function againstLiteLLM(seed, got) {
     check(`/team/daily/activity spend of ${name}`, theirs !== undefined && Math.abs(theirs - spend) < 0.0101, `LiteLLM ${theirs}, MijaScope ${spend}`);
   }
   for (const [name, spend] of got.empty['Top 10 models by spend (USD)']) check(`/user/daily/activity spend of model ${name}`, Math.abs((perModel.get(name) ?? -1) - spend) < 0.0101, `LiteLLM ${perModel.get(name)}, MijaScope ${spend}`);
-  for (const [name, spend] of got.empty['Team budgets: spend counted against each budget now (USD)']) check(`/team/info spend of ${name}`, Math.abs(own.teamInfo[name].spend - spend) < 0.0101, `LiteLLM ${own.teamInfo[name].spend}, MijaScope ${spend}`);
+  for (const [name, , spend] of got.empty['Team budgets and current spend (USD)']) check(`/team/info spend of ${name}`, Math.abs(own.teamInfo[name].spend - spend) < 0.0101, `LiteLLM ${own.teamInfo[name].spend}, MijaScope ${spend}`);
 }
 
 // The request log is a third, independent source while nothing has been copied.
@@ -178,7 +178,7 @@ function againstSpendLogs(got) {
   say('\n== LiteLLM_SpendLogs ==', JSON.stringify(total));
   check('request log: spend', Math.abs(total.spend - got.empty['Spend (USD)'][0][0]) < 0.0101, `${total.spend} vs ${got.empty['Spend (USD)'][0][0]}`);
   check('request log: requests', total.requests === Number(got.empty.Requests[0][0]), `${total.requests} vs ${got.empty.Requests[0][0]}`);
-  check('request log: tokens', total.tokens === Number(got.empty['Tokens, input and output'][0][0]), `${total.tokens} vs ${got.empty['Tokens, input and output'][0][0]}`);
+  check('request log: tokens', total.tokens === Number(got.empty['Tokens'][0][0]), `${total.tokens} vs ${got.empty['Tokens'][0][0]}`);
   const perModel = logs(`COALESCE(NULLIF(model_group, ''), NULLIF(model, ''), 'Unknown model') AS model, count(*) FILTER (WHERE status = 'failure') AS failed, round((avg(request_duration_ms) FILTER (WHERE status = 'success'))::numeric / 1000, 2) AS seconds FROM "LiteLLM_SpendLogs" GROUP BY 1 ORDER BY 1`);
   say('request log per model:', JSON.stringify(perModel));
   for (const [name, failed] of got.empty['Failed requests by model, top 10']) check(`request log: failures of ${name}`, perModel.find(m => m.model === name)?.failed === Number(failed), `${perModel.find(m => m.model === name)?.failed} vs ${failed}`);
@@ -248,6 +248,8 @@ async function publicLink(want) {
   const token = url.match(/\/p\/([0-9a-f]{64})/)[1];
   check('the panel shows the link, built from the address in the browser', url.startsWith(`${ORIGIN}/p/`), url.replace(token, '<token>'));
 
+  const saved = JSON.stringify((await api('GET', '/admin/public-links')).body);
+  check('the link stores a moving period, not two fixed dates', saved.includes('@day:29') && saved.includes('@day:0'), saved.replace(/[0-9a-f]{64}/g, '<token>').slice(0, 300));
   const { c, p, ran } = await visit(url);
   await p.screenshot({ path: 'out/public-link.png' });
   await seeAll(p);
