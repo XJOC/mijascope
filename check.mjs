@@ -201,6 +201,10 @@ await shot('empty-install', true);
 
 // ---- six months of work, made by GLPI ----
 say(`seeded by GLPI: ${php('seed.php')}`);
+// GLPI 10 leaves "Root entity" out of a child entity's full name; take the name as stored.
+const WAREHOUSE = one('SELECT completename FROM glpi_entities WHERE name = "Warehouse"').replaceAll('&#62;', '>');
+SCENARIOS['entity by full name'] = { entity: WAREHOUSE };
+say(`full name of the child entity: ${WAREHOUSE}`);
 say(`states: ${table('SELECT CONCAT(status, IF(is_deleted, "d", "")), COUNT(*) FROM glpi_tickets GROUP BY 1 ORDER BY 1').map((r) => r.join(':')).join(' ')}`);
 say(`GLPI's own columns: ${table(`SELECT SUM(waiting_duration > 0), SUM(solve_delay_stat > 0), SUM(time_to_resolve IS NOT NULL),
   SUM(solvedate < date), SUM(solvedate > NOW() OR date > NOW()), SUM(status IN (5,6) AND solvedate IS NULL),
@@ -389,13 +393,16 @@ for (const theme of ['light', 'dark']) {
 // ---- names with & < > ----
 {
   const north = await run({ entity: 'North Branch' });
-  const store = await run({ entity: 'Root entity > North Branch > Warehouse' });
+  const store = await run({ entity: WAREHOUSE });
   const top = String((await run({})).late.rows[0][0]);
   say(`stored by GLPI after renaming: ${php('names.php', top)}`);
+  // A fresh start empties MijaScope's cache of results.
+  docker(['restart', 'mijascope']);
+  await healthy();
   const NEW = 'North & South <1>';
   const all = await run({});
   const renamed = await run({ entity: NEW });
-  const full = await run({ entity: `Root entity > ${NEW} > Warehouse` });
+  const full = await run({ entity: WAREHOUSE.replace('North Branch', NEW) });
   const coded = (results) => Object.entries(results).filter(([, r]) => r.error || /&#\d+;/.test(JSON.stringify(r.rows))).map(([ref, r]) => `${ref}${r.error ? ` ${r.error}` : ''}`);
   check('names with & < >: no card shows an HTML code', coded(all).length + coded(renamed).length === 0, [...coded(all), ...coded(renamed)].join(' '));
   for (const ref of ['open', 'opened', 'solved', 'on_time', 'status', 'priority', 'trend']) {
@@ -408,6 +415,8 @@ for (const theme of ['light', 'dark']) {
   const wrong = ['category', 'technician', 'late'].filter((ref) => /&#\d+;/.test(JSON.stringify(old(ref, {}))));
   say(`first file on these names: cards showing HTML codes: ${wrong.join(' ') || 'none'}; "opened" for the entity typed as "${NEW}": ${old('opened', { entity: NEW })[0][0]} (new file ${renamed.opened.rows?.[0][0]})`);
   php('names.php', 'back');
+  docker(['restart', 'mijascope']);
+  await healthy();
 }
 
 // ---- a large helpdesk: half a million tickets ----

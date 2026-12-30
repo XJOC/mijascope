@@ -3,7 +3,9 @@
 require '/var/www/glpi/vendor/autoload.php';
 
 if (class_exists(\Glpi\Kernel\Kernel::class)) {
-    (new \Glpi\Kernel\Kernel())->boot();
+    // GLPI itself reads the global $kernel.
+    $kernel = new \Glpi\Kernel\Kernel();
+    $kernel->boot();
     Session::start();
 } else {
     define('GLPI_ROOT', '/var/www/glpi');
