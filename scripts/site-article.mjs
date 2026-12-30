@@ -51,10 +51,12 @@ function bars(text) {
   return `<ul>${drawn.join('')}</ul>`;
 }
 
-// A picture in `docs/assets` comes in two files, and the page shows the one of its theme.
+// A picture in `docs/assets` comes in two files, and the page shows the one of its theme. A phone
+// gets the same screen as a phone shows it: the wide one shrinks there until nobody can read it.
 function picture(alt, name) {
-  const image = theme => `<a class="shot ${theme}" href="/docs/assets/${name}-${theme}.png">`
-    + `<img src="/docs/assets/${name}-${theme}.png" width="1600" height="900" loading="lazy" alt="${plain(alt)}"></a>`;
+  const image = theme => `<a class="shot ${theme}" href="/docs/assets/${name}-${theme}.png"><picture>`
+    + `<source media="(max-width: 600px)" srcset="/docs/assets/${name}-phone-${theme}.png" width="1170" height="2280">`
+    + `<img src="/docs/assets/${name}-${theme}.png" width="1600" height="900" loading="lazy" alt="${plain(alt)}"></picture></a>`;
   return image('light') + image('dark');
 }
 
