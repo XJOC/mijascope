@@ -168,6 +168,7 @@ async function older() {
   againstLiteLLM(seed, real);
   againstSpendLogs(real);
   readerLimits();
+  plain(seed);
   say('\nthe slowest-models card answers:', JSON.stringify(real.empty[SLOW]));
   const c = await browser.newContext({ viewport: { width: 1600, height: 2000 }, locale: 'en-US' });
   await c.addCookies(await context.cookies());
@@ -220,8 +221,8 @@ function againstLiteLLM(seed, got) {
       perKey.set(hash, [at[0] + k.metrics.spend, at[1] + k.metrics.api_requests, at[2] + k.metrics.failed_requests]);
     }
     for (const [name, m] of Object.entries(d.breakdown.model_groups ?? {})) add(failed, name, m.metrics.failed_requests);
-    // A model LiteLLM does not know has no model group.
-    for (const [name, m] of Object.entries(d.breakdown.models ?? {})) if (name === 'unknown-model') add(failed, name, m.metrics.failed_requests);
+    // A model LiteLLM does not know has no model group, only a name without a provider.
+    for (const [name, m] of Object.entries(d.breakdown.models ?? {})) if (!name.includes('/') && !(name in (d.breakdown.model_groups ?? {}))) add(failed, name || 'Unknown model', m.metrics.failed_requests);
   }
   for (const [name, spend, , requests, errors] of got.empty['Top 10 keys by spend (USD)']) {
     const alias = name.replace(' (deleted)', '');
@@ -229,6 +230,9 @@ function againstLiteLLM(seed, got) {
     const theirs = perKey.get(key?.hash) ?? [NaN, NaN, NaN];
     check(`/user/daily/activity key ${name}: spend, requests, failed`, Math.abs(theirs[0] - spend) < 0.0101 && theirs[1] === Number(requests) && theirs[2] === Number(errors), `LiteLLM ${theirs.join(' ')}, MijaScope ${spend} ${requests} ${errors}`);
   }
+  // LiteLLM's per-model breakdown has no entry for a request without a model name.
+  const unnamed = own.user.meta.total_failed_requests - [...failed.values()].reduce((a, b) => a + b, 0);
+  if (!failed.has('Unknown model') && unnamed) failed.set('Unknown model', unnamed);
   for (const [name, count] of got.empty['Failed requests by model, top 10']) check(`/user/daily/activity failed requests of ${name}`, failed.get(name) === Number(count), `LiteLLM ${failed.get(name)}, MijaScope ${count}`);
 }
 
@@ -385,6 +389,49 @@ async function publicLink(want) {
   await up();
 }
 
+// The query for people who use another tool: run by the read-only account.
+const PLAIN = { asked: readFileSync('plain.sql', 'utf8'), fixed: readFileSync('plain-fixed.sql', 'utf8') };
+const readerSql = sql => compose(['exec', '-T', '-e', `PGPASSWORD=${env.MIJASCOPE_DB_PASSWORD}`, 'db', 'psql', '-h', '127.0.0.1', '-U', 'mijascope_reader', '-d', 'litellm', '-qAtX', '-v', 'ON_ERROR_STOP=1', '-F', '|'], sql).trim();
+
+function plain(seed) {
+  say('\n== the plain query, run as mijascope_reader, real traffic ==');
+  const names = Object.fromEntries(Object.entries(seed.teams).map(([name, id]) => [id, name]));
+  const theirs = new Map();
+  for (const d of seed.own.team.results) for (const [id, e] of Object.entries(d.breakdown.entities ?? {})) {
+    const name = ['Support', 'Search', 'Marketing', 'Research'].includes(names[id]) ? names[id] : 'No team, or deleted';
+    theirs.set(name, (theirs.get(name) ?? 0) + e.metrics.spend);
+  }
+  for (const [which, sql] of Object.entries(PLAIN)) {
+    const lines = readerSql(sql);
+    say(`${which}:\n${lines}`);
+    const found = lines.split('\n').map(l => l.split('|'));
+    const ok = found.length === theirs.size && found.every(r => Math.abs(theirs.get(r.at(-2)) - Number(r.at(-1))) <= 0.0051);
+    check(`${which}: each team's spend equals /team/daily/activity`, ok, JSON.stringify([...theirs]));
+    const rounded = found.reduce((sum, r) => sum + Number(r.at(-1)), 0);
+    const exact = readerSql(sql.replace('round(sum(d.spend)::numeric, 2)', 'sum(d.spend)')).split('\n').reduce((sum, l) => sum + Number(l.split('|').at(-1)), 0);
+    check(`${which}: the unrounded rows add up to the total spend`, Math.abs(exact - seed.own.user.meta.total_spend) < 1e-6, `rows ${exact}, LiteLLM ${seed.own.user.meta.total_spend}, rounded rows add up to ${rounded.toFixed(2)}`);
+  }
+  // Two teams with one name, and a team without a name. Undone by the rollback.
+  for (const [which, sql] of Object.entries(PLAIN)) say(`${which}, with two teams named Twin and one without a name (1 USD each):\n` + psql(`BEGIN;
+    INSERT INTO "LiteLLM_TeamTable" (team_id, team_alias) VALUES ('edge-a', 'Twin'), ('edge-b', 'Twin'), ('edge-c', NULL);
+    INSERT INTO "LiteLLM_DailyTeamSpend" (id, team_id, date, api_key, model, model_group, custom_llm_provider, mcp_namespaced_tool_name, endpoint, spend, updated_at)
+      SELECT 'edge-row-' || x, x, to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD'), 'edge', 'm', 'm', 'p', '', '/x', 1, now() FROM unnest(ARRAY['edge-a', 'edge-b', 'edge-c']) AS x;
+    SET LOCAL ROLE mijascope_reader;
+    ${sql}
+    ROLLBACK;`));
+}
+
+function plainLarge() {
+  say('\n== the plain query on the large installation ==');
+  say(psql(`SELECT 'rows: ' || count(*) || ', in the last 30 days: ' || count(*) FILTER (WHERE date >= to_char((now() AT TIME ZONE 'UTC') - interval '29 days', 'YYYY-MM-DD')) FROM "LiteLLM_DailyTeamSpend";`));
+  for (const [which, sql] of Object.entries(PLAIN)) {
+    readerSql(sql);
+    const plan = readerSql(`EXPLAIN (ANALYZE, BUFFERS) ${sql}`);
+    say(`${which}:\n${plan}`);
+    check(`${which}: reads through the index on date`, /Index (Only )?Scan (using|on) "?LiteLLM_DailyTeamSpend_date_idx/.test(plan), plan.match(/Execution Time: [\d.]+ ms/)?.[0]);
+  }
+}
+
 function readerLimits() {
   say('\n== the reader account ==');
   const asReader = sql => {
@@ -437,6 +484,7 @@ async function full() {
   readerLimits();
   const refused = await api('POST', `/projects/${(await api('GET', '/admin/projects')).body[0].id}/preview-sql`, { sql: 'SELECT messages FROM "LiteLLM_SpendLogs" LIMIT 1', filters: [], values: {} });
   check('MijaScope itself cannot read messages with this account', refused.status >= 400, `${refused.status} ${JSON.stringify(refused.body)}`);
+  plain(seed);
 
   copyHistory();
   compose(['restart', 'mijascope']);
@@ -453,6 +501,7 @@ async function full() {
 
   await publicLink(expected(load(), { start: [day(29)], end: [today] }));
   await large();
+  plainLarge();
   await browser.close();
   finish();
 }

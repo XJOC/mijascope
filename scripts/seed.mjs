@@ -91,6 +91,10 @@ const listed = ok.reduce((sum, s) => sum + s.prompt * price[s.model][0] + s.comp
 const header = ok.reduce((sum, s) => sum + s.cost, 0);
 check('the price headers equal tokens times LiteLLM’s list price', Math.abs(listed - header) < 0.001, `headers ${header.toFixed(6)}, list ${listed.toFixed(6)}`);
 
+// A stored hash must not open the proxy.
+const asHash = await fetch(`${PROXY}/v1/models`, { headers: { authorization: `Bearer ${keys[0].hash}` } });
+check('a key hash is refused as a key', asHash.status === 401, `${asHash.status}`);
+
 // Wait for the writer: the daily table holds every request, then stays still.
 const counted = () => psql('SELECT COALESCE(sum(api_requests),0) || \' \' || COALESCE(sum(spend),0) FROM "LiteLLM_DailyUserSpend";');
 let before = '';
@@ -146,8 +150,5 @@ for (const name of ['Support', 'Search', 'Marketing', 'Research']) {
   const t = (await api('GET', `/team/info?team_id=${teams[name]}`)).team_info;
   own.teamInfo[name] = { spend: t.spend, max_budget: t.max_budget, budget_duration: t.budget_duration };
 }
-// A stored hash must not open the proxy.
-const asHash = await fetch(`${PROXY}/v1/models`, { headers: { authorization: `Bearer ${keys[0].hash}` } });
-check('a key hash is refused as a key', asHash.status === 401, `${asHash.status}`);
 writeFileSync('out/seed.json', JSON.stringify({ today, teams, keys: keys.filter(k => k.hash).map(({ alias, hash }) => ({ alias, hash })), sent, unknown: unknown.map(u => u.status), own, price }, null, 1));
 finish();
