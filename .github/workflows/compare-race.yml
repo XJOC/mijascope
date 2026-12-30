@@ -1,0 +1,29 @@
+# Records the frames of the film that shows both products opening the same
+# dashboard. The medians are those of the five machines of compare-dashboard.yml.
+name: record the dashboard race
+
+on:
+  push:
+    branches: [qa/dashboard-open]
+    paths: [.github/workflows/compare-race.yml, scripts/compare-race-record.mjs]
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock playwright@1.66.1
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/compare-race-record.mjs takes 2117 3687
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: takes
+          path: takes

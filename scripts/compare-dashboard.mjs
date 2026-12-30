@@ -34,7 +34,7 @@ const normal = rows => JSON.stringify(rows.map(row => row.map(cell => {
 })));
 
 // A browser with its own empty cache, signed in with the cookie of the session.
-async function person(browser, session, connection) {
+export async function person(browser, session, connection) {
   const context = await browser.newContext({ viewport: VIEW, locale: 'en-US', reducedMotion: 'reduce', storageState: session });
   const page = await context.newPage();
   const cdp = await context.newCDPSession(page);
@@ -54,7 +54,7 @@ async function person(browser, session, connection) {
   page.on('pageerror', error => traffic.problems.push(`page error: ${error.message}`));
   await cdp.send('Network.enable');
   if (connection === 'remote') await cdp.send('Network.emulateNetworkConditions', REMOTE);
-  return { context, page, traffic };
+  return { context, page, traffic, cdp };
 }
 
 async function quietNetwork(traffic) {
@@ -64,7 +64,7 @@ async function quietNetwork(traffic) {
   traffic.problems.push('the network did not go quiet');
 }
 
-async function visit({ page, traffic }, tool, url, rows, folder) {
+export async function visit({ page, traffic }, tool, url, rows, folder) {
   Object.assign(traffic, { bytes: 0, requests: 0, problems: [] });
   traffic.flying.clear();
   await page.goto(url, { waitUntil: 'commit', timeout: LIMIT_MS });
@@ -89,7 +89,7 @@ async function visit({ page, traffic }, tool, url, rows, folder) {
 }
 
 // Visits that are not timed. Every card's answer is held against MySQL's own.
-async function warmUp(browser, session, tool, url, expected, folder) {
+export async function warmUp(browser, session, tool, url, expected, folder) {
   for (let index = 0; index < WARM_UP; index += 2) {
     const someone = await person(browser, session, 'local');
     for (const at of [index, index + 1]) {
@@ -110,7 +110,7 @@ async function warmUp(browser, session, tool, url, expected, folder) {
   }
 }
 
-async function idle(name) {
+export async function idle(name) {
   for (let calm = 0, end = Date.now() + 120_000; calm < 3 && Date.now() < end; await sleep(1000)) {
     const percent = Number(docker('stats', '--no-stream', '--format', '{{.CPUPerc}}', name).replace('%', ''));
     calm = percent < 5 ? calm + 1 : 0;
@@ -271,6 +271,9 @@ function table(folders) {
   if (facts.length) console.log(`\nChromium ${facts[0].browser}; ${facts[0].mysql}\n${facts[0].tools.map(one => one.image).join(', ')}`);
 }
 
-const [command, ...rest] = process.argv.slice(2);
-if (command === 'table') table(rest);
-else await run(Number(rest[0]), rest[1], rest[2]);
+// compare-race-record.mjs imports the visit from here.
+if (process.argv[1].endsWith('compare-dashboard.mjs')) {
+  const [command, ...rest] = process.argv.slice(2);
+  if (command === 'table') table(rest);
+  else await run(Number(rest[0]), rest[1], rest[2]);
+}

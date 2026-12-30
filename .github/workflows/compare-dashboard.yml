@@ -6,6 +6,8 @@ on:
   workflow_dispatch:
   push:
     branches: [qa/dashboard-open]
+    # Ten machines for a quarter of an hour: only when asked, by touching this file.
+    paths: [.github/compare-dashboard.run]
 
 permissions:
   contents: read
