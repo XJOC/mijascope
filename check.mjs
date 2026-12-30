@@ -122,9 +122,11 @@ const plus = (date, days) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 8
 const monday = (date) => plus(date, -((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7));
 const SCENARIOS = {
   'no filters': {},
+  'preset last 90 days': { start: '@day:89', end: '@day:0' },
   'start and end': { start: day(150), end: day(60) },
   'start only': { start: day(30) },
   'end only': { end: day(100) },
+  'inside this week': { start: day(1), end: day(0) },
   'entity': { entity: 'North Branch' },
   'entity by full name': { entity: 'Root entity > North Branch > Warehouse' },
   'all three': { start: day(120), end: day(10), entity: 'North Branch' },
@@ -172,12 +174,16 @@ const PRIORITY = { 6: 'Major', 5: 'Very high', 4: 'High', 3: 'Medium', 2: 'Low',
 const users = new Map(table('SELECT id, COALESCE(NULLIF(TRIM(CONCAT(IFNULL(realname,""), " ", IFNULL(firstname,""))), ""), name) FROM glpi_users'));
 const categories = new Map(table('SELECT id, completename FROM glpi_itilcategories'));
 const entities = table('SELECT id, name, completename FROM glpi_entities');
-const period = (values) => {
-  const end = values.end ?? day(0);
-  return { first: values.start ?? plus(end, -89), end };
+// Relative words are what the screen's ready-made periods send.
+const resolve = (value) => (value?.startsWith('@day:') ? day(Number(value.slice(5))) : value);
+// With no dates chosen a card covers all time: the seeded data starts this year.
+const period = (values) => ({ first: resolve(values.start) ?? '2000-01-01', end: resolve(values.end) ?? day(0) });
+// The weekly chart: at most 26 weeks, without the running week when the period reaches beyond it.
+const chartSpan = ({ first, end }) => {
+  const next = end >= day(0) && first < monday(day(0)) ? monday(day(0)) : plus(end, 1);
+  const early = plus(monday(plus(next, -1)), -175);
+  return { from: first > early ? first : early, next };
 };
-// The weekly chart leaves out the running week when the range reaches today.
-const chartNext = ({ first, end }) => (end >= day(0) && first < monday(day(0)) ? monday(day(0)) : plus(end, 1));
 const sorted = (pairs, limit) => pairs.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, limit);
 function expected(values) {
   const { first, end } = period(values);
@@ -192,9 +198,9 @@ function expected(values) {
   const solved = `${where} AND status BETWEEN 5 AND 6 AND DATE(solvedate) BETWEEN '${first}' AND '${end}'`;
   const perDay = (column, filter) => table(`SELECT DATE(${column}), COUNT(*) FROM glpi_tickets WHERE ${filter} GROUP BY 1`);
   const weeks = new Map();
-  const last = chartNext({ first, end });
-  for (let week = monday(first); week < last; week = plus(week, 7)) weeks.set(week, [0, 0]);
-  [perDay('date', opened), perDay('solvedate', solved)].forEach((rows, i) => rows.forEach(([d, n]) => { if (d < last) weeks.get(monday(d))[i] += Number(n); }));
+  const { from, next } = chartSpan({ first, end });
+  for (let week = monday(from); week < next; week = plus(week, 7)) weeks.set(week, [0, 0]);
+  [perDay('date', opened), perDay('solvedate', solved)].forEach((rows, i) => rows.forEach(([d, n]) => { if (d >= from && d < next) weeks.get(monday(d))[i] += Number(n); }));
   const assigned = table('SELECT tickets_id, users_id FROM glpi_tickets_users WHERE type = 2');
   const grouped = new Set(table('SELECT tickets_id FROM glpi_groups_tickets WHERE type = 2').map(([id]) => id));
   const techs = new Map();
@@ -241,7 +247,7 @@ for (const [name, values] of Object.entries(SCENARIOS)) {
   if (values.entity?.includes('>')) continue;
   if (values.entity === 'No such entity') continue;
   const { first, end } = period(values);
-  const glpi = JSON.parse(php('figures.php', first, plus(end, 1), values.entity ?? '', chartNext({ first, end })));
+  const glpi = JSON.parse(php('figures.php', first, plus(end, 1), values.entity ?? '', chartSpan({ first, end }).from, chartSpan({ first, end }).next));
   const cell = (ref) => number(results[ref].rows[0]?.[0] ?? null);
   const map = (ref) => Object.fromEntries(results[ref].rows.map((r) => [r[0], number(r[1])]));
   const same = (what, ours, theirs) => check(`${name}: ${what} equals GLPI ${glpi.version}`, JSON.stringify(ours) === JSON.stringify(theirs),
@@ -279,28 +285,27 @@ for (const query of ['SELECT password FROM glpi_users LIMIT 1', 'SELECT * FROM g
 
 // ---- filtering by hand ----
 await page.goto(`${ORIGIN}/dashboards/${dashboardId}`, { waitUntil: 'networkidle' });
-try {
-  await page.getByLabel('Entity (name or full name)').fill('North Branch');
-  await page.getByRole('button', { name: 'Apply', exact: true }).click();
-  await page.waitForLoadState('networkidle');
-  await sleep(2000);
-  const card = (title) => page.locator('section[data-card]').filter({ has: page.getByText(title, { exact: true }) });
-  const shows = async (title, value) => {
-    const text = (await card(title).innerText()).replace(/\n/g, ' ');
-    check(`after typing a filter, "${title}" shows ${value}`, new RegExp(`(^|\\D)${value}(\\D|$)`).test(text), text);
-  };
-  await shows('Open tickets now', expected({ entity: 'North Branch' }).open[0][0]);
-  await page.getByLabel('Start date').fill(day(30));
-  await page.getByRole('button', { name: 'Apply', exact: true }).click();
-  await page.waitForLoadState('networkidle');
-  await sleep(2000);
-  await shows('Tickets opened', expected({ entity: 'North Branch', start: day(30) }).opened[0][0]);
-  say(`address after filtering: ${page.url().replace(ORIGIN, '')}`);
-  await shot('filtered', true);
-} catch (error) {
-  check('the filter can be typed on the dashboard', false, error.message.split('\n')[0]);
-  await shot('filtered', true);
-}
+const card = (title) => page.locator('section[data-card]').filter({ has: page.getByText(title, { exact: true }) });
+const shows = async (title, value) => {
+  await sleep(2500);
+  const text = (await card(title).innerText()).replace(/\n/g, ' ');
+  check(`on the screen "${title}" shows ${value}`, new RegExp(`(^|\\D)${value}(\\D|$)`).test(text), text);
+};
+await shows('Tickets opened', expected({}).opened[0][0]);
+await shot('all-time', true);
+await page.locator('button[aria-haspopup=dialog]').filter({ hasText: 'Period' }).click();
+await shot('period-menu');
+await page.getByRole('radio', { name: /^Last 90 days/ }).click();
+await page.waitForLoadState('networkidle');
+await shows('Tickets opened', expected(SCENARIOS['preset last 90 days']).opened[0][0]);
+const picked = page.url();
+say(`address after picking the period: ${picked.replace(ORIGIN, '')}`);
+await page.getByLabel('Entity (name or full name)').fill('North Branch');
+await page.getByRole('button', { name: 'Apply', exact: true }).click();
+await page.waitForLoadState('networkidle');
+await shows('Open tickets now', expected({ entity: 'North Branch' }).open[0][0]);
+await shows('Tickets opened', expected({ ...SCENARIOS['preset last 90 days'], entity: 'North Branch' }).opened[0][0]);
+await shot('filtered', true);
 
 // ---- pictures ----
 for (const theme of ['light', 'dark']) {
@@ -308,7 +313,7 @@ for (const theme of ['light', 'dark']) {
     ['phone-', { viewport: { width: 390, height: 760 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }]]) {
     const view = await browser.newContext({ ...options, locale: 'en-US', colorScheme: theme, storageState: await context.storageState() });
     const tab = await view.newPage();
-    await tab.goto(`${ORIGIN}/dashboards/${dashboardId}`, { waitUntil: 'networkidle' });
+    await tab.goto(picked, { waitUntil: 'networkidle' });
     await sleep(3500);
     await tab.screenshot({ path: `out/glpi-${kind}${theme}.png` });
     const alerts = await tab.locator('section[data-card] [role=alert]').count();
@@ -338,13 +343,13 @@ ANALYZE TABLE glpi_tickets, glpi_tickets_users, glpi_groups_tickets;`);
 say(`\nlarge: ${table('SELECT (SELECT COUNT(*) FROM glpi_tickets), (SELECT COUNT(*) FROM glpi_tickets_users), (SELECT COUNT(*) FROM glpi_groups_tickets), (SELECT COUNT(*) FROM glpi_tickets WHERE status < 5)')[0].join(' ')} (tickets, people links, group links, open)`);
 docker(['restart', 'mijascope']);
 await healthy();
-for (const [name, values] of [['no filters', {}], ['entity', { entity: 'North Branch' }], ['all three', SCENARIOS['all three']], ['two years', { start: day(730) }]]) {
+for (const [name, values] of [['no filters', {}], ['last 90 days', SCENARIOS['preset last 90 days']], ['entity', { entity: 'North Branch' }], ['all three', SCENARIOS['all three']]]) {
   const results = await run(values);
   say(`large, ${name}: ${Object.entries(results).map(([ref, r]) => `${ref} ${r.error ? `ERROR ${r.error}` : `${r.ms} ms`}`).join(', ')}`);
   const slow = Object.entries(results).filter(([, r]) => r.error || r.ms > 2000);
   const seen = slow.map(([ref, r]) => `${ref} ${r.error ?? `${r.ms} ms`}`).join(', ');
-  // A two year range reads about 200,000 rows twice through GLPI's date indexes; its time is reported, not judged.
-  if (name === 'two years') check(`large, ${name}: no card fails`, slow.every(([, r]) => !r.error), seen);
+  // With no period the cards read every ticket: the time is reported, only an error fails.
+  if (!values.start) check(`large, ${name}: no card fails`, slow.every(([, r]) => !r.error), seen);
   else check(`large, ${name}: every card under 2 seconds`, slow.length === 0, seen);
 }
 await page.goto(`${ORIGIN}/dashboards/${dashboardId}`, { waitUntil: 'networkidle' });

@@ -3,15 +3,10 @@ import json
 import pathlib
 
 FILTERS = {
-    "start": {"name": "start", "label": "Start date", "kind": "date", "multiple": False, "allowed_values": []},
+    "start": {"name": "start", "label": "Start date", "kind": "date", "multiple": False, "allowed_values": [], "range_to": "end"},
     "end": {"name": "end", "label": "End date", "kind": "date", "multiple": False, "allowed_values": []},
     "entity": {"name": "entity", "label": "Entity (name or full name)", "kind": "text", "multiple": False, "allowed_values": []},
 }
-
-# A date not chosen falls back to the 90 days that end on the chosen end date or today.
-END = "CAST(COALESCE(NULL [[, {{end}}]], CURDATE()) AS DATE)"
-FIRST = f"CAST(COALESCE(NULL [[, {{{{start}}}}]], DATE_SUB({END}, INTERVAL 89 DAY)) AS DATE)"
-NEXT = f"DATE_ADD({END}, INTERVAL 1 DAY)"
 
 # The chosen entity and everything below it, as GLPI's "see child entities" does.
 ENTITY = (
@@ -22,8 +17,13 @@ ENTITY = (
 LIVE = f"t.is_deleted = 0 {ENTITY}"
 # Status numbers of CommonITILObject: everything except Solved (5) and Closed (6) is open.
 OPEN = f"{LIVE} AND t.status IN (1, 10, 2, 3, 4)"
-OPENED = f"{LIVE} AND t.date >= {FIRST} AND t.date < {NEXT}"
-SOLVED = f"{LIVE} AND t.status IN (5, 6) AND t.solvedate >= {FIRST} AND t.solvedate < {NEXT}"
+# With no period chosen both blocks drop out and the card covers all time.
+UNTIL = "DATE_ADD(CAST({{end}} AS DATE), INTERVAL 1 DAY)"
+OPENED = f"{LIVE} [[AND t.date >= CAST({{{{start}}}} AS DATE)]] [[AND t.date < {UNTIL}]]"
+SOLVED = (
+    f"{LIVE} AND t.status IN (5, 6) AND t.solvedate IS NOT NULL "
+    f"[[AND t.solvedate >= CAST({{{{start}}}} AS DATE)]] [[AND t.solvedate < {UNTIL}]]"
+)
 
 PERSON = "COALESCE(NULLIF(TRIM(CONCAT_WS(' ', u.realname, u.firstname)), ''), u.name)"
 GROUP_ONLY = (
@@ -36,18 +36,25 @@ def week_of(column):
     return f"DATE_SUB(DATE({column}), INTERVAL WEEKDAY({column}) DAY)"
 
 
-MONDAY = "DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)"
-CHART_NEXT = f"IF({END} >= CURDATE() AND {FIRST} < {MONDAY}, {MONDAY}, {NEXT})"
+# The weekly chart shows at most 26 weeks of the period and stops before the running
+# week, unless the chosen period lies inside that week.
+END = "CAST(COALESCE(NULL [[, {{end}}]], CURDATE()) AS DATE)"
+START = "CAST(COALESCE(NULL [[, {{start}}]], '1970-01-02') AS DATE)"
+MONDAY = week_of("CURDATE()")
+CHART_NEXT = f"IF({END} >= CURDATE() AND {START} < {MONDAY}, {MONDAY}, DATE_ADD({END}, INTERVAL 1 DAY))"
+LAST_WEEK = week_of(f"DATE_SUB({CHART_NEXT}, INTERVAL 1 DAY)")
+CHART_FIRST = f"GREATEST({START}, DATE_SUB({LAST_WEEK}, INTERVAL 25 WEEK))"
+IN_CHART = "t.{column} >= " + CHART_FIRST + " AND t.{column} < " + CHART_NEXT
 TREND = f"""WITH RECURSIVE weeks AS (
-  SELECT DATE_SUB({FIRST}, INTERVAL WEEKDAY({FIRST}) DAY) AS week_start
+  SELECT {week_of(CHART_FIRST)} AS week_start
   UNION ALL
   SELECT DATE_ADD(week_start, INTERVAL 7 DAY) FROM weeks WHERE DATE_ADD(week_start, INTERVAL 7 DAY) < {CHART_NEXT}
 ),
 opened AS (
-  SELECT {week_of('t.date')} AS week_start, COUNT(*) AS n FROM glpi_tickets AS t WHERE {OPENED} GROUP BY 1
+  SELECT {week_of('t.date')} AS week_start, COUNT(*) AS n FROM glpi_tickets AS t WHERE {OPENED} AND {IN_CHART.format(column='date')} GROUP BY 1
 ),
 solved AS (
-  SELECT {week_of('t.solvedate')} AS week_start, COUNT(*) AS n FROM glpi_tickets AS t WHERE {SOLVED} GROUP BY 1
+  SELECT {week_of('t.solvedate')} AS week_start, COUNT(*) AS n FROM glpi_tickets AS t WHERE {SOLVED} AND {IN_CHART.format(column='solvedate')} GROUP BY 1
 )
 SELECT CAST(w.week_start AS CHAR) AS `Week`, COALESCE(o.n, 0) AS `Opened`, COALESCE(s.n, 0) AS `Solved`
 FROM weeks AS w
@@ -69,7 +76,7 @@ CARDS = [
     ("on_time", "Solved on time (%)", "kpi", None, [], 6, 1, PERIOD_F,
      "SELECT ROUND(100 * SUM(t.solvedate <= t.time_to_resolve) / NULLIF(COUNT(*), 0), 1) AS `On time %` "
      f"FROM glpi_tickets AS t WHERE {SOLVED} AND t.time_to_resolve IS NOT NULL HAVING COUNT(*) > 0"),
-    ("trend", "Opened and solved per week", "line", "Week", ["Opened", "Solved"], 16, 2, PERIOD_F, TREND),
+    ("trend", "Opened and solved per week (up to 26 weeks)", "line", "Week", ["Opened", "Solved"], 16, 2, PERIOD_F, TREND),
     ("status", "Open tickets by status", "hbar", "Status", ["Open tickets"], 8, 2, NOW_F,
      "SELECT CASE t.status WHEN 1 THEN 'New' WHEN 10 THEN 'Approval' WHEN 2 THEN 'Processing (assigned)' "
      "WHEN 3 THEN 'Processing (planned)' ELSE 'Pending' END AS `Status`, COUNT(*) AS `Open tickets` "
@@ -120,7 +127,7 @@ def build():
         "version": 1, "grid": 24, "engine": "mysql",
         "dashboard": {
             "ref": "glpi", "title": "GLPI helpdesk",
-            "description": "Open-ticket cards show the state now. The others use your dates, or the last 90 days.",
+            "description": "Open-ticket cards show the state now. The others follow the period.",
             "filters": list(FILTERS.values()),
         },
         "questions": questions,
