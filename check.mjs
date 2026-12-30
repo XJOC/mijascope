@@ -28,7 +28,7 @@ const php = (script, ...args) => compose(['exec', '-T', '-u', 'www-data', 'glpi'
 mkdirSync('out', { recursive: true });
 say(`database ${one('SELECT VERSION()')}, time zone ${one('SELECT @@global.time_zone')} / ${one('SELECT @@system_time_zone')}`);
 sql(readFileSync('reader.sql', 'utf8').replace('change-this-password', READER));
-docker(['run', '-d', '--name', 'mijascope', '--network', 'glpi_default', '-p', '127.0.0.1:8080:8080', '-v', 'mijascope-data:/var/lib/mijhar', IMAGE]);
+docker(['run', '-d', '--name', 'mijascope', '--restart', 'unless-stopped', '--network', 'glpi_default', '-p', '127.0.0.1:8080:8080', '-v', 'mijascope-data:/var/lib/mijhar', IMAGE]);
 const healthy = async () => {
   for (let i = 0; i < 200; i += 1) {
     if ((await fetch(`${ORIGIN}/api/v1/health`).catch(() => null))?.ok) return;
