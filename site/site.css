@@ -125,7 +125,7 @@ section[id] { scroll-margin-block-start: var(--l); }
 h2:lang(en) { letter-spacing: -.035em; }
 h2:lang(ar) { line-height: 1.45; }
 .install h2 { margin-block-end: 32px; }
-.install h3 { font-size: 1.625rem; line-height: 1.4; }
+.install h3 { font-size: 1.625rem; line-height: 1.4; text-wrap: balance; }
 .views { display: flex; align-items: stretch; flex-wrap: wrap; gap: var(--s) var(--xl); }
 .views button { min-height: 48px; border-block-end: 2px solid transparent; color: var(--body); font-weight: 500; font-size: var(--copy); }
 .views button[aria-pressed="true"] { color: var(--accent); border-color: currentColor; }
