@@ -80,7 +80,11 @@ const DATABASES = {
   cockroach: { ...pgBase, label: 'CockroachDB', image: 'cockroachdb/cockroach:v26.4.3', port: 26257, admin: ['owner', ROOT],
     env: { COCKROACH_DATABASE: 'shop', COCKROACH_USER: 'owner', COCKROACH_PASSWORD: ROOT },
     command: ['start-single-node', '--accept-sql-without-tls'],
-    browserFix: [{ why: 'as the admin: ALTER ROLE reader SET allow_unsafe_internals = true', sql: ['ALTER ROLE reader SET allow_unsafe_internals = true'] }] },
+    browserFix: [
+      { why: 'as the admin: ALTER ROLE reader SET allow_unsafe_internals = true', sql: ['ALTER ROLE reader SET allow_unsafe_internals = true'] },
+      // A table without statistics has NULL where MijaScope reads its row count.
+      { why: 'that, and as the admin: ANALYZE orders', sql: ['ANALYZE orders'], show: 'SET allow_unsafe_internals = true; SELECT c.relname, c.reltuples::bigint IS NULL AS no_row_count FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = \'public\' AND c.relname = \'orders\'' },
+    ] },
   questdb: { ...pgBase, label: 'QuestDB', image: 'questdb/questdb:10.4.0', port: 8812, db: 'qdb', admin: ['admin', ROOT], column: 'ordered_at', money: 'm',
     env: { QDB_PG_USER: 'admin', QDB_PG_PASSWORD: ROOT, QDB_PG_READONLY_USER_ENABLED: 'true', QDB_PG_READONLY_USER: 'reader', QDB_PG_READONLY_PASSWORD: READ },
     create: ['CREATE TABLE IF NOT EXISTS orders (id INT, ordered_at TIMESTAMP, amount DECIMAL(10,2), city VARCHAR, paid BOOLEAN) TIMESTAMP(ordered_at) PARTITION BY MONTH WAL'],
@@ -103,7 +107,8 @@ const DATABASES = {
   cedardb: { ...pgBase, label: 'CedarDB', image: 'cedardb/cedardb:v2026-12-21', port: 5432, admin: ['admin', ROOT], reader: ['admin', ROOT], accounts: [],
     accountNote: 'the superuser: the Community edition refuses GRANT without a licence',
     tries: [`CREATE USER reader WITH PASSWORD '${READ}'`, 'GRANT SELECT ON orders TO reader'],
-    env: { CEDAR_USER: 'admin', CEDAR_PASSWORD: ROOT, CEDAR_DB: 'shop' } },
+    env: { CEDAR_USER: 'admin', CEDAR_PASSWORD: ROOT, CEDAR_DB: 'shop' },
+    corrections: [{ why: '?sslmode=disable at the end of the URL', params: 'sslmode=disable' }] },
   'greptime-pg': { ...greptime, kind: 'postgres', port: 4003, schema: 'shop' },
   timescale: { ...pgBase, label: 'TimescaleDB', image: 'timescale/timescaledb:2.32.3-pg18', port: 5432, admin: ['postgres', ROOT],
     env: { POSTGRES_PASSWORD: ROOT, POSTGRES_DB: 'shop' },
@@ -436,7 +441,12 @@ if (connected) {
   };
   await step(STEP[2], browse);
   for (const fix of verdict[STEP[2]] === 'FAIL' ? db.browserFix ?? [] : []) {
+    if (verdict[STEP[2]] === 'PASS') break;
+    const look = label => { if (fix.show) try { out(`INFO ${label}: ${short(admin(fix.show), 200)}`); } catch (error) { out(`INFO ${label}: ${why(error)}`); } };
+    look('orders has no row count (t or f) before this correction');
     try { for (const statement of fix.sql) admin(statement); } catch (error) { out(`INFO correction "${fix.why}" was refused: ${why(error)}`); continue; }
+    await sleep(10000);
+    look('orders has no row count (t or f) after it');
     // A save closes the pool, so the next request opens a new session.
     project = await must('PUT', `/admin/projects/${project.id}`, projectBody('shop', false));
     await step(STEP[2], async () => {
