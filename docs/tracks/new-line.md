@@ -8,6 +8,7 @@
 - `site/previews/card{,-ar}.png`: صورتا المشاركة.
 - `README.md` و`README.ar.md`: أول سطرين وجملة المقارنة.
 - `docs/metabase-comparison{,.ar}.md` و`docs/metabase-comparison.csv` و`docs/dashboard-open.csv`: سعر الخادم الصغير، وزمن فتح اللوحة.
+- `docs/dashboard-tools-compared{,.ar}.md`: ذاكرة Grafana بإضافة واحدة، والإحالة إلى زمن فتح اللوحة.
 - `scripts/compare-dashboard*.mjs` و`.github/workflows/compare-dashboard.yml`: سكربت القياس من فرع `qa/dashboard-open`.
 - `docs/launch-plan.md`، و`docs/reports/new-line.md`، وهذا الملف.
 

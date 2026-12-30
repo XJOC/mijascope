@@ -1,4 +1,4 @@
-# MijaScope or Metabase? What each needs to run
+# MijaScope or Metabase? Speed and memory, measured
 
 [العربية](metabase-comparison.ar.md)
 
@@ -16,20 +16,20 @@ How long a dashboard takes to open, and what each tool needs to run. We took the
 | Later visit, browser on the server | **1.56 s** (1.43–1.81) | **1.78 s** (1.62–2.42) |
 | Five people at once, small server | **4.76 s** (3.64–5.92) | **9.66 s** (7.52–12.64) |
 
-The gap is widest on a first visit, when the browser downloads 0.5 MB for MijaScope and 3.0 MB for Metabase. On later visits the two are close. With five people we count until the last of them has the whole dashboard. That small server had 1 processor, with 1 GB of memory for MijaScope and 2 GB for Metabase, which does not start with less.
+For one person, the gap is widest on a first visit, when the browser downloads 0.5 MB for MijaScope and 3.0 MB for Metabase. On later visits the two are close. The five people are all on a first visit, and we count until the last of them has the whole dashboard. Their small server had 1 processor, with 1 GB of memory for MijaScope and 2 GB for Metabase, which did not start with 1 GB.
 
 ### What each needs to run
 
-| | CPU | MijaScope v2.20.0 | Metabase v0.66.3.5 |
-| --- | --- | ---: | ---: |
-| Download | amd64 | **17.71 MB** | **866.72 MB** |
-| Download | arm64 | **16.88 MB** | **866.65 MB** |
-| First start | amd64 | **0.31 s** (0.18–0.72) | **38.3 s** (32.3–47.7) |
-| First start | arm64 | **0.26 s** (0.19–0.38) | **38.9 s** (35.6–39.9) |
-| Restart | amd64 | **0.15 s** (0.11–0.18) | **25.0 s** (19.2–32.0) |
-| Restart | arm64 | **0.13 s** (0.11–0.14) | **28.3 s** (25.9–28.6) |
-| Memory at rest | amd64 | **15.6 MiB** (15.4–16.6) | **1,736 MiB** (1,640–1,876) |
-| Memory at rest | arm64 | **13.8 MiB** (13.7–14.3) | **1,778 MiB** (1,638–1,873) |
+| | MijaScope v2.20.0 | Metabase v0.66.3.5 |
+| --- | ---: | ---: |
+| Download on amd64 | **17.71 MB** | **866.72 MB** |
+| Download on arm64 | **16.88 MB** | **866.65 MB** |
+| First start on amd64 | **0.31 s** (0.18–0.72) | **38.3 s** (32.3–47.7) |
+| First start on arm64 | **0.26 s** (0.19–0.38) | **38.9 s** (35.6–39.9) |
+| Restart on amd64 | **0.15 s** (0.11–0.18) | **25.0 s** (19.2–32.0) |
+| Restart on arm64 | **0.13 s** (0.11–0.14) | **28.3 s** (25.9–28.6) |
+| Memory at rest on amd64 | **15.6 MiB** (15.4–16.6) | **1,736 MiB** (1,640–1,876) |
+| Memory at rest on arm64 | **13.8 MiB** (13.7–14.3) | **1,778 MiB** (1,638–1,873) |
 
 ### On a server with 1 or 2 GB of memory
 
