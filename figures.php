@@ -42,7 +42,7 @@ $out = [
     'version' => GLPI_VERSION,
     'open' => count_of($open),
     'open_card' => (int) \Glpi\Dashboard\Provider::nbTicketsGeneric('notold')['number'],
-    'late' => array_values(array_map(fn ($row) => (int) $row['id'], search([$open, is(82, 1)])['rows'] ?? [])),
+    'late' => array_values(array_map(fn ($row) => (int) ($row['id'] ?? $row['raw']['id']), search([$open, is(82, 1)])['rows'] ?? [])),
     'late_card' => (int) \Glpi\Dashboard\Provider::nbTicketsGeneric('late')['number'],
     'opened' => count_of(...$opened),
     'solved' => count_of(...$solved),

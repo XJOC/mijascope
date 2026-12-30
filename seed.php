@@ -15,7 +15,7 @@ function clock(int $ts): string
 }
 function make(string $class, array $input): int
 {
-    $id = (new $class())->add($input);
+    $id = (new $class())->add(web($input));
     if (!$id) {
         throw new RuntimeException("GLPI did not add a $class: " . json_encode($input) . json_encode($_SESSION['MESSAGE_AFTER_REDIRECT'] ?? []));
     }
@@ -24,7 +24,7 @@ function make(string $class, array $input): int
 function change(int $id, array $input, int $ts): void
 {
     clock($ts);
-    if (!(new Ticket())->update(['id' => $id] + $input)) {
+    if (!(new Ticket())->update(web(['id' => $id] + $input))) {
         throw new RuntimeException("GLPI did not update ticket $id: " . json_encode($input));
     }
 }

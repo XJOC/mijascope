@@ -8,11 +8,17 @@ FILTERS = {
     "entity": {"name": "entity", "label": "Entity (name or full name)", "kind": "text", "multiple": False, "allowed_values": []},
 }
 
+def plain(text):
+    """GLPI 10, and databases upgraded from it, keep & < > in names as HTML codes."""
+    return f"REPLACE(REPLACE(REPLACE({text}, '&#62;', '>'), '&#60;', '<'), '&#38;', '&')"
+
+
 # The chosen entity and everything below it, as GLPI's "see child entities" does.
 ENTITY = (
     "[[AND t.entities_id IN (SELECT c.id FROM glpi_entities AS p JOIN glpi_entities AS c "
-    "ON c.id = p.id OR LEFT(c.completename, CHAR_LENGTH(p.completename) + 3) = CONCAT(p.completename, ' > ') "
-    "WHERE p.name = {{entity}} OR p.completename = {{entity}})]]"
+    f"ON c.id = p.id OR LEFT({plain('c.completename')}, CHAR_LENGTH({plain('p.completename')}) + 3) "
+    f"= CONCAT({plain('p.completename')}, ' > ') "
+    f"WHERE {plain('p.name')} = {{{{entity}}}} OR {plain('p.completename')} = {{{{entity}}}})]]"
 )
 LIVE = f"t.is_deleted = 0 {ENTITY}"
 # Status numbers of CommonITILObject: everything except Solved (5) and Closed (6) is open.
@@ -102,7 +108,7 @@ CARDS = [
      "WHEN 2 THEN 'Low' WHEN 1 THEN 'Very low' ELSE 'No priority' END AS `Priority`, COUNT(*) AS `Open tickets` "
      f"FROM glpi_tickets AS t WHERE {OPEN} GROUP BY t.priority ORDER BY t.priority DESC"),
     ("technician", "Open tickets by technician", "table", None, [], 8, 3, NOW_F,
-     f"SELECT CASE WHEN u.id IS NULL THEN {GROUP_ONLY} ELSE {PERSON} END AS `Technician`, "
+     f"SELECT CASE WHEN u.id IS NULL THEN {GROUP_ONLY} ELSE {plain(PERSON)} END AS `Technician`, "
      "COUNT(DISTINCT t.id) AS `Open`, "
      "COUNT(DISTINCT CASE WHEN t.status <> 4 AND t.time_to_resolve < NOW() THEN t.id END) AS `Late` "
      "FROM glpi_tickets AS t "
@@ -110,16 +116,16 @@ CARDS = [
      f"LEFT JOIN glpi_users AS u ON u.id = a.users_id WHERE {OPEN} "
      "GROUP BY u.id, `Technician` ORDER BY `Open` DESC, `Technician` LIMIT 100"),
     ("category", "Tickets opened by category", "hbar", "Category", ["Tickets"], 8, 3, PERIOD_F,
-     "SELECT IF(r.place <= 7, r.name, 'Other categories') AS `Category`, CAST(SUM(r.n) AS UNSIGNED) AS `Tickets` FROM ("
+     f"SELECT IF(r.place <= 7, {plain('r.name')}, 'Other categories') AS `Category`, CAST(SUM(r.n) AS UNSIGNED) AS `Tickets` FROM ("
      "SELECT COALESCE(c.completename, 'No category') AS name, COUNT(*) AS n, "
      "ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC, COALESCE(c.completename, 'No category')) AS place "
      f"FROM glpi_tickets AS t LEFT JOIN glpi_itilcategories AS c ON c.id = t.itilcategories_id WHERE {OPENED} "
      "GROUP BY t.itilcategories_id, c.completename) AS r GROUP BY `Category` ORDER BY MIN(r.place)"),
     ("late", "Most overdue open tickets", "table", None, [], 24, 3, NOW_F,
      "SELECT t.id AS `Number`, TIMESTAMPDIFF(DAY, t.time_to_resolve, NOW()) AS `Days late`, "
-     "COALESCE(NULLIF(t.name, ''), 'No title') AS `Title`, "
-     "COALESCE(c.completename, 'No category') AS `Category`, "
-     f"COALESCE((SELECT GROUP_CONCAT({PERSON} ORDER BY u.realname, u.firstname SEPARATOR ', ') "
+     f"""{plain("COALESCE(NULLIF(t.name, ''), 'No title')")} AS `Title`, """
+     f"""{plain("COALESCE(c.completename, 'No category')")} AS `Category`, """
+     f"COALESCE((SELECT GROUP_CONCAT({plain(PERSON)} ORDER BY u.realname, u.firstname SEPARATOR ', ') "
      "FROM glpi_tickets_users AS a JOIN glpi_users AS u ON u.id = a.users_id "
      f"WHERE a.tickets_id = t.id AND a.type = 2), {GROUP_ONLY}) AS `Technician` "
      "FROM glpi_tickets AS t LEFT JOIN glpi_itilcategories AS c ON c.id = t.itilcategories_id "

@@ -4,6 +4,8 @@
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync } from 'node:fs';
+import { connect } from 'node:net';
+import { networkInterfaces } from 'node:os';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
 
@@ -11,7 +13,11 @@ const ORIGIN = 'http://127.0.0.1:8080';
 const IMAGE = 'ghcr.io/xjoc/mijhar:v2.20.2';
 const CLIENT = process.env.DB_CLIENT;
 const ROOT = process.env.DB_ROOT;
-const READER = `Read-${randomBytes(12).toString('hex')}-1a`;
+// "native": the database is the machine's own server and MijaScope shares its network.
+const NATIVE = process.env.MODE === 'native';
+// Set when the workflow already made the reading account with a stranger's commands.
+const MADE = process.env.READER_PASSWORD;
+const READER = MADE || `Read-${randomBytes(12).toString('hex')}-1a`;
 const ADMIN = { name: 'Test Admin', email: 'admin@example.com', password: `Try-${randomBytes(12).toString('hex')}-1a` };
 
 let failed = 0;
@@ -20,15 +26,20 @@ const check = (what, ok, seen = '') => { say(`${ok ? 'ok  ' : 'FAIL'} ${what}${s
 const docker = (args, input) => execFileSync('docker', args, { input, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], maxBuffer: 64e6 }).trim();
 const compose = (args, input) => docker(['compose', ...args], input);
 const sql = (query, user = 'root', password = ROOT) =>
-  compose(['exec', '-T', '-e', `MYSQL_PWD=${password}`, 'db', CLIENT, `-u${user}`, '-h127.0.0.1', '--default-character-set=utf8mb4', '-N', '-B', 'glpi'], query);
+{
+  const args = [`-u${user}`, '-h127.0.0.1', '--default-character-set=utf8mb4', '-N', '-B', 'glpi'];
+  if (!NATIVE) return compose(['exec', '-T', '-e', `MYSQL_PWD=${password}`, 'db', CLIENT, ...args], query);
+  return execFileSync(CLIENT, args, { input: query, env: { ...process.env, MYSQL_PWD: password }, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], maxBuffer: 64e6 }).trim();
+};
 const table = (query) => { const out = sql(query); return out === '' ? [] : out.split('\n').map((line) => line.split('\t')); };
 const one = (query) => table(query)[0][0];
-const php = (script, ...args) => compose(['exec', '-T', '-u', 'www-data', 'glpi', 'php', `/tmp/glpi-check/${script}`, ...args]).split('\n').at(-1);
+const php = (script, ...args) => docker([...(NATIVE ? ['exec'] : ['compose', 'exec', '-T']), '-u', 'www-data', 'glpi', 'php', `/tmp/glpi-check/${script}`, ...args]).split('\n').at(-1);
 
 mkdirSync('out', { recursive: true });
 say(`database ${one('SELECT VERSION()')}, time zone ${one('SELECT @@global.time_zone')} / ${one('SELECT @@system_time_zone')}`);
-sql(readFileSync('reader.sql', 'utf8').replace('change-this-password', READER));
-docker(['run', '-d', '--name', 'mijascope', '--restart', 'unless-stopped', '--network', 'glpi_default', '-p', '127.0.0.1:8080:8080', '-v', 'mijascope-data:/var/lib/mijhar', IMAGE]);
+if (!MADE) sql(readFileSync('reader.sql', 'utf8').replace('change-this-password', READER));
+const NETWORK = NATIVE ? ['--network', 'host', '-e', 'BIND_ADDR=127.0.0.1:8080'] : ['--network', 'glpi_default', '-p', '127.0.0.1:8080:8080'];
+docker(['run', '-d', '--name', 'mijascope', '--restart', 'unless-stopped', ...NETWORK, '-v', 'mijascope-data:/var/lib/mijhar', IMAGE]);
 const healthy = async () => {
   for (let i = 0; i < 200; i += 1) {
     if ((await fetch(`${ORIGIN}/api/v1/health`).catch(() => null))?.ok) return;
@@ -37,6 +48,26 @@ const healthy = async () => {
   throw new Error(docker(['logs', 'mijascope']));
 };
 await healthy();
+
+if (NATIVE) {
+  const answers = (host, port) => new Promise((done) => {
+    const socket = connect({ host, port });
+    const end = (seen) => { socket.destroy(); done(seen); };
+    socket.setTimeout(3000, () => end('timeout'));
+    socket.on('connect', () => end('open'));
+    socket.on('error', (error) => end(error.code));
+  });
+  say(execFileSync('sudo', ['ss', '-ltnp'], { encoding: 'utf8' }).split('\n').filter((l) => /:(8080|3306) /.test(l)).join('\n'));
+  check('port 8080 answers on 127.0.0.1', (await answers('127.0.0.1', 8080)) === 'open');
+  const others = Object.values(networkInterfaces()).flat().map((a) => a.address).filter((a) => a !== '127.0.0.1' && !a.startsWith('fe80'));
+  for (const address of others) {
+    const seen = await answers(address, 8080);
+    check(`port 8080 does not answer on ${address}`, seen !== 'open', seen);
+  }
+  // Control: GLPI listens on every address, so the same probe must find it.
+  const outside = others.find((a) => a.includes('.'));
+  check(`the same probe finds GLPI's port 80 on ${outside}`, (await answers(outside, 80)) === 'open');
+}
 
 // ---- what a person does on the screens ----
 const browser = await chromium.launch();
@@ -55,7 +86,7 @@ try {
   await page.waitForLoadState('networkidle');
   await page.getByRole('link', { name: 'Add database' }).first().click();
   await page.getByLabel('Name', { exact: true }).fill('GLPI');
-  await page.getByLabel('Host', { exact: true }).fill('db');
+  await page.getByLabel('Host', { exact: true }).fill(NATIVE ? '127.0.0.1' : 'db');
   await page.getByLabel('Port', { exact: true }).fill('3306');
   await page.getByLabel('User', { exact: true }).fill('mijascope');
   await page.getByLabel('Password', { exact: true }).fill(READER);
@@ -179,11 +210,14 @@ docker(['restart', 'mijascope']);
 await healthy();
 
 // ---- the same figures, asked from the database in another way ----
+const decoded = (text) => text.replaceAll('&#62;', '>').replaceAll('&#60;', '<').replaceAll('&#38;', '&');
+const decodedKeys = (object) => Object.fromEntries(Object.entries(object).map(([k, v]) => [decoded(k), v]));
 const STATUS = { 1: 'New', 10: 'Approval', 2: 'Processing (assigned)', 3: 'Processing (planned)', 4: 'Pending' };
 const PRIORITY = { 6: 'Major', 5: 'Very high', 4: 'High', 3: 'Medium', 2: 'Low', 1: 'Very low' };
-const users = new Map(table('SELECT id, COALESCE(NULLIF(TRIM(CONCAT(IFNULL(realname,""), " ", IFNULL(firstname,""))), ""), name) FROM glpi_users'));
-const categories = new Map(table('SELECT id, completename FROM glpi_itilcategories'));
-const entities = table('SELECT id, name, completename FROM glpi_entities');
+// Read after the seed; the names are compared as a person reads them.
+const users = new Map(table('SELECT id, COALESCE(NULLIF(TRIM(CONCAT(IFNULL(realname,""), " ", IFNULL(firstname,""))), ""), name) FROM glpi_users').map(([id, n]) => [id, decoded(n)]));
+const categories = new Map(table('SELECT id, completename FROM glpi_itilcategories').map(([id, n]) => [id, decoded(n)]));
+const entities = table('SELECT id, name, completename FROM glpi_entities').map((row) => row.map(decoded));
 // Relative words are what the screen's ready-made periods send.
 const resolve = (value) => (value?.startsWith('@day:') ? day(Number(value.slice(5))) : value);
 // With no dates chosen a card covers all time: the seeded data starts this year.
@@ -258,6 +292,8 @@ for (const [name, values] of Object.entries(SCENARIOS)) {
   if (values.entity === 'No such entity') continue;
   const { first, end } = period(values);
   const glpi = JSON.parse(php('figures.php', first, plus(end, 1), values.entity ?? '', chartSpan({ first, end }).from, chartSpan({ first, end }).next));
+  glpi.technician = decodedKeys(glpi.technician);
+  glpi.category = decodedKeys(glpi.category);
   const cell = (ref) => number(results[ref].rows[0]?.[0] ?? null);
   const map = (ref) => Object.fromEntries(results[ref].rows.map((r) => [r[0], number(r[1])]));
   const same = (what, ours, theirs) => check(`${name}: ${what} equals GLPI ${glpi.version}`, JSON.stringify(ours) === JSON.stringify(theirs),
@@ -281,6 +317,20 @@ for (const [name, values] of Object.entries(SCENARIOS)) {
     keys(Object.fromEntries(named.map((r) => [r[0], glpi.category[r[0]]]))));
   same('per week', results.trend.rows.map((r) => [r[0], number(r[1]), number(r[2])]), Object.entries(glpi.weeks).map(([w, [o, s]]) => [w, o, s]));
 }
+// The file as first handed over, run straight on the database with the same values.
+const before = JSON.parse(readFileSync('glpi-before.json', 'utf8'));
+const literal = (text) => `'${text.replaceAll('\\', '\\\\').replaceAll("'", "''")}'`;
+const render = (template, values) => template
+  .replace(/\[\[([\s\S]*?)\]\]/g, (_, block) => ([...block.matchAll(/\{\{(\w+)\}\}/g)].every(([, n]) => values[n] !== undefined) ? block : ''))
+  .replace(/\{\{(\w+)\}\}/g, (_, n) => literal(resolve(values[n])));
+const cells = (rows) => JSON.stringify((rows ?? []).map((row) => row.map(number)));
+const old = (ref, values) => table(render(before.questions.find((q) => q.ref === ref).sql_query, values));
+for (const [name, values] of Object.entries(SCENARIOS)) {
+  const results = await run(values);
+  const differ = draft.questions.map((q) => q.ref).filter((ref) => cells(old(ref, values)) !== cells(results[ref].rows));
+  check(`${name}: the first file and the new file give the same rows in all ${draft.questions.length} cards`, differ.length === 0, differ.join(' '));
+}
+
 const base = await run({});
 say(`\nfigures with no filters: ${JSON.stringify(Object.fromEntries(Object.entries(base).map(([ref, r]) => [ref, r.rows?.slice(0, 12)])))}`);
 
@@ -334,6 +384,30 @@ for (const theme of ['light', 'dark']) {
     await tab.screenshot({ path: `out/full-${kind}${theme}.png`, scale: 'css' });
     await view.close();
   }
+}
+
+// ---- names with & < > ----
+{
+  const north = await run({ entity: 'North Branch' });
+  const store = await run({ entity: 'Root entity > North Branch > Warehouse' });
+  const top = String((await run({})).late.rows[0][0]);
+  say(`stored by GLPI after renaming: ${php('names.php', top)}`);
+  const NEW = 'North & South <1>';
+  const all = await run({});
+  const renamed = await run({ entity: NEW });
+  const full = await run({ entity: `Root entity > ${NEW} > Warehouse` });
+  const coded = (results) => Object.entries(results).filter(([, r]) => r.error || /&#\d+;/.test(JSON.stringify(r.rows))).map(([ref, r]) => `${ref}${r.error ? ` ${r.error}` : ''}`);
+  check('names with & < >: no card shows an HTML code', coded(all).length + coded(renamed).length === 0, [...coded(all), ...coded(renamed)].join(' '));
+  for (const ref of ['open', 'opened', 'solved', 'on_time', 'status', 'priority', 'trend']) {
+    check(`names with & < >: typing the entity's new name gives the same "${ref}"`, cells(renamed[ref].rows) === cells(north[ref].rows), short(renamed[ref].rows ?? renamed[ref].error));
+  }
+  check('names with & < >: the full name of its child entity works', cells(full.opened.rows) === cells(store.opened.rows) && Number(full.opened.rows?.[0][0]) > 0, short(full.opened.rows ?? full.opened.error));
+  check('names with & < >: category, title and technician read as typed',
+    all.category.rows.some((r) => r[0].startsWith('Hardware & <Parts> > ')) && all.late.rows[0][2] === 'Mail & <calendar>'
+    && all.technician.rows.some((r) => r[0] === 'Okafor & Daughters Lena'), short([all.category.rows[0], all.late.rows[0], all.technician.rows[0]]));
+  const wrong = ['category', 'technician', 'late'].filter((ref) => /&#\d+;/.test(JSON.stringify(old(ref, {}))));
+  say(`first file on these names: cards showing HTML codes: ${wrong.join(' ') || 'none'}; "opened" for the entity typed as "${NEW}": ${old('opened', { entity: NEW })[0][0]} (new file ${renamed.opened.rows?.[0][0]})`);
+  php('names.php', 'back');
 }
 
 // ---- a large helpdesk: half a million tickets ----
