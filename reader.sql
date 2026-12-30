@@ -33,6 +33,7 @@ GRANT SELECT (token, key_alias, key_name, team_id, deleted_at)
   ON "LiteLLM_DeletedVerificationToken" TO mijascope_reader;
 
 -- LiteLLM v1.104 or later. On an older release these last two lines fail; everything
--- before them is already granted, and only "Slowest models" has nothing to show.
+-- before them is already granted. The "Slowest models" card then says that the database
+-- rejected its query: delete that card, or run these two lines after upgrading.
 GRANT SELECT (total_response_time_ms, timed_requests) ON "LiteLLM_DailyUserSpend" TO mijascope_reader;
 GRANT SELECT (total_response_time_ms, timed_requests) ON "LiteLLM_DailyTeamSpend" TO mijascope_reader;
