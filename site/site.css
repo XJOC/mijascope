@@ -121,7 +121,7 @@ section[id] { scroll-margin-block-start: var(--l); }
 .tour { padding-block: clamp(36px, 4vw, 64px) var(--space); }
 #example, figcaption { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--l) var(--xl); }
 #example { scroll-margin-block-start: var(--xl); }
-.measured h2, .tour h2, .install h2 { font-weight: 500; font-size: clamp(2rem, 3.5vw, 3rem); line-height: 1.15; text-wrap: balance; }
+:is(.measured, .tour, .ready, .install) h2 { font-weight: 500; font-size: clamp(2rem, 3.5vw, 3rem); line-height: 1.15; text-wrap: balance; }
 h2:lang(en) { letter-spacing: -.035em; }
 h2:lang(ar) { line-height: 1.45; }
 .install h2 { margin-block-end: 32px; }
@@ -144,6 +144,13 @@ p:not(.lead) { font-size: var(--copy); }
 #race figcaption { justify-content: start; align-items: start; flex-wrap: nowrap; margin-block: var(--l) 0; }
 #replay { flex: none; }
 .resources { margin-block-start: var(--l); }
+.ready { padding-block: clamp(36px, 4vw, 64px) var(--space); border-block-start: 1px solid var(--seam); }
+.ready > p { margin-block-start: var(--m); max-width: 62ch; text-wrap: pretty; }
+.ready ul { display: grid; grid-template-columns: 1fr 1fr; gap: 40px var(--gap); padding: 0; margin-block-start: 32px; list-style: none; }
+.ready .shot { margin-block: 0 var(--l); }
+.ready .shot:hover img { border-color: var(--link); }
+.ready h3 { font-size: 1.625rem; line-height: 1.4; }
+.ready li p { max-width: 46ch; text-wrap: pretty; }
 .install { background: var(--panel); padding-block: var(--space); border-block: 1px solid var(--seam); }
 .ways { display: grid; grid-template-columns: 3fr 2fr; gap: var(--gap); overflow-wrap: anywhere; }
 .ways > div { display: flex; flex-direction: column; align-items: start; gap: var(--l); }
@@ -212,6 +219,7 @@ footer .brand { margin-inline-end: auto; }
 }
 @media (max-width: 760px) {
   .measured ul { grid-template-columns: 1fr; margin-block: var(--xl); }
+  .ready ul { grid-template-columns: 1fr; }
   .command { padding: var(--l); }
   th, td { padding-inline-end: var(--s); font-size: var(--small); }
   footer.row { gap: var(--s) var(--l); }

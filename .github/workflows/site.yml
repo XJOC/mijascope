@@ -16,7 +16,12 @@ on:
       - 'docs/metabase-comparison*.md'
       - 'docs/dashboard-tools-compared*.md'
       - 'docs/dolt*.md'
+      - 'docs/litellm*.md'
+      - 'docs/glpi*.md'
+      - 'docs/ready/**'
       - 'docs/assets/dolt*.png'
+      - 'docs/assets/litellm*.png'
+      - 'docs/assets/glpi*.png'
       - '.github/workflows/site.yml'
   workflow_dispatch:
 
@@ -70,9 +75,11 @@ jobs:
           engines=(target/site-public/demo/assets/engine-*.js)
           test "${#engines[@]}" = 1 && test -s "${engines[0]}"
           worker=${engines[0]#target/site-public/}
+          mapfile -t pages < <(cd target/site-public && find . -name index.html -o -path './ready/*.json' | cut -c3-)
+          test "${#pages[@]}" -ge 14
           for attempt in {1..15}; do
             ready=true
-            for asset in index.html ar/index.html metabase/index.html ar/metabase/index.html compare/index.html ar/compare/index.html dolt/index.html ar/dolt/index.html site.css site.js home.js motion.js demo/index.html "${entry#/}" "$worker"; do
+            for asset in "${pages[@]}" site.css site.js home.js motion.js "${entry#/}" "$worker"; do
               path=${asset%index.html}
               if ! curl --max-time 10 -fsS -D "$RUNNER_TEMP/headers" \
                 "https://mijascope.pages.dev/$path?rev=$GITHUB_SHA" -o "$RUNNER_TEMP/live" \

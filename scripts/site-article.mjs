@@ -3,12 +3,16 @@
 const DOCS = 'https://github.com/XJOC/mijhar/blob/main/docs/';
 
 /** The folder of each article on the site, and its document in `docs/`. */
-export const ARTICLES = { metabase: 'metabase-comparison', compare: 'dashboard-tools-compared', dolt: 'dolt' };
+export const ARTICLES = {
+  metabase: 'metabase-comparison', compare: 'dashboard-tools-compared', dolt: 'dolt', litellm: 'litellm', glpi: 'glpi',
+};
 
 const plain = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 // One article links to another on the site itself, and to anything else on GitHub.
+// A dashboard file to import is on the site too, where the link downloads it.
 function address(to) {
+  if (/^ready\/[a-z-]+\.json$/.test(to)) return `/${to}`;
   const [, name, arabic] = /^([a-z-]+)(\.ar)?\.md$/.exec(to) ?? [];
   const folder = Object.keys(ARTICLES).find(one => ARTICLES[one] === name);
   return folder ? `${arabic ? '/ar' : ''}/${folder}/` : new URL(to, DOCS);
