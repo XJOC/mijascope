@@ -2,6 +2,8 @@
 
 Mijhar is one executable, `mijhar`, that serves the web UI and the API together. Its own data is one SQLite file, and next to it one small key file that encrypts the database passwords and Google client details you save in the admin screen.
 
+No server of your own? [Railway runs it online for free](#14-on-railway-online-and-free).
+
 ## 1. On your own computer: one command
 
 You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) and a browser. Use the command below for MySQL or MariaDB. For **SQLite**, use the [command in section 11](#11-sqlite-databases) to mount your file and pass its location at startup. For **PostgreSQL**, export the [connection URL](#3-settings-file) as `SALES_DB_URL` and insert `-e SALES_DB_URL` before the image name.
@@ -433,3 +435,26 @@ What to know about it:
 * **Large numbers.** ClickHouse does not check a sum of `Int64` values: past 9,223,372,036,854,775,807 it starts again from the negative numbers. Before version 26 it also refuses to join an `Int64` column with a `UInt64` one.
 * **Types.** Whole numbers of up to 64 bits are numbers. Larger ones and decimals keep every digit. An array, a map, a tuple and a JSON document are shown as JSON text. A column of type `AggregateFunction` cannot be read, so it is not listed.
 * **Versions.** Every change is tested on ClickHouse 24.8, 25.8 and 26.12. A join in the builder that compares with `<` or `>` needs the newest of them.
+
+## 14. On Railway: online and free
+
+[Railway](https://railway.com) is a hosting company. Our template starts Mijhar there with a volume for its data and an HTTPS address, so there is nothing to install or set. A new install used about 5 MB of memory on Railway's own graph, and the [free plan](https://docs.railway.com/pricing/free-plan) gives each service 500 MB.
+
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/deploy/lTDRkt)
+
+1. Press the button and sign in with GitHub. Railway restricts the outside addresses and ports of an account it [has not verified through GitHub](https://docs.railway.com/pricing/free-plan#full-vs-limited-trial), so your database may be out of reach without it.
+2. Choose **Deploy**. The service was online after 15 seconds when we tried it.
+3. Open its address, which ends in `up.railway.app`, and create the admin account right away (section 6). Until you do, anyone who opens the address can take it.
+4. Give Mijhar a database it can reach, with an account that can only read:
+   * **MySQL or MariaDB:** select **Add database** and fill in the connection fields. For one in the same Railway project, use its private address as the host, such as `mysql.railway.internal`, with port 3306.
+   * **PostgreSQL:** in the service's **Variables** tab, add `SALES_DB_URL` with the connection URL as its value, and deploy the change. For one in the same Railway project, the value is `${{Postgres.DATABASE_URL}}`. Then select **Add database** and PostgreSQL, and enter `SALES_DB_URL` as the variable name and `public` as the schema.
+   * **A SQLite file:** run Mijhar on the computer that holds it instead (section 11).
+5. Once you see **Database added, and the connection works**, [create your first dashboard](#your-first-dashboard).
+
+What to know about it:
+
+* **After 30 days.** A new Railway account starts with a 30-day trial, without a card. When it ends the service stops. Choose the free plan on [Railway's Plans page](https://railway.com/workspace/plans) and deploy again: the volume keeps your data. Railway [deletes the volume](https://docs.railway.com/pricing/free-plan#data-retention) if you leave it for 30 more days.
+* **Sleep.** On the free plan the service [sleeps after 5 to 10 minutes](https://docs.railway.com/deployments/serverless) without traffic, and the next visit wakes it. Ours answered in about 1.5 seconds. Railway says that first visit may get an error (502): open the page again.
+* **Scheduled reports and alerts** need a server that stays awake, which is Railway's Hobby plan at $5 a month. Your own domain needs that plan too. When you add one, set `PUBLIC_URL` to it, because sign-in works from that address only.
+* **Backups.** Open the service's **Console** tab and run `mijhar backup /var/lib/mijhar/copy.db`. In the list of files under the console, right-click `copy.db` and choose **Download**, then do the same for `secret.key` (section 9). The command never overwrites a file, so delete the last copy before the next one.
+* **Updating.** The template follows `latest`, the newest stable release. Make a backup, then deploy again.
