@@ -335,26 +335,28 @@ fn open(project: &ProjectSource) -> Result<Pool, EngineError> {
             project.max_connections,
             project.query_timeout,
         )?)),
-        SourceKind::Trino | SourceKind::Presto => {
-            let address = match &project.connection {
-                Connection::EnvUrl(key) => Address::from_url(&env_url(project, key)?),
-                Connection::Fields {
-                    host,
-                    port,
-                    user,
-                    password,
-                } => {
-                    let password = password.as_ref().map(|password| password.0.as_str());
-                    Address::from_fields(host, *port, user, password)
-                }
-            };
-            Ok(Pool::Trino(trino::session::Client::new(
-                address?,
-                project.kind,
-                &project.db_name,
-                project.max_connections,
-                project.query_timeout,
-            )?))
+        SourceKind::Trino | SourceKind::Presto => Ok(Pool::Trino(trino::session::Client::new(
+            trino_address(project)?,
+            project.kind,
+            &project.db_name,
+            project.max_connections,
+            project.query_timeout,
+        )?)),
+    }
+}
+
+/// Unlike the others, these servers may know an account by its name alone.
+fn trino_address(project: &ProjectSource) -> Result<Address, EngineError> {
+    match &project.connection {
+        Connection::EnvUrl(key) => Address::from_url(&env_url(project, key)?),
+        Connection::Fields {
+            host,
+            port,
+            user,
+            password,
+        } => {
+            let password = password.as_ref().map(|password| password.0.as_str());
+            Address::from_fields(host, *port, user, password)
         }
     }
 }
