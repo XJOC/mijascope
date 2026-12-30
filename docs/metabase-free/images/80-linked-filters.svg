@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 260" width="760" height="260" role="img" font-family="'Geeza Pro','Segoe UI',Tahoma,'Noto Sans Arabic',Arial,sans-serif">
+<title>أربعة فلاتر مترابطة: الدولة ثم المنطقة ثم المدينة، وقائمة الحي فيها أحياء جدة وحدها</title>
+<rect x="0.0" y="0.0" width="760.0" height="260.0" rx="14" fill="#dfe6ea"/>
+<rect x="20.0" y="20.0" width="720.0" height="220.0" rx="10" fill="#ffffff" stroke="#d4dce1" stroke-width="1"/>
+<text x="718.0" y="50.0" font-size="13" fill="#545d68" text-anchor="start" direction="rtl">الدولة</text>
+<rect x="560.0" y="58.0" width="158.0" height="38.0" rx="8" fill="#ffffff" stroke="#b4bec7" stroke-width="1"/>
+<text x="706.0" y="82.0" font-size="14" fill="#14171b" text-anchor="start" direction="rtl">السعودية</text>
+<path d="M572 75.0 l5 5 l5 -5" fill="none" stroke="#545d68" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M555 72 l-6 5 l6 5" fill="none" stroke="#545d68" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="542.0" y="50.0" font-size="13" fill="#545d68" text-anchor="start" direction="rtl">المنطقة</text>
+<rect x="384.0" y="58.0" width="158.0" height="38.0" rx="8" fill="#ffffff" stroke="#b4bec7" stroke-width="1"/>
+<text x="530.0" y="82.0" font-size="14" fill="#14171b" text-anchor="start" direction="rtl">مكة المكرمة</text>
+<path d="M396 75.0 l5 5 l5 -5" fill="none" stroke="#545d68" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M379 72 l-6 5 l6 5" fill="none" stroke="#545d68" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="366.0" y="50.0" font-size="13" fill="#545d68" text-anchor="start" direction="rtl">المدينة</text>
+<rect x="208.0" y="58.0" width="158.0" height="38.0" rx="8" fill="#ffffff" stroke="#b4bec7" stroke-width="1"/>
+<text x="354.0" y="82.0" font-size="14" fill="#14171b" text-anchor="start" direction="rtl">جدة</text>
+<path d="M220 75.0 l5 5 l5 -5" fill="none" stroke="#545d68" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M203 72 l-6 5 l6 5" fill="none" stroke="#545d68" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="190.0" y="50.0" font-size="13" fill="#545d68" text-anchor="start" direction="rtl">الحي</text>
+<rect x="32.0" y="58.0" width="158.0" height="38.0" rx="8" fill="#ffffff" stroke="#0e7799" stroke-width="2"/>
+<text x="178.0" y="82.0" font-size="14" fill="#14171b" text-anchor="start" direction="rtl">اختر حيًا</text>
+<path d="M44 75.0 l5 5 l5 -5" fill="none" stroke="#545d68" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="32.0" y="100.0" width="158.0" height="112.0" rx="8" fill="#ffffff" stroke="#b4bec7" stroke-width="1"/>
+<text x="178.0" y="126.0" font-size="14.5" fill="#14171b" text-anchor="start" direction="rtl">الروضة</text>
+<text x="178.0" y="156.0" font-size="14.5" fill="#14171b" text-anchor="start" direction="rtl">السلامة</text>
+<text x="178.0" y="186.0" font-size="14.5" fill="#14171b" text-anchor="start" direction="rtl">الصفا</text>
+<text x="716.0" y="136.0" font-size="14.5" fill="#39414a" text-anchor="start" direction="rtl">كل اختيار يقصّر القائمة التي بعده.</text>
+<text x="716.0" y="162.0" font-size="14.5" fill="#39414a" text-anchor="start" direction="rtl">تغيير المدينة يمسح الحي إذا لم يكن فيها، ويقول ذلك.</text>
+</svg>

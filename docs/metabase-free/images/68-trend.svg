@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 220" width="760" height="220" role="img" font-family="'Geeza Pro','Segoe UI',Tahoma,'Noto Sans Arabic',Arial,sans-serif">
+<title>رقم الاتجاه: مبيعات مارس 120,000 وتحته ثلاث مقارنات</title>
+<rect x="0.0" y="0.0" width="760.0" height="220.0" rx="14" fill="#dfe6ea"/>
+<rect x="20.0" y="20.0" width="720.0" height="180.0" rx="10" fill="#ffffff" stroke="#d4dce1" stroke-width="1"/>
+<text x="724.0" y="48.0" font-size="16" fill="#14171b" text-anchor="start" direction="rtl" font-weight="700">مبيعات مارس</text>
+<text x="724.0" y="112.0" font-size="50" fill="#14171b" text-anchor="start" direction="rtl" font-weight="700">120,000</text>
+<text x="724.0" y="150.0" font-size="14" fill="#545d68" text-anchor="start" direction="rtl">ريال، حتى 31 مارس</text>
+<rect x="36.0" y="50.0" width="400.0" height="40.0" rx="8" fill="#f1f4f6"/>
+<text x="424.0" y="75.0" font-size="14.5" fill="#14171b" text-anchor="start" direction="rtl">عن فبراير</text>
+<text x="150.0" y="75.0" font-size="14" fill="#545d68" text-anchor="start" direction="rtl">111,000</text>
+<path d="M216 75 l6 -10 l6 10 Z" fill="#1a7541"/>
+<text x="280.0" y="76.0" font-size="15" fill="#1a7541" text-anchor="start" direction="rtl" font-weight="700">8%</text>
+<rect x="36.0" y="96.0" width="400.0" height="40.0" rx="8" fill="#f1f4f6"/>
+<text x="424.0" y="121.0" font-size="14.5" fill="#14171b" text-anchor="start" direction="rtl">عن الهدف</text>
+<text x="150.0" y="121.0" font-size="14" fill="#545d68" text-anchor="start" direction="rtl">126,000</text>
+<path d="M216 111 l6 10 l6 -10 Z" fill="#b83529"/>
+<text x="280.0" y="122.0" font-size="15" fill="#b83529" text-anchor="start" direction="rtl" font-weight="700">5%</text>
+<rect x="36.0" y="142.0" width="400.0" height="40.0" rx="8" fill="#f1f4f6"/>
+<text x="424.0" y="167.0" font-size="14.5" fill="#14171b" text-anchor="start" direction="rtl">عن مارس 2025</text>
+<text x="150.0" y="167.0" font-size="14" fill="#545d68" text-anchor="start" direction="rtl">105,200</text>
+<path d="M216 167 l6 -10 l6 10 Z" fill="#1a7541"/>
+<text x="280.0" y="168.0" font-size="15" fill="#1a7541" text-anchor="start" direction="rtl" font-weight="700">14%</text>
+</svg>
