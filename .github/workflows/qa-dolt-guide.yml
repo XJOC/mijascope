@@ -41,6 +41,30 @@ jobs:
           name: dolt-guide-screens
           path: ${{ runner.temp }}/e2e/shots/
 
+  host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Reach Dolt from a container, started plainly and as the page says
+        run: |
+          mkdir "$RUNNER_TEMP/dolt" && cd "$RUNNER_TEMP/dolt"
+          curl -fsSL https://github.com/dolthub/dolt/releases/download/v2.9.1/dolt-linux-amd64.tar.gz | tar xz
+          export PATH="$PWD/dolt-linux-amd64/bin:$PATH"
+          dolt version
+          dolt config --global --add user.email qa@example.invalid
+          dolt config --global --add user.name QA
+          mkdir shop && cd shop && dolt init
+          docker pull -q mariadb:11.8
+          ask() { docker run --rm --add-host=host.docker.internal:host-gateway mariadb:11.8 mariadb --skip-ssl -hhost.docker.internal -P3306 -ureader -pchoose-a-password -N -B -e 'SELECT DATABASE(), VERSION()' shop; }
+          serve() { dolt sql-server "$@" > "$RUNNER_TEMP/server.log" 2>&1 & echo $! > "$RUNNER_TEMP/pid"; sleep 6; }
+          serve
+          dolt sql -q "CREATE USER 'reader'@'%' IDENTIFIED BY 'choose-a-password'; GRANT SELECT ON shop.* TO 'reader'@'%';"
+          if ask; then echo "a plain start is reachable already"; else echo "PASS a plain start cannot be reached from a container"; fi
+          kill "$(cat "$RUNNER_TEMP/pid")"; sleep 3
+          serve -H 0.0.0.0
+          ask
+          echo "PASS dolt sql-server -H 0.0.0.0 is reached from a container"
+
   site:
     runs-on: ubuntu-24.04
     timeout-minutes: 10

@@ -12,13 +12,16 @@ const EN = {
   add: 'Add database', kind: 'Database type', here: 'Enter the connection here', host: 'Host', port: 'Port', user: 'User', database: 'Database name',
   added: 'Database added, and the connection works', fresh: 'New', sql: 'SQL query', run: 'Run', options: 'Charts and options', form: 'Display type',
   forms: ['Line', 'KPI', 'Table', 'Bars'], title: 'Question name', save: 'Save question', confirm: 'Save',
+  toBoard: 'Add to a dashboard', boardName: 'New dashboard name', place: 'Add to dashboard',
 };
 const AR = {
   doc: 'docs/dolt.ar.md', locale: 'ar-SA', email: 'البريد', name: 'الاسم', password: 'كلمة المرور', create: 'إنشاء حساب المدير',
   add: 'أضف قاعدة بيانات', kind: 'نوع القاعدة', here: 'أدخل الاتصال هنا', host: 'العنوان', port: 'المنفذ', user: 'المستخدم', database: 'اسم قاعدة البيانات',
   added: 'أُضيفت القاعدة، والاتصال ناجح', fresh: 'جديد', sql: 'استعلام SQL', run: 'تشغيل', options: 'الأشكال والخيارات', form: 'نوع العرض',
   forms: ['خطي', 'مؤشر (KPI)', 'جدول', 'أعمدة'], title: 'اسم السؤال', save: 'حفظ السؤال', confirm: 'حفظ',
+  toBoard: 'أضف إلى لوحة', boardName: 'اسم اللوحة الجديدة', place: 'أضف إلى اللوحة',
 };
+const BOARD = 'Price list history';
 const NAMES = ['Average price after each commit', 'Price changes on record', 'Biggest price changes', 'Commits by author'];
 // A value each result must show.
 const SEEN = ['34.17', '67', 'Headphones', 'Sam Stock'];
@@ -39,6 +42,12 @@ console.log('PASS the account and the view, as the page writes them');
 
 mkdirSync('shots', { recursive: true });
 const browser = await chromium.launch();
+
+async function fetchBoard(page) {
+  const id = Number(/\/dashboards\/(\d+)/.exec(page.url())[1]);
+  const view = await (await page.request.get(`http://localhost:8080/api/v1/dashboards/${id}`)).json();
+  return { boards: id, cards: view.widgets.length };
+}
 
 async function follow(words) {
   const tag = words.locale.slice(0, 2);
@@ -98,8 +107,24 @@ async function follow(words) {
       await button(words.save).click();
       await page.getByRole('dialog').getByRole('button', { name: words.confirm, exact: true }).click();
       await page.waitForURL(/\/questions\/\d+$/);
-      console.log(`PASS ${tag} query ${i + 1} run, drawn as ${words.forms[i]} and saved`);
+      await button(words.toBoard).click();
+      const dialog = page.getByRole('dialog');
+      if (i === 0) await dialog.getByRole('textbox', { name: words.boardName }).fill(BOARD);
+      else await dialog.getByText(BOARD, { exact: true }).click();
+      await page.screenshot({ path: `shots/${tag}-place-${i + 1}.png` });
+      await dialog.getByRole('button', { name: words.place, exact: true }).click();
+      await page.waitForURL(/\/dashboards\/\d+/);
+      console.log(`PASS ${tag} query ${i + 1} run, drawn as ${words.forms[i]}, saved and put on the dashboard`);
     }
+
+    for (const [i, name] of NAMES.entries()) {
+      await page.getByRole('heading', { name }).first().waitFor();
+      await page.getByText(SEEN[i]).first().waitFor();
+    }
+    const cards = await fetchBoard(page);
+    if (cards.boards !== 1 || cards.cards !== 4) throw new Error(`expected one dashboard with four cards, found ${JSON.stringify(cards)}`);
+    console.log(`PASS ${tag} one dashboard holds the four cards`);
+    await page.screenshot({ path: `shots/${tag}-dashboard.png`, fullPage: true });
 
     await newSql();
     await write("SELECT * FROM products AS OF TIMESTAMP('2026-10-31')");
