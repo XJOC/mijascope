@@ -41,6 +41,8 @@ druid.processing.numThreads=1
 druid.indexer.task.baseTaskDir=var/druid/task
 P
 sed -e 's/^-Xms.*/-Xms1g/; s/^-Xmx.*/-Xmx1g/; s/^-XX:MaxDirectMemorySize.*/-XX:MaxDirectMemorySize=1g/' $small/broker/jvm.config > $small/indexer/jvm.config
+sed -i "s/^druid.processing.numMergeBuffers=.*/druid.processing.numMergeBuffers=$2/" $small/broker/runtime.properties $small/historical/runtime.properties
+grep -n "numMergeBuffers\|numThreads\|sizeBytes" $small/broker/runtime.properties $small/historical/runtime.properties
 bash bin/run-zk /tmp/conf > /tmp/log/zk.out 2>&1 &
 sleep 4
 for service in coordinator-overlord broker router historical indexer; do
