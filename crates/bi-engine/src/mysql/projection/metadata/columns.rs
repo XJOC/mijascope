@@ -68,6 +68,7 @@ impl<'a> Selection<'a> {
                     name: grant.name.to_owned(),
                     view: false,
                     approx_rows: None,
+                    sorted_by: Vec::new(),
                     columns: Vec::new(),
                     relations: Vec::new(),
                 },

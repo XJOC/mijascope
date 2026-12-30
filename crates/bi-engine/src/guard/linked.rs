@@ -33,10 +33,12 @@ pub fn linked_filters(
     let child = source(child_sql, project_db, kind)?;
     let same_table = match kind {
         SourceKind::Sqlite => parent.table.eq_ignore_ascii_case(&child.table),
-        SourceKind::MySql | SourceKind::Postgres => parent.table == child.table,
+        SourceKind::MySql | SourceKind::Postgres | SourceKind::ClickHouse => {
+            parent.table == child.table
+        }
     };
     let same_key = match kind {
-        SourceKind::Postgres => parent.key == child.key,
+        SourceKind::Postgres | SourceKind::ClickHouse => parent.key == child.key,
         SourceKind::MySql => parent.key.to_lowercase() == child.key.to_lowercase(),
         SourceKind::Sqlite => parent.key.eq_ignore_ascii_case(&child.key),
     };
@@ -134,7 +136,8 @@ fn identifier(id: &Ident, kind: SourceKind) -> Result<String, EngineError> {
         (_, None) => !name.starts_with(['@', '$', ':', '?']),
         (SourceKind::MySql, Some('`'))
         | (SourceKind::Postgres, Some('"'))
-        | (SourceKind::Sqlite, Some('"' | '`' | '[')) => true,
+        | (SourceKind::Sqlite, Some('"' | '`' | '['))
+        | (SourceKind::ClickHouse, Some('"' | '`')) => true,
         _ => false,
     };
     if !valid_style
@@ -150,6 +153,6 @@ fn identifier(id: &Ident, kind: SourceKind) -> Result<String, EngineError> {
         // different spellings can resolve to the same key.
         SourceKind::Postgres if name.len() > 63 => Err(SqlUnsupported),
         SourceKind::Postgres => Ok(postgres::dialect::folded(id)),
-        SourceKind::MySql | SourceKind::Sqlite => Ok(name.to_owned()),
+        SourceKind::MySql | SourceKind::Sqlite | SourceKind::ClickHouse => Ok(name.to_owned()),
     }
 }

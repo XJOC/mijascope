@@ -24,7 +24,7 @@ node scripts/site-pages.mjs "$out"
 for file in {dashboard,mobile,data,data-mobile,question,question-mobile}{,-ar}-{dark,light}.png {card,compare,dolt}{,-ar}.png; do
     copy_asset "site/previews/$file" "previews/$file"
 done
-for src in docs/assets/logo.svg docs/assets/{dashboard,mobile}{,-ar}-{dark,light}.png docs/assets/dolt-{dark,light}.png \
+for src in docs/assets/logo.svg docs/assets/{dashboard,mobile}{,-ar}-{dark,light}.png docs/assets/dolt{,-phone}-{dark,light}.png \
     frontend/src/assets/fonts/{alyamama-arabic,ibm-plex-sans-arabic-latin-{400,500,600},jetbrains-mono-latin}.woff2 \
     frontend/src/assets/fonts/{Alyamama,IBMPlexSansArabic,JetBrainsMono}-OFL.txt; do
     copy_asset "$src" "$src"

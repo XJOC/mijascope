@@ -1,10 +1,25 @@
-# Throwaway MySQL, MariaDB and PostgreSQL servers for the live engine tests
-# (crates/bi-engine, feature `live-db`). Started and removed by
+# Throwaway MySQL, MariaDB, PostgreSQL and ClickHouse servers for the live
+# engine tests (crates/bi-engine, features `live-*`). Started and removed by
 # scripts/test-db.sh; nothing is kept on disk.
 #
 # The server time zone is +03:00 on purpose: a test proves NOW() follows the
-# server and not a UTC zone forced by the client.
+# server and not a UTC zone forced by the client. ClickHouse stays in UTC,
+# where the question builder is compared; its columns have zones of their own.
 name: mijhar-test-db
+
+x-clickhouse: &clickhouse
+  environment:
+    CLICKHOUSE_USER: root
+    CLICKHOUSE_PASSWORD: root
+    # Lets it make the other accounts.
+    CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+  tmpfs:
+    - /var/lib/clickhouse
+  healthcheck:
+    test: ["CMD", "clickhouse-client", "--user", "root", "--password", "root", "--query", "SELECT 1"]
+    interval: 2s
+    timeout: 5s
+    retries: 60
 
 services:
   mysql:
@@ -57,3 +72,22 @@ services:
       interval: 2s
       timeout: 5s
       retries: 60
+
+  # The newest, and the two older ones that are still used the most.
+  clickhouse:
+    <<: *clickhouse
+    image: clickhouse/clickhouse-server:26.12
+    ports:
+      - "127.0.0.1:${CLICKHOUSE_PORT:-33064}:8123"
+
+  clickhouse_25:
+    <<: *clickhouse
+    image: clickhouse/clickhouse-server:25.8
+    ports:
+      - "127.0.0.1:${CLICKHOUSE_25_PORT:-33065}:8123"
+
+  clickhouse_24:
+    <<: *clickhouse
+    image: clickhouse/clickhouse-server:24.8
+    ports:
+      - "127.0.0.1:${CLICKHOUSE_24_PORT:-33066}:8123"

@@ -2,25 +2,17 @@ import { useState, type ReactNode } from 'react';
 
 import type { Project, SourceKind } from '../../../api/types';
 import { Field, Form, inputClass } from '../../../components/form';
-import { t, type MessageKey } from '../../../i18n';
+import { t } from '../../../i18n';
 import { ConnectionFields, textInput, type FormErrors } from './ConnectionFields';
 import { FORM_GRID, THIRD, TWO_THIRDS } from './formGrid';
+import { KINDS } from './kinds';
 import { ProjectRequestError } from './ProjectRequestError';
 import {
-  parseProjectForm, passwordRequired, projectToForm, suggestedSlug, type ProjectBody, type ProjectForm as FormState,
+  asTyped, parseProjectForm, passwordRequired, projectToForm, shownForm, type ProjectBody, type ProjectForm as FormState,
 } from './projectInput';
 import { isRare, RareFields } from './RareFields';
 
-/** The kinds a project can have today; the server refuses the rest. */
-const KINDS: readonly { kind: SourceKind; label: MessageKey }[] = [
-  { kind: 'mysql', label: 'projects.kind_mysql' },
-  { kind: 'postgres', label: 'projects.kind_postgres' },
-  { kind: 'sqlite', label: 'projects.kind_sqlite' },
-];
-
-function toKind(value: string): SourceKind | undefined {
-  return KINDS.find((entry) => entry.kind === value)?.kind;
-}
+const KIND_NAMES = Object.keys(KINDS) as SourceKind[];
 
 function KindField({ value, onChange }: { value: SourceKind; onChange: (kind: SourceKind) => void }) {
   return (
@@ -29,12 +21,12 @@ function KindField({ value, onChange }: { value: SourceKind; onChange: (kind: So
         <select
           {...props}
           value={value}
-          onChange={(event) => onChange(toKind(event.target.value) ?? value)}
+          onChange={(event) => onChange(event.target.value as SourceKind)}
           className={inputClass}
         >
-          {KINDS.map((entry) => (
-            <option key={entry.kind} value={entry.kind}>
-              {t(entry.label)}
+          {KIND_NAMES.map((kind) => (
+            <option key={kind} value={kind}>
+              {t(KINDS[kind].label)}
             </option>
           ))}
         </select>
@@ -45,11 +37,11 @@ function KindField({ value, onChange }: { value: SourceKind; onChange: (kind: So
 
 const differs = (form: FormState, saved: FormState) => (Object.keys(saved) as (keyof FormState)[]).some((key) => form[key] !== saved[key]);
 
-/** What is typed and what is wrong with it. The identifier follows the database's own name until somebody writes one. */
+/** What is typed and what is wrong with it. */
 function useTyped(initial: FormState, others: readonly Project[]) {
-  const [typed, setTyped] = useState<Omit<FormState, 'slug'> & { slug: string | null }>({ ...initial, slug: initial.slug === '' ? null : initial.slug });
+  const [typed, setTyped] = useState(() => asTyped(initial));
   const [errors, setErrors] = useState<FormErrors>({});
-  const form: FormState = { ...typed, slug: typed.slug ?? suggestedSlug(typed, others) };
+  const form = shownForm(typed, others);
 
   /** Marks what is wrong and answers it. An identifier that waits for the name it follows is not wrong: that name is. */
   function mark({ slug, ...rest }: FormErrors): FormErrors {
@@ -65,7 +57,7 @@ function useTyped(initial: FormState, others: readonly Project[]) {
     setErrors((said) => Object.fromEntries(Object.entries(said).filter(([key]) => !(key in part))));
   }
 
-  return { form, change, errors, mark, settle: (saved: Project) => setTyped(projectToForm(saved)) };
+  return { form, change, errors, mark, settle: (saved: Project) => setTyped(asTyped(projectToForm(saved))) };
 }
 
 interface ProjectFormProps {
@@ -118,7 +110,7 @@ export function ProjectForm({ initial, hasPassword, others, adding = false, subm
             </Field>
           </div>
           <div className={THIRD}>
-            <KindField value={form.kind} onChange={(kind) => change({ kind, method: kind === 'mysql' ? form.method : 'env' })} />
+            <KindField value={form.kind} onChange={(kind) => change({ kind })} />
           </div>
         </div>
         <ConnectionFields {...binding} errors={errors} hasPassword={hasPassword} passwordNeeded={passwordRequired(form, savedAddress)} adding={adding} />

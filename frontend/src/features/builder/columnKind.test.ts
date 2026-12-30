@@ -42,12 +42,22 @@ describe('columnKind', () => {
     expect(columnKind(type)).toBe(kind);
   });
 
+  it.each([
+    ['number', ['Int32', 'UInt64', 'Float64', 'Decimal']],
+    ['text', ['String', 'FixedString', 'Enum8']],
+    ['date', ['Date32', 'DateTime', 'DateTime64']],
+    ['other', ['Bool', 'UUID', 'Array']],
+  ])('reads as %s what ClickHouse names %s', (kind, types) => {
+    expect(types.map(columnKind)).toEqual(types.map(() => kind));
+  });
+
   it('splits by a text column where the database keeps names in one', () => {
     expect(isShortText(DIALECTS.mysql, 'VARCHAR')).toBe(true);
     // MySQL keeps notes in `text`. The others have one type for both.
     expect(isShortText(DIALECTS.mysql, 'text')).toBe(false);
     expect(isShortText(DIALECTS.postgres, 'text')).toBe(true);
     expect(isShortText(DIALECTS.sqlite, 'text')).toBe(true);
+    expect(isShortText(DIALECTS.clickhouse, 'String')).toBe(true);
   });
 
   it('knows decimal columns', () => {

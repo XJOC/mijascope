@@ -149,12 +149,12 @@ main.article h1 { font-size: clamp(2.125rem, 4.4vw, 3.75rem); line-height: 1.1; 
 main.article h1:lang(ar) { line-height: 1.35; }
 .article h2 { font-weight: 500; font-size: clamp(1.625rem, 2.6vw, 2.25rem); line-height: 1.25; margin-block: clamp(48px, 5vw, 72px) var(--l); }
 .article > h3 { font-size: 1.375rem; margin-block: 40px var(--m); }
-.article > :is(p, ul) { max-width: 70ch; font-size: var(--copy); color: var(--body); text-wrap: pretty; }
+.article > :is(p, ul, ol) { max-width: 70ch; font-size: var(--copy); color: var(--body); text-wrap: pretty; }
 .article > p + p { margin-block-start: var(--l); }
-.article > ul { display: grid; gap: var(--m); padding-inline-start: 1.25em; margin-block: var(--l); }
+.article > :is(ul, ol) { display: grid; gap: var(--m); padding-inline-start: 1.25em; margin-block: var(--l); }
 .article strong { color: var(--ink); font-weight: 600; }
-.article > :is(p, ul) a { color: var(--link); text-decoration: underline; text-underline-offset: var(--xs); }
-.article > :is(p, ul) a:hover { color: var(--ink); }
+.article > :is(p, ul, ol) a { color: var(--link); text-decoration: underline; text-underline-offset: var(--xs); }
+.article > :is(p, ul, ol) a:hover { color: var(--ink); }
 .article .measured { border: 0; padding: 0; }
 .shot { display: block; max-width: 60rem; margin-block: var(--xl); }
 .shot img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius); }

@@ -1,4 +1,5 @@
 import type { SourceKind, WorkspaceDatabase } from '../../api/types';
+import { isSourceKind } from '../workspace/data/dataModel';
 
 export interface DraftSource {
   name: string | null;
@@ -12,22 +13,18 @@ export function validDraftName(value: unknown): value is string {
     && !/^\p{White_Space}|\p{White_Space}$|[\p{Cc}\p{Cs}]/u.test(value);
 }
 
-function engine(value: unknown): value is SourceKind {
-  return value === 'mysql' || value === 'postgres' || value === 'sqlite';
-}
-
 export function draftSources(
   version: 1 | 2, root: unknown, questions: Record<string, unknown>[],
 ): DraftSource[] | null {
   if (version === 1) {
-    return engine(root) && questions.every((q) => q.source === undefined && q.engine === undefined)
+    return isSourceKind(root) && questions.every((q) => q.source === undefined && q.engine === undefined)
       ? [{ name: null, engine: root }]
       : null;
   }
   if (root !== undefined) return null;
   const sources = new Map<string, SourceKind>();
   for (const q of questions) {
-    if (!validDraftName(q.source) || !engine(q.engine)) return null;
+    if (!validDraftName(q.source) || !isSourceKind(q.engine)) return null;
     const previous = sources.get(q.source);
     if (previous !== undefined && previous !== q.engine) return null;
     sources.set(q.source, q.engine);

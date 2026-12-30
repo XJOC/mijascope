@@ -195,6 +195,7 @@ version = "2.20.2"
 dependencies = [
  "futures-util",
  "libsqlite3-sys",
+ "reqwest",
  "rust_xlsxwriter",
  "serde",
  "serde_json",

@@ -202,8 +202,8 @@ export interface UserUpdate {
   is_active: boolean;
 }
 
-/** Matches the `projects.kind` CHECK. */
-export type SourceKind = 'mysql' | 'postgres' | 'sqlite';
+/** Matches `SourceKind` in bi-engine: the kinds of database the server reads. */
+export type SourceKind = 'mysql' | 'postgres' | 'sqlite' | 'clickhouse';
 
 /** What the screen saved for a project that connects from its own fields; the password is never returned. */
 export interface ProjectConnection {

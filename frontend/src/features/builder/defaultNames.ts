@@ -2,14 +2,10 @@ import type { Bucket, BuilderBreakdown, BuilderMeasure, ColumnRef } from '../../
 import { uniqueName } from './defOps';
 import { DIALECTS, nameFits, type Dialect } from './dialect';
 import { MEASURE_FNS } from './fnWords';
-import { isComputedRef } from './refs';
+import { ownName } from './refs';
 
 /** The periods a date is read by, the shortest first. */
 export const BUCKETS: readonly Bucket[] = ['day', 'week', 'month', 'quarter', 'year'];
-
-function columnName(ref: ColumnRef): string {
-  return isComputedRef(ref) ? ref.computed : ref.name;
-}
 
 /** As much of a name as the database keeps, less the room for a number that tells it from another. */
 function fitted(d: Dialect, name: string): string {
@@ -20,20 +16,20 @@ function fitted(d: Dialect, name: string): string {
 
 /** The name a measure gets in the result until the person renames it: `count`, `sum_total`. English snake case. */
 export function defaultMeasureName(d: Dialect, measure: Pick<BuilderMeasure, 'fn'> & { column?: ColumnRef }, taken: readonly string[]): string {
-  const base = measure.fn === 'count' || measure.column === undefined ? 'count' : `${measure.fn}_${columnName(measure.column)}`;
+  const base = measure.fn === 'count' || measure.column === undefined ? 'count' : `${measure.fn}_${ownName(measure.column)}`;
   return uniqueName(fitted(d, base), taken);
 }
 
 /** A breakdown by a date is named by its period (`month`), any other by its column. */
 export function defaultBreakdownName(d: Dialect, breakdown: Pick<BuilderBreakdown, 'column' | 'bucket'>, taken: readonly string[]): string {
-  return uniqueName(fitted(d, breakdown.bucket ?? columnName(breakdown.column)), taken);
+  return uniqueName(fitted(d, breakdown.bucket ?? ownName(breakdown.column)), taken);
 }
 
 /** Every name a choice may have been given here, on whichever database it was made. */
 function ownNames(choice: BuilderMeasure | BuilderBreakdown): string[] {
   const names = 'bucket' in choice
-    ? [columnName(choice.column), ...BUCKETS]
-    : ['count', ...(choice.fn === 'count' ? [] : MEASURE_FNS.map((fn) => `${fn}_${columnName(choice.column)}`))];
+    ? [ownName(choice.column), ...BUCKETS]
+    : ['count', ...(choice.fn === 'count' ? [] : MEASURE_FNS.map((fn) => `${fn}_${ownName(choice.column)}`))];
   return names.flatMap((name) => Object.values(DIALECTS).map((d) => fitted(d, name)));
 }
 

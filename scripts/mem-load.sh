@@ -14,12 +14,12 @@
 #
 # Needs BIN, DATABASE_PATH, PUBLIC_URL (the server's address) and MEM_WORK (a
 # private directory). The project reads its database URL from MEM_DB_URL,
-# which only the server's environment holds. MEM_KIND (mysql, postgres or
-# sqlite, default mysql) and MEM_DB_NAME (default memdb: the database for
-# MySQL, the schema for PostgreSQL; SQLite's is always main) say which engine
-# MEM_DB_URL points at; the data is scripts/mem-seed.sql,
-# scripts/mem-seed.postgres.sql or scripts/mem-seed.sqlite.sql (a file for
-# `sqlite3`, whose URL is sqlite:// and its absolute path).
+# which only the server's environment holds. MEM_KIND (mysql, postgres,
+# clickhouse or sqlite, default mysql) and MEM_DB_NAME (default memdb: the
+# database for MySQL and ClickHouse, the schema for PostgreSQL; SQLite's is
+# always main) say which engine MEM_DB_URL points at; the data is
+# scripts/mem-seed.sql, or scripts/mem-seed.<kind>.sql for the others (for
+# SQLite a file for `sqlite3`, whose URL is sqlite:// and its absolute path).
 set -euo pipefail
 
 : "${BIN:?}" "${DATABASE_PATH:?}" "${PUBLIC_URL:?}" "${MEM_WORK:?}"

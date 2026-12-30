@@ -17,24 +17,34 @@ CREATE USER 'reader'@'%' IDENTIFIED BY 'choose-a-password';
 GRANT SELECT ON shop.* TO 'reader'@'%';
 ```
 
+Dolt must listen on an address that the container can reach, not only on `127.0.0.1`. For example, start it with `dolt sql-server -H 0.0.0.0`, and keep its port closed to the internet.
+
 Start MijaScope with Docker:
 
 ```sh
-docker run -d --name mijhar -p 127.0.0.1:8080:8080 -v mijhar-data:/var/lib/mijhar --add-host=host.docker.internal:host-gateway ghcr.io/xjoc/mijhar:v2.20.2
+docker run -d --name mijhar -p 127.0.0.1:8080:8080 \
+  -v mijhar-data:/var/lib/mijhar \
+  --add-host=host.docker.internal:host-gateway \
+  ghcr.io/xjoc/mijhar:v2.20.2
 ```
 
 Open `http://localhost:8080`, then:
 
-- Enter your email, name and password, and select **Create admin account**.
-- Select **Add database**. Enter a **Name** and choose **MySQL or MariaDB** as the **Database type**.
-- Keep **Enter the connection here**. For a Dolt server on the same machine, the **Host** is `host.docker.internal`. Then fill in **Port** (Dolt uses 3306 by default), **User**, **Password** and **Database name**.
-- Select **Add database** and wait for **Database added, and the connection works**.
+1. Enter your email, name and password, and select **Create admin account**.
+2. Select **Add database**. Enter a **Name** and choose **MySQL or MariaDB** as the **Database type**.
+3. Keep **Enter the connection here**. For a Dolt server on the same machine, the **Host** is `host.docker.internal`. Then fill in **Port** (Dolt uses 3306 by default), **User**, **Password** and **Database name**.
+4. Select **Add database** and wait for **Database added, and the connection works**.
 
-Dolt must listen on an address that the container can reach, not only on `127.0.0.1`.
+## Build the dashboard
 
-## Four queries
+Do this for each of the four queries below:
 
-For each one, select **New**, then **SQL query**, paste it and select **Run**. Open **Charts and options**, pick the **Display type**, enter a **Question name**, then select **Save question** and **Save**. Replace `products`, `name` and `price` with your own table and columns.
+1. Select **New**, then **SQL query**. Paste the query and select **Run**.
+2. Open **Charts and options** and pick the **Display type**.
+3. Enter a **Question name**. Select **Save question**, then **Save**.
+4. Select **Add to a dashboard**. The first time, enter a **New dashboard name**. For the other three, pick that dashboard. Then select **Add to dashboard**.
+
+Replace `products`, `name` and `price` with your own table and columns.
 
 ### Average price after each commit
 
@@ -102,4 +112,4 @@ npm install playwright@1 && npx playwright install --with-deps chromium
 KEEP=1 node dolt-picture.mjs
 ```
 
-The [script](https://github.com/XJOC/mijhar/blob/fa40c3cd7ef22433243dff57f27f1968007f8312/qa/dolt-picture.mjs) builds the data and the dashboard, leaves them running and prints how to sign in.
+The [script](https://github.com/XJOC/mijhar/blob/fa40c3cd7ef22433243dff57f27f1968007f8312/qa/dolt-picture.mjs) builds the data and the dashboard, leaves Dolt and MijaScope running, and prints how to sign in.

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Runs the live tests of the engine and the server (crates/bi-engine and
 # crates/bi-server, feature `live-db`) against MySQL 8 and MariaDB 11 in
-# Docker, and the PostgreSQL ones against PostgreSQL 17. Then the question
-# builder is asked on all three and on a SQLite file, and the containers are
-# removed.
+# Docker, the PostgreSQL ones against PostgreSQL 17, and the ClickHouse ones
+# against three versions of it. Then the question builder is asked on all of
+# them and on a SQLite file, and the containers are removed.
 #
 # Engine queries use the SELECT-only reader. Schema race tests use a
 # separate account limited to projection_race for their setup and DDL.
@@ -22,7 +22,11 @@ fi
 MYSQL_PORT="${MYSQL_PORT:-33061}"
 MARIADB_PORT="${MARIADB_PORT:-33062}"
 POSTGRES_PORT="${POSTGRES_PORT:-33063}"
+CLICKHOUSE_PORT="${CLICKHOUSE_PORT:-33064}"
+CLICKHOUSE_25_PORT="${CLICKHOUSE_25_PORT:-33065}"
+CLICKHOUSE_24_PORT="${CLICKHOUSE_24_PORT:-33066}"
 export MYSQL_PORT MARIADB_PORT POSTGRES_PORT
+export CLICKHOUSE_PORT CLICKHOUSE_25_PORT CLICKHOUSE_24_PORT
 
 if ! docker info >/dev/null 2>&1; then
   echo "test-db: Docker is not running" >&2
@@ -204,28 +208,60 @@ SQL
 }
 seed_postgres | "${COMPOSE[@]}" exec -T postgres psql -v ON_ERROR_STOP=1 -q -U postgres -d mijhar_test
 
-run_tests() {
+for service in clickhouse clickhouse_25 clickhouse_24; do
+  "${COMPOSE[@]}" exec -T "$service" clickhouse-client --user root --password root --multiquery \
+    <scripts/test-db.clickhouse.sql
+done
+
+# One whose tests fail does not keep the others from being asked.
+failed=()
+ask() {
   echo "test-db: $1"
-  MIJHAR_TEST_URL="mysql://reader:reader@127.0.0.1:$2/mijhar_test" \
-  MIJHAR_TEST_DDL_URL="mysql://projection_ddl:projection_ddl@127.0.0.1:$2/projection_race" \
-    cargo test -p bi-engine -p bi-server \
-    --features bi-engine/live-db,bi-server/live-db "${@:3}"
+  "${@:2}" || failed+=("$1")
 }
 
-run_tests "MySQL 8" "$MYSQL_PORT" "$@"
-run_tests "MariaDB 11" "$MARIADB_PORT" "$@"
+ask_mysql() {
+  MIJHAR_TEST_URL="mysql://reader:reader@127.0.0.1:$1/mijhar_test" \
+  MIJHAR_TEST_DDL_URL="mysql://projection_ddl:projection_ddl@127.0.0.1:$1/projection_race" \
+    cargo test --no-fail-fast -p bi-engine -p bi-server \
+    --features bi-engine/live-db,bi-server/live-db "${@:2}"
+}
 
 # The PostgreSQL tests are their own feature: MIJHAR_TEST_URL names another
 # kind of server here, so the MySQL live tests must not run against it.
-echo "test-db: PostgreSQL 17"
-MIJHAR_TEST_URL="postgres://reader:reader@127.0.0.1:$POSTGRES_PORT/mijhar_test" \
-  cargo test -p bi-engine --features bi-engine/live-postgres "$@"
+ask_postgres() {
+  MIJHAR_TEST_URL="postgres://reader:reader@127.0.0.1:$POSTGRES_PORT/mijhar_test" \
+    cargo test --no-fail-fast -p bi-engine --features bi-engine/live-postgres "$@"
+}
 
+ask_clickhouse() {
+  MIJHAR_TEST_URL="http://reader:reader@127.0.0.1:$1" \
+    cargo test --no-fail-fast -p bi-engine --features bi-engine/live-clickhouse \
+    --test live_clickhouse --test live_clickhouse_explorer --test live_clickhouse_words --test pressing "${@:2}"
+}
+
+ask_builder() {
+  MIJHAR_TEST_MYSQL_URL="mysql://reader:reader@127.0.0.1:$MYSQL_PORT/mijhar_test" \
+  MIJHAR_TEST_MARIADB_URL="mysql://reader:reader@127.0.0.1:$MARIADB_PORT/mijhar_test" \
+  MIJHAR_TEST_POSTGRES_URL="postgres://reader:reader@127.0.0.1:$POSTGRES_PORT/mijhar_test" \
+  MIJHAR_TEST_SQLITE_URL="sqlite://$SQLITE_DIR/builder.db" \
+  MIJHAR_TEST_CLICKHOUSE_URL="http://reader:reader@127.0.0.1:$CLICKHOUSE_PORT" \
+  MIJHAR_TEST_CLICKHOUSE_25_URL="http://reader:reader@127.0.0.1:$CLICKHOUSE_25_PORT" \
+  MIJHAR_TEST_CLICKHOUSE_24_URL="http://reader:reader@127.0.0.1:$CLICKHOUSE_24_PORT" \
+    cargo test -p bi-server --features bi-server/live-builder --test builder_live "$@"
+}
+
+ask "MySQL 8" ask_mysql "$MYSQL_PORT" "$@"
+ask "MariaDB 11" ask_mysql "$MARIADB_PORT" "$@"
+ask "PostgreSQL 17" ask_postgres "$@"
+ask "ClickHouse 26.12" ask_clickhouse "$CLICKHOUSE_PORT" "$@"
+ask "ClickHouse 25.8" ask_clickhouse "$CLICKHOUSE_25_PORT" "$@"
+ask "ClickHouse 24.8" ask_clickhouse "$CLICKHOUSE_24_PORT" "$@"
 # The builder's questions are compared between the servers, so they need all of
 # them at once. Last, because it sets the clock of MySQL and MariaDB to UTC.
-echo "test-db: the question builder on every kind"
-MIJHAR_TEST_MYSQL_URL="mysql://reader:reader@127.0.0.1:$MYSQL_PORT/mijhar_test" \
-MIJHAR_TEST_MARIADB_URL="mysql://reader:reader@127.0.0.1:$MARIADB_PORT/mijhar_test" \
-MIJHAR_TEST_POSTGRES_URL="postgres://reader:reader@127.0.0.1:$POSTGRES_PORT/mijhar_test" \
-MIJHAR_TEST_SQLITE_URL="sqlite://$SQLITE_DIR/builder.db" \
-  cargo test -p bi-server --features bi-server/live-builder --test builder_live "$@"
+ask "the question builder on every kind" ask_builder "$@"
+
+if [ "${#failed[@]}" -gt 0 ]; then
+  printf 'test-db: FAILED on %s\n' "${failed[@]}" >&2
+  exit 1
+fi

@@ -3,7 +3,7 @@ import type { BuilderBreakdown, BuilderDef, BuilderMeasure } from '../../api/bui
 import { conditionParts } from './conditionSql';
 import { addsUp, groupDir } from './defOps';
 import { fill, type Dialect } from './dialect';
-import { isResultRef } from './refs';
+import { isComputedRef, isResultRef, ownName } from './refs';
 import { bucketSql, columnSql, measureColumnSql, quoteName } from './sqlText';
 
 /** The choice in the question that wrote a line of SQL, so the editor can light the two together. */
@@ -67,17 +67,20 @@ function aggregateSql(d: Dialect, def: BuilderDef, measure: BuilderMeasure): str
   const column = measureColumnSql(d, def, measure.column);
   if (measure.fn === 'distinct') return `COUNT(DISTINCT ${column})`;
   // Where the database has no such function its plain name stays, so that a text sent anyway is refused.
-  const name = (measure.fn === 'stddev' ? d.stddev : null) ?? measure.fn.toUpperCase();
-  return `${name}(${column})`;
+  return `${d[measure.fn] ?? 'STDDEV'}(${column})`;
 }
 
 function rowItems(d: Dialect, def: BuilderDef): Item[] {
+  const joined = def.joins.length > 0;
   if (def.columns.length === 0) {
-    return [{ text: `${quoteName(d, def.table)}.*`, source: { kind: 'table' } }];
+    return [{ text: fill(joined ? '{x}.*' : d.every, { x: quoteName(d, def.table) }), source: { kind: 'table' } }];
   }
+  // Two columns of one name cannot both be given it.
+  const only = (name: string) => def.columns.filter((other) => ownName(other) === name).length === 1;
   return def.columns.map((ref, index) => {
-    const alias = 'computed' in ref ? ` AS ${quoteName(d, ref.computed)}` : '';
-    return { text: `${columnSql(d, def, ref)}${alias}`, source: { kind: 'column', index } };
+    const name = ownName(ref);
+    const named = isComputedRef(ref) || (d.renames && joined && only(name));
+    return { text: `${columnSql(d, def, ref)}${named ? ` AS ${quoteName(d, name)}` : ''}`, source: { kind: 'column', index } };
   });
 }
 
@@ -151,13 +154,12 @@ function sourceLines(d: Dialect, def: BuilderDef): SqlLine[] {
   if (!def.source) return [{ text: `FROM ${table}`, source }];
   return [
     { text: 'FROM (', source },
-    ...generateSql(d, def.source).lines.map(({ text }) => ({ text: `  ${text}`, source })),
+    ...clauses(d, def.source).map(({ text }) => ({ text: `  ${text}`, source })),
     { text: `) AS ${table}`, source },
   ];
 }
 
-/** SQL from a question, one clause per line in a fixed order (PROJECT_PLAN section 8), as the database `d` reads it. */
-export function generateSql(d: Dialect, def: BuilderDef): GeneratedSql {
+function clauses(d: Dialect, def: BuilderDef): SqlLine[] {
   const groups = def.breakdowns.map((b, index): Item => ({ text: breakdownSql(d, def, b), source: { kind: 'breakdown', index } }));
   const lines: SqlLine[] = [
     ...listLines('SELECT', selectItems(d, def)),
@@ -170,5 +172,18 @@ export function generateSql(d: Dialect, def: BuilderDef): GeneratedSql {
   if (def.limit !== null) {
     lines.push({ text: `LIMIT ${String(def.limit)}`, source: { kind: 'limit' } });
   }
+  return lines;
+}
+
+/** Whether a stage of the question keeps the rows that a join has no pair for. */
+function keepsUnpaired(def: BuilderDef): boolean {
+  return def.joins.some((join) => join.kind !== 'inner') || (def.source !== undefined && keepsUnpaired(def.source));
+}
+
+/** SQL from a question, one clause per line in a fixed order (PROJECT_PLAN section 8), as the database `d` reads it. */
+export function generateSql(d: Dialect, def: BuilderDef): GeneratedSql {
+  const lines = clauses(d, def);
+  // Said once, of the whole query, whichever stage has the join.
+  if (d.unpaired !== null && keepsUnpaired(def)) lines.push({ text: d.unpaired, source: null });
   return { sql: lines.map((line) => line.text).join('\n'), lines };
 }

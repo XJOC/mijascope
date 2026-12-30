@@ -354,9 +354,11 @@ fn failed_block(page: &mut Page, mail: &ReportMail, code: &str) {
 pub(super) fn cause_words(code: &str) -> &'static str {
     match code {
         "query_timeout" => "استغرق استعلامها أكثر من الوقت المسموح",
-        "source_unavailable" | "unavailable" | "source_not_configured" | "project_inactive" => {
-            "تعذّر الوصول إلى قاعدة بياناتها"
-        }
+        "source_unavailable"
+        | "unavailable"
+        | "source_not_configured"
+        | "source_account_restricted"
+        | "project_inactive" => "تعذّر الوصول إلى قاعدة بياناتها",
         "forbidden" => "لا يحق للمستلمين تشغيلها",
         c if c.starts_with("sql_") || c.starts_with("template_") || c == "query_failed" => {
             "فشل استعلامها"

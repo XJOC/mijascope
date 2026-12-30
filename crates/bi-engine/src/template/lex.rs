@@ -11,8 +11,8 @@ use crate::source::SourceKind;
 pub(crate) fn quoted_end(sql: &str, i: usize, kind: SourceKind) -> Option<usize> {
     let bytes = sql.as_bytes();
     match bytes.get(i).copied()? {
-        b'\'' | b'"' => Some(skip_quoted(bytes, i, backslash_escapes(bytes, i, kind))),
-        b'`' if kind != SourceKind::Postgres => Some(skip_quoted(bytes, i, false)),
+        b'`' if kind == SourceKind::Postgres => None,
+        b'\'' | b'"' | b'`' => Some(skip_quoted(bytes, i, backslash_escapes(bytes, i, kind))),
         b'$' if kind == SourceKind::Postgres => dollar_quote_end(bytes, i),
         _ => None,
     }
@@ -26,16 +26,21 @@ pub(crate) fn comment_end(sql: &str, i: usize, kind: SourceKind) -> Option<usize
         (b'-', Some(b'-')) if kind != SourceKind::MySql || is_dash_comment(bytes, i) => {
             Some(skip_line(bytes, i, kind == SourceKind::Postgres))
         }
-        (b'/', Some(b'*')) => Some(skip_block_comment(bytes, i, kind == SourceKind::Postgres)),
+        (b'/', Some(b'*')) => {
+            let nested = matches!(kind, SourceKind::Postgres | SourceKind::ClickHouse);
+            Some(skip_block_comment(bytes, i, nested))
+        }
         _ => None,
     }
 }
 
 /// True when a backslash escapes inside the quote that starts at `start`:
-/// MySQL's string literals, and PostgreSQL's `E'...'` strings only. SQLite's
-/// strings end at their quote and nothing else.
+/// MySQL's string literals, PostgreSQL's `E'...'` strings only, and all that
+/// ClickHouse quotes, names too. SQLite's strings end at their quote and
+/// nothing else.
 fn backslash_escapes(bytes: &[u8], start: usize, kind: SourceKind) -> bool {
     match (bytes.get(start).copied(), kind) {
+        (_, SourceKind::ClickHouse) => true,
         (Some(b'`'), _) | (_, SourceKind::Sqlite) => false,
         (_, SourceKind::MySql) => true,
         (Some(b'\''), SourceKind::Postgres) => {
@@ -75,7 +80,7 @@ fn skip_quoted(bytes: &[u8], start: usize, backslash: bool) -> usize {
 
 /// MySQL only treats `--` as a comment when whitespace or a control character
 /// follows, so `5--1` stays arithmetic and its variables are still replaced.
-/// PostgreSQL and SQLite always read it as one.
+/// The others always read it as one.
 fn is_dash_comment(bytes: &[u8], i: usize) -> bool {
     bytes.get(i + 2).is_none_or(|&c| c <= b' ')
 }
@@ -90,7 +95,8 @@ fn skip_line(bytes: &[u8], start: usize, postgres: bool) -> usize {
         .map_or(bytes.len(), |n| start + n + 1)
 }
 
-/// PostgreSQL block comments nest; MySQL's end at the first `*/`.
+/// Block comments nest in PostgreSQL and ClickHouse; the others end one at the
+/// first `*/`.
 fn skip_block_comment(bytes: &[u8], start: usize, nested: bool) -> usize {
     let mut depth = 1;
     let mut i = start + 2;

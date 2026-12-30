@@ -128,14 +128,14 @@ impl ProjectFields {
     /// Checks every field, then seals the password. A request that fails
     /// either way has written nothing yet.
     fn validate(self, key: Option<&SecretKey>) -> Result<ProjectInput, AppError> {
-        // Fields from the screen are for MySQL and MariaDB only: PostgreSQL
-        // needs a database name other than the schema (plan 2.22), and SQLite
-        // is a file whose path the server's environment holds (plan 2.34).
+        // Two kinds take no fields from the screen: PostgreSQL needs a
+        // database name other than the schema (plan 2.22), and SQLite is a
+        // file whose path the server's environment holds (plan 2.34).
         require(
             !(matches!(self.kind.as_str(), "postgres" | "sqlite") && self.connection.is_some()),
         )?;
-        // The schema accepts every planned kind (section 6 of the plan), so
-        // the engine is what refuses those it cannot run yet.
+        // The schema takes any name, so the engine is what refuses a kind
+        // that it does not run.
         SourceKind::from_name(&self.kind)?;
         // The one database of a SQLite file is called `main`.
         require(self.kind != "sqlite" || self.db_name == "main")?;

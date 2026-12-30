@@ -56,6 +56,10 @@ pub enum EngineError {
     SourceNotConfigured,
     #[error("the project database cannot be reached")]
     SourceUnavailable,
+    /// The account's profile keeps it from setting the time limit of a query
+    /// and what else the engine sends with one.
+    #[error("the project database account takes no settings")]
+    SourceAccountRestricted,
     #[error("the database rejected the query")]
     QueryFailed,
     #[error("the query took too long")]
@@ -105,6 +109,7 @@ impl EngineError {
             Self::SourceKindUnsupported => "source_kind_unsupported",
             Self::SourceNotConfigured => "source_not_configured",
             Self::SourceUnavailable => "source_unavailable",
+            Self::SourceAccountRestricted => "source_account_restricted",
             Self::QueryFailed => "query_failed",
             Self::QueryTimeout => "query_timeout",
             Self::ColumnUnreadable => "column_unreadable",

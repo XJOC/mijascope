@@ -57,11 +57,11 @@ function useSampleSteps(): { key: string; label: string; query: BuilderDef }[] {
 }
 
 function NextStage({ close }: { close: () => void }) {
-  const { def, schema, onDef } = useBuilderEnv();
+  const { def, schema, dialect, onDef } = useBuilderEnv();
   const [error, setError] = useState(false);
   const full = depth(def) >= 5;
   const advance = () => {
-    const next = nextStage(def, schema);
+    const next = nextStage(dialect, def, schema);
     if (!next) {
       setError(true);
       return;
