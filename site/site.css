@@ -132,7 +132,7 @@ figcaption { margin-block: var(--l) var(--xl); }
 figcaption p { max-width: 70ch; text-wrap: pretty; }
 p:not(.lead) { font-size: var(--copy); }
 .link { color: var(--link); }
-.link:hover, .install p a:hover { text-decoration: underline; text-underline-offset: var(--xs); }
+.link:hover { text-decoration: underline; text-underline-offset: var(--xs); }
 .link { width: fit-content; }
 #full { display: block; border-radius: var(--radius); }
 #preview { width: 100%; height: auto; border-radius: var(--radius); border: 1px solid var(--line); background: var(--panel); }
