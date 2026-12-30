@@ -68,7 +68,7 @@ CARDS = [
      "SELECT ROUND(100 * SUM(t.solvedate <= t.time_to_resolve) / NULLIF(COUNT(*), 0), 1) AS `On time %` "
      f"FROM glpi_tickets AS t WHERE {SOLVED} AND t.time_to_resolve IS NOT NULL HAVING COUNT(*) > 0"),
     ("trend", "Opened and solved per week, in period", "line", "Week", ["Opened", "Solved"], 16, 2, PERIOD_F, TREND),
-    ("status", "Open tickets by status now", "pie", "Status", ["Open tickets"], 8, 2, NOW_F,
+    ("status", "Open tickets by status now", "table", None, [], 8, 2, NOW_F,
      "SELECT CASE t.status WHEN 1 THEN 'New' WHEN 10 THEN 'Approval' WHEN 2 THEN 'Processing (assigned)' "
      "WHEN 3 THEN 'Processing (planned)' ELSE 'Pending' END AS `Status`, COUNT(*) AS `Open tickets` "
      f"FROM glpi_tickets AS t WHERE {OPEN} GROUP BY t.status ORDER BY FIELD(t.status, 1, 10, 2, 3, 4)"),
@@ -85,7 +85,7 @@ CARDS = [
      f"LEFT JOIN glpi_users AS u ON u.id = a.users_id WHERE {OPEN} "
      "GROUP BY u.id, `Technician` ORDER BY `Open` DESC, `Technician` LIMIT 100"),
     ("category", "Opened by category in period", "hbar", "Category", ["Tickets"], 8, 3, PERIOD_F,
-     "SELECT IF(r.place <= 9, r.name, 'Other categories') AS `Category`, CAST(SUM(r.n) AS UNSIGNED) AS `Tickets` FROM ("
+     "SELECT IF(r.place <= 7, r.name, 'Other categories') AS `Category`, CAST(SUM(r.n) AS UNSIGNED) AS `Tickets` FROM ("
      "SELECT COALESCE(c.completename, 'No category') AS name, COUNT(*) AS n, "
      "ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC, COALESCE(c.completename, 'No category')) AS place "
      f"FROM glpi_tickets AS t LEFT JOIN glpi_itilcategories AS c ON c.id = t.itilcategories_id WHERE {OPENED} "

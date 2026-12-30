@@ -190,7 +190,7 @@ function expected(values) {
   }
   const ranked = sorted(table(`SELECT itilcategories_id, COUNT(*) FROM glpi_tickets WHERE ${opened} GROUP BY 1`)
     .map(([id, n]) => [categories.get(id) ?? 'No category', Number(n)]), Infinity);
-  const rest = ranked.slice(9).reduce((sum, [, n]) => sum + n, 0);
+  const rest = ranked.slice(7).reduce((sum, [, n]) => sum + n, 0);
   const rate = one(`SELECT IFNULL(ROUND(100 * AVG(IF(time_to_resolve >= solvedate, 1, 0)), 1), 'NULL') FROM glpi_tickets WHERE ${solved} AND time_to_resolve IS NOT NULL`);
   return {
     open: [[Number(one(`SELECT COUNT(*) FROM glpi_tickets WHERE ${open}`))]],
@@ -201,7 +201,7 @@ function expected(values) {
     status: [1, 10, 2, 3, 4].map((s) => [STATUS[s], Number(one(`SELECT COUNT(*) FROM glpi_tickets WHERE ${where} AND status = ${s}`))]).filter(([, n]) => n),
     priority: [6, 5, 4, 3, 2, 1].map((p) => [PRIORITY[p], Number(one(`SELECT COUNT(*) FROM glpi_tickets WHERE ${open} AND priority = ${p}`))]).filter(([, n]) => n),
     technician: [...techs].sort((a, b) => b[1][0] - a[1][0] || a[0].localeCompare(b[0])).map(([name, both]) => [name, ...both]),
-    category: [...ranked.slice(0, 9), ...(ranked.length > 9 ? [['Other categories', rest]] : [])],
+    category: [...ranked.slice(0, 7), ...(ranked.length > 7 ? [['Other categories', rest]] : [])],
     late: table(`SELECT id, FLOOR(TIMESTAMPDIFF(SECOND, time_to_resolve, NOW()) / 86400) FROM glpi_tickets
       WHERE ${where} AND status NOT IN (4, 5, 6) AND solvedate IS NULL AND time_to_resolve < NOW() ORDER BY time_to_resolve, id LIMIT 50`)
       .map(([id, days]) => [Number(id), Number(days)]),

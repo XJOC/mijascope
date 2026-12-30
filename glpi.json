@@ -203,15 +203,13 @@
     {
       "ref": "status",
       "title": "Open tickets by status now",
-      "chart_type": "pie",
+      "chart_type": "table",
       "sql_query": "SELECT CASE t.status WHEN 1 THEN 'New' WHEN 10 THEN 'Approval' WHEN 2 THEN 'Processing (assigned)' WHEN 3 THEN 'Processing (planned)' ELSE 'Pending' END AS `Status`, COUNT(*) AS `Open tickets` FROM glpi_tickets AS t WHERE t.is_deleted = 0 [[AND t.entities_id IN (SELECT c.id FROM glpi_entities AS p JOIN glpi_entities AS c ON c.id = p.id OR LEFT(c.completename, CHAR_LENGTH(p.completename) + 3) = CONCAT(p.completename, ' > ') WHERE p.name = {{entity}} OR p.completename = {{entity}})]] AND t.status IN (1, 10, 2, 3, 4) GROUP BY t.status ORDER BY FIELD(t.status, 1, 10, 2, 3, 4)",
       "builder": null,
       "rows_sql": null,
       "visual_config": {
-        "x": "Status",
-        "y": [
-          "Open tickets"
-        ],
+        "x": null,
+        "y": [],
         "money": []
       },
       "filters": [
@@ -274,7 +272,7 @@
       "ref": "category",
       "title": "Opened by category in period",
       "chart_type": "hbar",
-      "sql_query": "SELECT IF(r.place <= 9, r.name, 'Other categories') AS `Category`, CAST(SUM(r.n) AS UNSIGNED) AS `Tickets` FROM (SELECT COALESCE(c.completename, 'No category') AS name, COUNT(*) AS n, ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC, COALESCE(c.completename, 'No category')) AS place FROM glpi_tickets AS t LEFT JOIN glpi_itilcategories AS c ON c.id = t.itilcategories_id WHERE t.is_deleted = 0 [[AND t.entities_id IN (SELECT c.id FROM glpi_entities AS p JOIN glpi_entities AS c ON c.id = p.id OR LEFT(c.completename, CHAR_LENGTH(p.completename) + 3) = CONCAT(p.completename, ' > ') WHERE p.name = {{entity}} OR p.completename = {{entity}})]] AND t.date >= CAST(COALESCE(NULL [[, {{start}}]], DATE_SUB(CAST(COALESCE(NULL [[, {{end}}]], CURDATE()) AS DATE), INTERVAL 89 DAY)) AS DATE) AND t.date < DATE_ADD(CAST(COALESCE(NULL [[, {{end}}]], CURDATE()) AS DATE), INTERVAL 1 DAY) GROUP BY t.itilcategories_id, c.completename) AS r GROUP BY `Category` ORDER BY MIN(r.place)",
+      "sql_query": "SELECT IF(r.place <= 7, r.name, 'Other categories') AS `Category`, CAST(SUM(r.n) AS UNSIGNED) AS `Tickets` FROM (SELECT COALESCE(c.completename, 'No category') AS name, COUNT(*) AS n, ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC, COALESCE(c.completename, 'No category')) AS place FROM glpi_tickets AS t LEFT JOIN glpi_itilcategories AS c ON c.id = t.itilcategories_id WHERE t.is_deleted = 0 [[AND t.entities_id IN (SELECT c.id FROM glpi_entities AS p JOIN glpi_entities AS c ON c.id = p.id OR LEFT(c.completename, CHAR_LENGTH(p.completename) + 3) = CONCAT(p.completename, ' > ') WHERE p.name = {{entity}} OR p.completename = {{entity}})]] AND t.date >= CAST(COALESCE(NULL [[, {{start}}]], DATE_SUB(CAST(COALESCE(NULL [[, {{end}}]], CURDATE()) AS DATE), INTERVAL 89 DAY)) AS DATE) AND t.date < DATE_ADD(CAST(COALESCE(NULL [[, {{end}}]], CURDATE()) AS DATE), INTERVAL 1 DAY) GROUP BY t.itilcategories_id, c.completename) AS r GROUP BY `Category` ORDER BY MIN(r.place)",
       "builder": null,
       "rows_sql": null,
       "visual_config": {
