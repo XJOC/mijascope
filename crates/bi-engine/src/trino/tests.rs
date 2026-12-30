@@ -7,7 +7,6 @@ use std::time::Duration;
 
 use tokio::time::Instant;
 
-use super::catalog::load;
 use super::read::read;
 use super::session::Client;
 use crate::EngineError::{self, QueryFailed, QueryTimeout, SourceUnavailable};
@@ -18,6 +17,8 @@ use crate::limits::Limits;
 use crate::log_probe::capture;
 use crate::source::SourceKind::{self, Presto, Trino};
 use crate::template::Rendered;
+
+mod catalog;
 
 const ROW_LIMITS: Limits = Limits {
     max_rows: 100,
@@ -274,67 +275,6 @@ async fn a_page_says_whether_another_follows() {
         .await;
         let fetched = fetched.unwrap().1;
         assert_eq!((fetched.output.rows, fetched.has_next), (rows, has_next));
-    }
-}
-
-#[tokio::test]
-async fn the_catalog_lists_the_tables_that_have_columns() {
-    let listed = |columns: &[&str], rows: &[&str]| {
-        let columns = columns.iter();
-        let columns = columns.map(|name| format!(r#"{{"name":"{name}","type":"varchar"}}"#));
-        let columns = columns.collect::<Vec<_>>().join(",");
-        let rows = rows.join(",");
-        let parts = format!(r#""columns":[{columns}],"data":[{rows}],"#);
-        said(&document("", &parts))
-    };
-    let server = serve(&[
-        listed(
-            &["table_name", "table_type"],
-            &[
-                r#"["orders","BASE TABLE"]"#,
-                r#"["طلبات","VIEW"]"#,
-                r#"["empty","BASE TABLE"]"#,
-            ],
-        ),
-        listed(
-            &["table_name", "column_name", "data_type", "is_nullable"],
-            &[
-                r#"["orders","id","bigint","NO"]"#,
-                r#"["orders","at","timestamp(3) with time zone","YES"]"#,
-                r#"["orders","total","decimal(10,2)","YES"]"#,
-                r#"["طلبات","رقم","array(row(x integer))","YES"]"#,
-                r#"["new","id","bigint","YES"]"#,
-            ],
-        ),
-    ]);
-    let client = client(&server, Presto);
-    let deadline = Instant::now() + Duration::from_secs(10);
-    let catalog = load(&client, "Hive.Sales", deadline).await.unwrap();
-    let seen = catalog.tables.iter().map(|table| {
-        let columns = table.columns.iter();
-        let columns = columns.map(|c| (c.name.as_str(), c.data_type.as_str(), c.nullable));
-        (table.name.as_str(), table.view, columns.collect::<Vec<_>>())
-    });
-    assert_eq!(
-        seen.collect::<Vec<_>>(),
-        [
-            (
-                "orders",
-                false,
-                vec![
-                    ("id", "bigint", false),
-                    ("at", "timestamp with time zone", true),
-                    ("total", "decimal", true),
-                ]
-            ),
-            ("طلبات", true, vec![("رقم", "array", true)]),
-        ]
-    );
-    for request in server.requests.lock().unwrap().iter() {
-        assert!(
-            request.contains("WHERE table_schema =  'sales'  ORDER BY"),
-            "{request}"
-        );
     }
 }
 

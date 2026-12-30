@@ -191,6 +191,19 @@ impl Pool {
         }
     }
 
+    /// Whether `db_name` is there, asked where a query that names no table
+    /// does not tell.
+    pub(crate) async fn check_db_name(
+        &self,
+        db_name: &str,
+        deadline: Instant,
+    ) -> Result<(), EngineError> {
+        match self {
+            Self::Trino(client) => trino::catalog::check(client, db_name, deadline).await,
+            Self::MySql(_) | Self::Postgres(_) | Self::Sqlite(_) | Self::ClickHouse(_) => Ok(()),
+        }
+    }
+
     async fn close(&self) {
         match self {
             Self::MySql(pool) => pool.close().await,

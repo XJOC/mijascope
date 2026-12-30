@@ -27,12 +27,42 @@ pub(crate) async fn load(
     db_name: &str,
     deadline: Instant,
 ) -> Result<Catalog, EngineError> {
-    let (_, schema) = place(db_name).ok_or(EngineError::SourceNotConfigured)?;
-    // Every name is kept in small letters, whatever a query writes.
-    let schema = literal(&BindValue::Text(schema.to_ascii_lowercase()));
+    let schema = schema_text(db_name)?;
     timeout_at(deadline, read_catalog(client, &schema, deadline))
         .await
         .unwrap_or(Err(EngineError::QueryTimeout))
+}
+
+/// Whether the catalog and the schema are there. A query that names no table
+/// succeeds without them.
+pub(crate) async fn check(
+    client: &Client,
+    db_name: &str,
+    deadline: Instant,
+) -> Result<(), EngineError> {
+    let sql = format!(
+        "SELECT schema_name FROM information_schema.schemata WHERE schema_name = {} LIMIT 1",
+        schema_text(db_name)?
+    );
+    let mut is_there = false;
+    let asked = each_row(client, &sql, 1, deadline, |_| {
+        is_there = true;
+        Ok(())
+    });
+    let asked = timeout_at(deadline, asked).await;
+    match asked.unwrap_or(Err(EngineError::QueryTimeout)) {
+        Ok(()) if is_there => Ok(()),
+        // Presto has one name for all that a query can be wrong in, and only
+        // the catalog can be wrong in this one.
+        Ok(()) | Err(EngineError::QueryFailed) => Err(EngineError::SourceUnavailable),
+        Err(error) => Err(error),
+    }
+}
+
+/// Every name is kept in small letters, whatever a query writes.
+fn schema_text(db_name: &str) -> Result<String, EngineError> {
+    let (_, schema) = place(db_name).ok_or(EngineError::SourceNotConfigured)?;
+    Ok(literal(&BindValue::Text(schema.to_ascii_lowercase())))
 }
 
 async fn read_catalog(

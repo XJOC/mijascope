@@ -130,6 +130,19 @@ pub async fn schema_unless_down_checked<E: From<EngineError>>(
     Ok(Some(catalog))
 }
 
+/// Whether what the project's queries read is there at all. A connection that
+/// works does not tell it on every engine.
+pub async fn check_db_name(
+    sources: &Sources,
+    limiter: &QueryLimiter,
+    project: &ProjectSource,
+) -> Result<(), EngineError> {
+    let _slot = limiter.acquire().await?;
+    let pool = sources.pool(project)?;
+    pool.check_db_name(&project.db_name, executor::deadline(project))
+        .await
+}
+
 /// One page of a table, as JSON.
 #[derive(Debug)]
 pub struct Page {
