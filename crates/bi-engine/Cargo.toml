@@ -15,6 +15,8 @@ live-db = []
 live-postgres = []
 # And against ClickHouse servers.
 live-clickhouse = []
+# And against Trino and Presto servers, which one reader reads.
+live-trino = []
 
 [dependencies]
 futures-util.workspace = true
