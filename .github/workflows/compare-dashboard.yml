@@ -1,0 +1,51 @@
+# How long a dashboard takes to become readable in MijaScope and in Metabase,
+# with the same data and the same cards. Every job has its own machine.
+name: compare dashboard opening with Metabase
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  round:
+    name: ${{ matrix.server }} server, job ${{ matrix.job }}
+    strategy:
+      fail-fast: false
+      matrix:
+        server: [whole, small]
+        job: [1, 2, 3, 4, 5]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock playwright@1.66.1
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/compare-dashboard.mjs run ${{ matrix.job }} ${{ matrix.server }} results/${{ matrix.server }}-${{ matrix.job }}
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: ${{ matrix.server }}-${{ matrix.job }}
+          path: results/${{ matrix.server }}-${{ matrix.job }}
+
+  table:
+    needs: round
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          path: results
+      - run: node scripts/compare-dashboard.mjs table results/*/ | tee table.md && cat table.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: table
+          path: table.md
