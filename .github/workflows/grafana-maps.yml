@@ -1,0 +1,37 @@
+name: grafana-maps
+on:
+  push:
+    branches: [qa/grafana-maps]
+permissions:
+  contents: read
+jobs:
+  maps:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        case: [default, no-preinstall]
+    steps:
+      - name: What Grafana holds, by process and by file
+        env:
+          CASE: ${{ matrix.case }}
+        run: |
+          options=()
+          [ "$CASE" = no-preinstall ] && options=(--env GF_PLUGINS_PREINSTALL_DISABLED=true)
+          docker pull --quiet grafana/grafana:13.4.1
+          docker run --detach --quiet --name grafana "${options[@]}" grafana/grafana:13.4.1
+          sleep 120
+          docker stats --no-stream --format '{{.Name}} {{.MemUsage}}' grafana
+          group=/sys/fs/cgroup/system.slice/docker-$(docker inspect --format '{{.Id}}' grafana).scope
+          echo "--- processes"
+          for process in $(cat "$group/cgroup.procs"); do
+            sudo awk -v name="$(cat /proc/$process/comm)" '/^Rss:/ {r+=$2} /^Pss:/ {p+=$2} /^Pss_File:/ {f+=$2} /^Pss_Anon:/ {a+=$2}
+              END {printf "%s rss %.0f MB, pss %.0f MB, files %.0f MB, anonymous %.0f MB\n", name, r*1024/1e6, p*1024/1e6, f*1024/1e6, a*1024/1e6}' "/proc/$process/smaps_rollup"
+          done
+          echo "--- mapped files by memory held"
+          for process in $(cat "$group/cgroup.procs"); do sudo cat "/proc/$process/smaps"; done |
+            awk '/^[0-9a-f]+-[0-9a-f]+ / {file = $6 ? $6 : "[anonymous]"} /^Pss:/ {held[file] += $2}
+              END {for (file in held) printf "%8.1f MB  %s\n", held[file]*1024/1e6, file}' | sort -rn | head -15
+          echo "--- files on disk"
+          docker exec grafana sh -c 'ls -la /usr/share/grafana/bin; du -sh /usr/share/grafana /var/lib/grafana /var/lib/grafana/* 2>/dev/null | sort -h | tail -12'
+          docker logs grafana 2>&1 | grep -c "level=error" || true
