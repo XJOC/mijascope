@@ -170,5 +170,8 @@ own.keyList = (await api('GET', '/key/list?return_full_object=true&size=100&incl
 own.hiddenInfo = {};
 for (const [name, k] of Object.entries(made).filter(([n]) => n.startsWith('hidden'))) own.hiddenInfo[name] = (await api('GET', `/key/info?key=${createHash('sha256').update(k.key).digest('hex')}`)).info;
 own.goneInfo = goneInfo;
+// /key/list does not carry a budget that comes from a template; ask for it.
+own.templateBudget = (await api('POST', '/budget/info', { budgets: [template.budget_id] }))[0];
+own.templateInfo = (await api('GET', `/key/info?key=${createHash('sha256').update(made.template.key).digest('hex')}`)).info;
 writeFileSync('out/seed.json', JSON.stringify({ today, teams, keys: keys.filter(k => k.hash).map(({ alias, hash }) => ({ alias, hash })), sent, unknown: unknown.map(u => u.status), own, price }, null, 1));
 finish();

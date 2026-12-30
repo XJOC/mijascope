@@ -191,6 +191,7 @@ async function older() {
   const text = await words(p.locator('body'));
   say('on screen, around the slowest-models card:', text.slice(text.indexOf(SLOW)));
   await c.close();
+  await templateStops();
   await browser.close();
   finish();
 }
@@ -447,13 +448,14 @@ function newestKeys(seed, got) {
   const list = got.empty[NEWEST];
   say(list.map(r => r.join(' | ')).join('\n'));
   say('/key/list:', seed.own.keyList.map(k => `${k.key_alias ?? k.key_name} ${k.team_id ?? '-'} ${k.max_budget}`).join(' ; '));
+  const budget = k => k.max_budget ?? (k.budget_id === seed.own.templateBudget.budget_id ? seed.own.templateBudget.max_budget : null);
   const same = (row, k) => row[0] === k.created_at.slice(0, 16).replace('T', ' ')
-    && row[3] === (k.max_budget ?? k.litellm_budget_table?.max_budget ?? null)?.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    && row[3] === (budget(k) === null ? 'No budget' : budget(k).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
     && Math.abs(row[4] - k.spend) < 0.0101;
-  const bare = row => row[3] === 'No budget';
+  say('template key in /key/info: max_budget', seed.own.templateInfo.max_budget, '| budget table:', JSON.stringify(seed.own.templateInfo.litellm_budget_table ?? null).slice(0, 200), '| /budget/info max_budget:', seed.own.templateBudget.max_budget);
   const live = list.filter(r => !r[1].endsWith(' (deleted)') && r[2] !== 'Admin UI');
   const listed = seed.own.keyList;
-  const wrong = listed.filter(k => !live.some(r => r[1] === (k.key_alias || k.key_name) && (same(r, k) || (bare(r) && (k.max_budget ?? k.litellm_budget_table?.max_budget ?? null) === null && r[0] === k.created_at.slice(0, 16).replace('T', ' ') && Math.abs(r[4] - k.spend) < 0.0101))));
+  const wrong = listed.filter(k => !live.some(r => r[1] === (k.key_alias || k.key_name) && same(r, k)));
   check('every key in /key/list is in the card with the same created time, budget and spend', wrong.length === 0 && live.length === listed.length, `${listed.length} listed, ${live.length} in the card; wrong: ${wrong.map(k => `${k.key_alias} ${k.max_budget} ${k.created_at} ${k.spend}`).join(' ; ')}`);
   for (const [name, k] of Object.entries(seed.own.hiddenInfo)) {
     const row = list.find(r => r[1] === k.key_name && r[2] === 'Admin UI');
@@ -462,6 +464,24 @@ function newestKeys(seed, got) {
   const deleted = list.find(r => r[1] === 'old-summarizer (deleted)');
   check('the deleted key shows with what /key/info said before it was deleted', !!deleted && deleted[0] === seed.own.goneInfo.created_at.slice(0, 16).replace('T', ' ') && Math.abs(deleted[4] - seed.own.goneInfo.spend) < 0.0101, `${deleted?.join(' | ')} | /key/info ${seed.own.goneInfo.created_at} spend ${seed.own.goneInfo.spend}`);
   check('the Admin UI sign-in key is not in the card', !list.some(r => r[2] === 'Admin UI' && r[3] !== 'No budget' && Number(r[3].replaceAll(',', '')) <= 1 && !Object.values(seed.own.hiddenInfo).some(k => k.key_name === r[1])), '');
+}
+
+// Does a budget that comes from a template really stop a key? Run last: it
+// adds two requests to the figures.
+async function templateStops() {
+  say('\n== is a template budget enforced? ==');
+  const api = async (path, body, key = env.LITELLM_MASTER_KEY) => {
+    const answer = await fetch(`http://127.0.0.1:4000${path}`, { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    return { status: answer.status, json: await answer.json().catch(() => ({})) };
+  };
+  const template = await api('/budget/new', { max_budget: 0.0000001 });
+  const key = await api('/key/generate', { key_alias: 'tiny-template', budget_id: template.json.budget_id });
+  const ask = () => api('/v1/chat/completions', { model: 'gpt-4o', messages: [{ role: 'user', content: 'Generated test request.' }] }, key.json.key);
+  const first = await ask();
+  await sleep(20000);
+  const second = await ask();
+  const refused = second.status >= 400 && /budget/i.test(JSON.stringify(second.json));
+  say('first request:', first.status, '| second:', second.status, JSON.stringify(second.json).slice(0, 250), '| enforced:', refused);
 }
 
 function readerLimits() {
@@ -537,6 +557,7 @@ async function full() {
   await publicLink(expected(load(), { start: [day(29)], end: [today] }));
   await large();
   plainLarge();
+  await templateStops();
   await browser.close();
   finish();
 }
