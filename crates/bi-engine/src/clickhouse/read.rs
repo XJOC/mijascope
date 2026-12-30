@@ -5,10 +5,10 @@
 use tokio::time::{Instant, timeout_at};
 
 use crate::EngineError;
-use crate::clickhouse::answer::Row;
 use crate::clickhouse::session::{Client, Session};
-use crate::clickhouse::types::{self, Kind};
+use crate::clickhouse::types;
 use crate::executor::{Fetched, Sink};
+use crate::http::rows::Rows;
 use crate::limits::Limits;
 use crate::template::Rendered;
 
@@ -37,32 +37,12 @@ async fn read_rows(
     page_rows: Option<u64>,
 ) -> Result<Fetched, EngineError> {
     let mut answer = session.ask(rendered, limits.max_bytes).await?;
-    let kinds: Vec<Kind> = answer.types.iter().map(|name| types::kind(name)).collect();
-    let format = sink.format();
-    let mut writer = sink.writer(limits, answer.names.iter().map(String::as_str))?;
-    let mut written = 0;
-    let mut has_next = false;
+    let kinds = answer.types.iter().map(|name| types::kind(name)).collect();
+    let mut rows = Rows::new(&answer.names, kinds, limits, sink, page_rows)?;
     while let Some(row) = answer.row().await? {
-        // The row past a full page is read, so the answer ends and its
-        // connection serves the next query, but not written.
-        if page_rows == Some(written) {
-            has_next = true;
-            continue;
-        }
-        written += 1;
-        if !writer.begin_row() {
-            break;
-        }
-        match row {
-            Row::Whole(line) => types::write_cells(&line, &kinds, format, &mut writer)?,
-            Row::TooLong => writer.drop_row(),
-        }
-        if !writer.end_row() {
+        if !rows.write(&row)? {
             break;
         }
     }
-    Ok(Fetched {
-        output: writer.finish(),
-        has_next,
-    })
+    Ok(rows.finish())
 }

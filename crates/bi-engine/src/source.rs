@@ -17,6 +17,7 @@ use tokio::time::Instant;
 use crate::EngineError;
 use crate::executor::{Fetched, Sink};
 use crate::explorer::Catalog;
+use crate::http::Address;
 use crate::limits::Limits;
 use crate::template::Rendered;
 use crate::{clickhouse, mysql, postgres, sqlite};
@@ -334,11 +335,9 @@ fn open(project: &ProjectSource) -> Result<Pool, EngineError> {
             project.max_connections,
         ))),
         SourceKind::ClickHouse => Ok(Pool::ClickHouse(clickhouse::session::Client::new(
-            connect_options(
-                project,
-                clickhouse::session::Address::from_url,
-                clickhouse::session::Address::from_fields,
-            )?,
+            connect_options(project, Address::from_url, |host, port, user, password| {
+                Address::from_fields(host, port, user, Some(password))
+            })?,
             &project.db_name,
             project.max_connections,
             project.query_timeout,

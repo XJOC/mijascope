@@ -3,27 +3,20 @@
 //! values in the address, and the SQL is the body.
 
 use std::borrow::Cow;
-use std::net::IpAddr;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::time::Duration;
 
-use reqwest::{Request, Response, Url, redirect};
+use reqwest::{Request, Response, Url};
 use tokio::sync::{Semaphore, SemaphorePermit};
 use tokio::time::{Instant, timeout_at};
 
 use crate::EngineError;
-use crate::clickhouse::answer::{self, Answer, Row};
+use crate::clickhouse::answer::{self, Answer};
 use crate::clickhouse::dialect;
+use crate::http::rows::Row;
+use crate::http::{self, Address};
 use crate::template::{BindValue, Rendered};
-
-/// Less than a server keeps an idle connection, so a query is not sent on one
-/// that the server is closing.
-const MAX_IDLE: Duration = Duration::from_secs(2);
-
-/// The ports a server takes TLS on. The connection's fields have no other
-/// place to say it.
-const TLS_PORTS: [u16; 2] = [443, 8443];
 
 /// The names of the columns, then their types, then a line for each row.
 const FORMAT: &str = "JSONCompactEachRowWithNamesAndTypes";
@@ -60,64 +53,6 @@ const LEVEL: &str = "SELECT toString(getSetting('readonly'))";
 /// The most of an answer to that question.
 const LEVEL_LINE: usize = 1024;
 
-/// Where a server is, and the account for it. It has no `Debug`, since it
-/// holds the password.
-pub(crate) struct Address {
-    url: Url,
-    /// `None` when the URL holds the account.
-    account: Option<(String, String)>,
-}
-
-impl Address {
-    /// `http://user:password@host:8123`, or `https`. The error carries nothing
-    /// from the URL, which holds the password.
-    pub(crate) fn from_url(url: &str) -> Result<Self, EngineError> {
-        let url = Url::parse(url).map_err(|_| EngineError::SourceNotConfigured)?;
-        // Without an account here the server would take the query for that of
-        // its `default` one, and an account after a `?` is not read.
-        let usable = matches!(url.scheme(), "http" | "https")
-            && !url.username().is_empty()
-            && url.query().is_none()
-            && url.fragment().is_none();
-        if !usable {
-            return Err(EngineError::SourceNotConfigured);
-        }
-        Ok(Self { url, account: None })
-    }
-
-    pub(crate) fn from_fields(
-        host: &str,
-        port: u16,
-        user: &str,
-        password: &str,
-    ) -> Result<Self, EngineError> {
-        let scheme = if TLS_PORTS.contains(&port) {
-            "https"
-        } else {
-            "http"
-        };
-        // An IPv6 address stands in brackets in a URL, and not in the field.
-        let host = match host.parse::<IpAddr>() {
-            Ok(IpAddr::V6(address)) => Cow::Owned(format!("[{address}]")),
-            _ => Cow::Borrowed(host),
-        };
-        let url = Url::parse(&format!("{scheme}://placeholder:{port}")).ok();
-        let url = url.and_then(|mut url| url.set_host(Some(&host)).ok().map(|()| url));
-        Ok(Self {
-            url: url.ok_or(EngineError::SourceNotConfigured)?,
-            account: Some((user.to_owned(), password.to_owned())),
-        })
-    }
-
-    /// The address without the account.
-    #[cfg(test)]
-    pub(super) fn shown(mut self) -> String {
-        self.url.set_username("").unwrap();
-        self.url.set_password(None).unwrap();
-        self.url.into()
-    }
-}
-
 /// A project's way to its server. Cloning shares the same connections.
 #[derive(Debug, Clone)]
 pub(crate) struct Client(Arc<Inner>);
@@ -146,22 +81,11 @@ impl Client {
         max_connections: u32,
         timeout: Duration,
     ) -> Result<Self, EngineError> {
-        let http = reqwest::Client::builder()
-            // The account goes to this address and to no other: not where an
-            // answer points, and not to a proxy the environment names.
-            .redirect(redirect::Policy::none())
-            .no_proxy()
-            .connect_timeout(timeout)
-            .pool_idle_timeout(MAX_IDLE)
-            .build()
-            .map_err(|_| EngineError::Unavailable)?;
-        let mut request = http
+        let http = http::client(timeout)?;
+        let request = http
             .post(address.url)
-            .query(&[("database", db_name), ("default_format", FORMAT)]);
-        if let Some((user, password)) = address.account {
-            request = request.basic_auth(user, Some(password));
-        }
-        let request = request
+            .query(&[("database", db_name), ("default_format", FORMAT)])
+            .basic_auth(address.user, address.password)
             .build()
             .map_err(|_| EngineError::SourceNotConfigured)?;
         let slots = usize::try_from(max_connections).unwrap_or(usize::MAX);
@@ -243,7 +167,7 @@ impl Inner {
 
     async fn send(&self, request: Request) -> Result<Response, EngineError> {
         let sent = self.http.execute(request).await;
-        sent.map_err(|error| answer::unavailable(&error))
+        sent.map_err(|error| http::unavailable(&error))
     }
 }
 
