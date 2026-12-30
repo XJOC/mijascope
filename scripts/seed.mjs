@@ -115,7 +115,7 @@ for (const k of keys.filter(k => k.hash)) {
 say('rows whose key is not one of the generated keys:');
 say(psql(`SELECT api_key, user_id, model, model_group, custom_llm_provider, api_requests, failed_requests, spend FROM "LiteLLM_DailyUserSpend" WHERE api_key NOT IN (${keys.filter(k => k.hash).map(k => `'${k.hash}'`).join(',')});`));
 say('model / model_group / provider / endpoint combinations in DailyUserSpend:');
-say(psql('SELECT model, model_group, custom_llm_provider, endpoint, sum(api_requests), sum(failed_requests), sum(timed_requests), sum(total_response_time_ms) FROM "LiteLLM_DailyUserSpend" GROUP BY 1,2,3,4 ORDER BY 1,2;'));
+say(psql('SELECT model, model_group, custom_llm_provider, endpoint, sum(api_requests), sum(failed_requests) FROM "LiteLLM_DailyUserSpend" GROUP BY 1,2,3,4 ORDER BY 1,2;'));
 for (const table of ['LiteLLM_DailyUserSpend', 'LiteLLM_DailyTeamSpend']) say(`${table}: requests, spend, rows without a team_id/user_id:`, psql(`SELECT sum(api_requests), sum(spend), count(*) FILTER (WHERE COALESCE(${table.includes('Team') ? 'team_id' : 'user_id'}, '') = '') FROM "${table}";`));
 
 // Budgets are set after the traffic, around what each team has spent.
@@ -149,5 +149,5 @@ for (const name of ['Support', 'Search', 'Marketing', 'Research']) {
 // A stored hash must not open the proxy.
 const asHash = await fetch(`${PROXY}/v1/models`, { headers: { authorization: `Bearer ${keys[0].hash}` } });
 check('a key hash is refused as a key', asHash.status === 401, `${asHash.status}`);
-writeFileSync('out/seed.json', JSON.stringify({ today, teams, sent, unknown: unknown.map(u => u.status), own, price }, null, 1));
+writeFileSync('out/seed.json', JSON.stringify({ today, teams, keys: keys.filter(k => k.hash).map(({ alias, hash }) => ({ alias, hash })), sent, unknown: unknown.map(u => u.status), own, price }, null, 1));
 finish();

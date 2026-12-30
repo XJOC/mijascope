@@ -15,11 +15,11 @@ GRANT CONNECT ON DATABASE litellm TO mijascope_reader;
 GRANT USAGE ON SCHEMA public TO mijascope_reader;
 
 GRANT SELECT (date, api_key, model, model_group, spend, prompt_tokens, completion_tokens,
-              api_requests, failed_requests, total_response_time_ms, timed_requests)
+              api_requests, failed_requests)
   ON "LiteLLM_DailyUserSpend" TO mijascope_reader;
 
 GRANT SELECT (team_id, date, api_key, model, model_group, spend, prompt_tokens, completion_tokens,
-              api_requests, failed_requests, total_response_time_ms, timed_requests)
+              api_requests, failed_requests)
   ON "LiteLLM_DailyTeamSpend" TO mijascope_reader;
 
 GRANT SELECT (team_id, team_alias, spend, max_budget, budget_duration)
@@ -31,3 +31,8 @@ GRANT SELECT (token, key_alias, key_name, team_id)
   ON "LiteLLM_VerificationToken" TO mijascope_reader;
 GRANT SELECT (token, key_alias, key_name, team_id, deleted_at)
   ON "LiteLLM_DeletedVerificationToken" TO mijascope_reader;
+
+-- LiteLLM v1.104 or later. On an older release these last two lines fail; everything
+-- before them is already granted, and only "Slowest models" has nothing to show.
+GRANT SELECT (total_response_time_ms, timed_requests) ON "LiteLLM_DailyUserSpend" TO mijascope_reader;
+GRANT SELECT (total_response_time_ms, timed_requests) ON "LiteLLM_DailyTeamSpend" TO mijascope_reader;

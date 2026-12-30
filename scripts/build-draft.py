@@ -16,17 +16,23 @@ PICKED = """picked AS (
   SELECT team_id FROM "LiteLLM_DeletedTeamTable" WHERE 1 = 0 [[OR lower(team_alias) = lower({{team}})]]
 )"""
 COLUMNS = ("date, api_key, model, model_group, spend, prompt_tokens, completion_tokens, "
-           "api_requests, failed_requests, total_response_time_ms, timed_requests")
+           "api_requests, failed_requests")
+# LiteLLM records these from v1.104; no other card may depend on them.
+LATENCY = ", total_response_time_ms, timed_requests"
 # Without a team every request is in the user table; the team table only holds
 # requests that carried a team, so it is read only when a team is chosen.
-USAGE = f"""WITH {PICKED},
+def usage(columns):
+    return f"""WITH {PICKED},
 u AS (
-  SELECT {COLUMNS} FROM "LiteLLM_DailyUserSpend"
+  SELECT {columns} FROM "LiteLLM_DailyUserSpend"
   WHERE 1 = 1 [[AND CAST({{{{team}}}} AS text) IS NULL]] {DATES}
   UNION ALL
-  SELECT {COLUMNS} FROM "LiteLLM_DailyTeamSpend"
+  SELECT {columns} FROM "LiteLLM_DailyTeamSpend"
   WHERE team_id IN (SELECT team_id FROM picked) {DATES}
 )"""
+
+
+USAGE = usage(COLUMNS)
 MODEL = "COALESCE(NULLIF(model_group, ''), NULLIF(model, ''), 'Unknown model')"
 
 
@@ -134,7 +140,7 @@ HAVING sum(failed_requests) > 0
 ORDER BY 2 DESC, 1
 LIMIT 10"""
 
-SLOW = f"""{USAGE}
+SLOW = f"""{usage(COLUMNS + LATENCY)}
 SELECT {MODEL} AS "Model",
   CAST(round(CAST(sum(total_response_time_ms) AS numeric) / sum(timed_requests) / 1000, 2) AS float8) AS "Seconds",
   CAST(sum(timed_requests) AS bigint) AS "Successful requests"

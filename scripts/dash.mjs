@@ -10,6 +10,9 @@ import { FILTERS, expected, load, same } from './expected.mjs';
 import { STACK, check, compose, day, finish, psql, rows, say, today } from './lib.mjs';
 
 const MODE = argv[2] ?? 'full';
+// A release from before LiteLLM recorded response times.
+const OLDER = MODE === 'older';
+const SLOW = 'Slowest models: average seconds per successful request';
 const ORIGIN = 'http://127.0.0.1:8080';
 const ADMIN = { email: 'admin@example.com', name: 'Test Admin', password: env.ADMIN_PASSWORD };
 const draft = JSON.parse(readFileSync('litellm.json', 'utf8'));
@@ -51,7 +54,9 @@ const source = (await (await context.request.get(`${ORIGIN}/api/v1/admin/project
 for (const q of draft.questions) {
   for (const values of [{}, Object.fromEntries(q.filters.map(f => [f.name, [f.kind === 'date' ? today : 'Search']]))]) {
     const answer = await context.request.post(`${ORIGIN}/api/v1/projects/${source}/preview-sql`, { data: { sql: q.sql_query, filters: q.filters, values }, headers: { origin: ORIGIN } });
-    if (!answer.ok()) check(`query of "${q.title}" runs with ${JSON.stringify(values)}`, false, `${answer.status()} ${(await answer.text()).slice(0, 300)}`);
+    const said = answer.ok() ? '' : `${answer.status()} ${(await answer.text()).slice(0, 300)}`;
+    if (OLDER && q.title === SLOW) check(`query of "${q.title}" fails on the older release, ${JSON.stringify(values)}`, !answer.ok(), said);
+    else if (!answer.ok()) check(`query of "${q.title}" runs with ${JSON.stringify(values)}`, false, said);
   }
 }
 page.on('response', async r => { if (r.url().includes('/drafts/') && r.status() >= 400) say('draft refused:', r.status(), await r.text()); });
@@ -103,8 +108,9 @@ async function compare(stage) {
     const got = await cards(filters);
     const want = expected(raw, filters);
     all[name] = got;
-    const wrong = titles.filter(t => !Array.isArray(got[t]) || !same(got[t], want[t]));
-    check(`${stage}: all cards equal the separate calculation, filter ${name}`, wrong.length === 0,
+    const checked = titles.filter(t => !(OLDER && t === SLOW));
+    const wrong = checked.filter(t => !Array.isArray(got[t]) || !same(got[t], want[t]));
+    check(`${stage}: ${checked.length} cards equal the separate calculation, filter ${name}`, wrong.length === 0,
       wrong.map(t => `${t}: got ${JSON.stringify(got[t]).slice(0, 700)} want ${JSON.stringify(want[t]).slice(0, 700)}`).join(' ;; '));
   }
   writeFileSync(`out/cards-${stage}.json`, JSON.stringify(all, null, 1));
@@ -142,8 +148,38 @@ if (MODE === 'empty') {
   await screen('light', { viewport: { width: 1440, height: 1900 } }, 'out', 'empty-install-tall');
   await browser.close();
   finish();
+} else if (OLDER) {
+  await older();
 } else {
   await full();
+}
+
+// What an owner of an older release gets: ten cards, and one that cannot answer.
+async function older() {
+  const seed = JSON.parse(readFileSync('out/seed.json', 'utf8'));
+  const sql = readFileSync('out/reader-sql.log', 'utf8');
+  say('\n== reader.sql on the older release ==\n' + sql);
+  check('reader.sql stops at the first of its last two lines', /column "total_response_time_ms" of relation "LiteLLM_DailyUserSpend" does not exist/.test(sql) && sql.match(/^GRANT$/gm).length === 8, `${sql.match(/^GRANT$/gm)?.length} GRANT statements ran`);
+  const grants = [...readFileSync('reader.sql', 'utf8').split('-- LiteLLM v1.104')[0].matchAll(/GRANT SELECT \(([^)]+)\)\s+ON "(\w+)"/g)];
+  const missing = grants.flatMap(([, columns, table]) => columns.split(',').map(c => c.trim())
+    .filter(c => psql(`SELECT has_column_privilege('mijascope_reader', '"${table}"', '${c}', 'SELECT');`) !== 't').map(c => `${table}.${c}`));
+  check('every column granted before the last two lines is readable', grants.length === 6 && missing.length === 0, `${grants.length} tables; missing: ${missing.join(' ') || 'none'}`);
+  const real = await compare('older-v1.92.0');
+  againstLiteLLM(seed, real);
+  againstSpendLogs(real);
+  readerLimits();
+  say('\nthe slowest-models card answers:', JSON.stringify(real.empty[SLOW]));
+  const c = await browser.newContext({ viewport: { width: 1600, height: 2000 }, locale: 'en-US' });
+  await c.addCookies(await context.cookies());
+  const p = await c.newPage();
+  await p.goto(`${ORIGIN}/dashboards/${board}`, { waitUntil: 'networkidle' });
+  await sleep(3000);
+  await p.screenshot({ path: 'out/older-tall.png', fullPage: true });
+  const text = await words(p.locator('body'));
+  say('on screen, around the slowest-models card:', text.slice(text.indexOf(SLOW)));
+  await c.close();
+  await browser.close();
+  finish();
 }
 
 // ---- LiteLLM's own numbers, today's real traffic only ----
@@ -168,7 +204,32 @@ function againstLiteLLM(seed, got) {
     check(`/team/daily/activity spend of ${name}`, theirs !== undefined && Math.abs(theirs - spend) < 0.0101, `LiteLLM ${theirs}, MijaScope ${spend}`);
   }
   for (const [name, spend] of got.empty['Top 10 models by spend (USD)']) check(`/user/daily/activity spend of model ${name}`, Math.abs((perModel.get(name) ?? -1) - spend) < 0.0101, `LiteLLM ${perModel.get(name)}, MijaScope ${spend}`);
-  for (const [name, , spend] of got.empty['Team budgets and current spend (USD)']) check(`/team/info spend of ${name}`, Math.abs(own.teamInfo[name].spend - spend) < 0.0101, `LiteLLM ${own.teamInfo[name].spend}, MijaScope ${spend}`);
+  for (const [name, used, spend, budget] of got.empty['Team budgets and current spend (USD)']) {
+    const t = own.teamInfo[name];
+    const theirs = t.max_budget === null ? ['No budget', 'No budget'] : [`${(100 * t.spend / t.max_budget).toFixed(1)}%`, t.max_budget.toFixed(2)];
+    check(`/team/info of ${name}: spend, budget, share used`, Math.abs(t.spend - spend) < 0.0101 && used === theirs[0] && budget === theirs[1], `LiteLLM ${t.spend} ${theirs.join(' ')}, MijaScope ${spend} ${used} ${budget}`);
+  }
+  for (const [date, spend] of got.empty['Spend per day (USD)']) {
+    const theirs = own.user.results.filter(d => d.date === date).reduce((sum, d) => sum + d.metrics.spend, 0);
+    check(`/user/daily/activity spend on ${date}`, Math.abs(theirs - spend) < 0.0101, `LiteLLM ${theirs}, MijaScope ${spend}`);
+  }
+  const perKey = new Map(), failed = new Map();
+  for (const d of own.user.results) {
+    for (const [hash, k] of Object.entries(d.breakdown.api_keys ?? {})) {
+      const at = perKey.get(hash) ?? [0, 0, 0];
+      perKey.set(hash, [at[0] + k.metrics.spend, at[1] + k.metrics.api_requests, at[2] + k.metrics.failed_requests]);
+    }
+    for (const [name, m] of Object.entries(d.breakdown.model_groups ?? {})) add(failed, name, m.metrics.failed_requests);
+    // A model LiteLLM does not know has no model group.
+    for (const [name, m] of Object.entries(d.breakdown.models ?? {})) if (name === 'unknown-model') add(failed, name, m.metrics.failed_requests);
+  }
+  for (const [name, spend, , requests, errors] of got.empty['Top 10 keys by spend (USD)']) {
+    const alias = name.replace(' (deleted)', '');
+    const key = seed.keys.find(k => (alias.startsWith('sk-') ? k.alias === null : k.alias === alias));
+    const theirs = perKey.get(key?.hash) ?? [NaN, NaN, NaN];
+    check(`/user/daily/activity key ${name}: spend, requests, failed`, Math.abs(theirs[0] - spend) < 0.0101 && theirs[1] === Number(requests) && theirs[2] === Number(errors), `LiteLLM ${theirs.join(' ')}, MijaScope ${spend} ${requests} ${errors}`);
+  }
+  for (const [name, count] of got.empty['Failed requests by model, top 10']) check(`/user/daily/activity failed requests of ${name}`, failed.get(name) === Number(count), `LiteLLM ${failed.get(name)}, MijaScope ${count}`);
 }
 
 // The request log is a third, independent source while nothing has been copied.
@@ -182,7 +243,7 @@ function againstSpendLogs(got) {
   const perModel = logs(`COALESCE(NULLIF(model_group, ''), NULLIF(model, ''), 'Unknown model') AS model, count(*) FILTER (WHERE status = 'failure') AS failed, round((avg(request_duration_ms) FILTER (WHERE status = 'success'))::numeric / 1000, 2) AS seconds FROM "LiteLLM_SpendLogs" GROUP BY 1 ORDER BY 1`);
   say('request log per model:', JSON.stringify(perModel));
   for (const [name, failed] of got.empty['Failed requests by model, top 10']) check(`request log: failures of ${name}`, perModel.find(m => m.model === name)?.failed === Number(failed), `${perModel.find(m => m.model === name)?.failed} vs ${failed}`);
-  for (const [name, seconds] of got.empty['Slowest models: average seconds per successful request']) check(`request log: average seconds of ${name}`, Math.abs((perModel.find(m => m.model === name)?.seconds ?? -1) - seconds) < 0.0101, `${perModel.find(m => m.model === name)?.seconds} vs ${seconds}`);
+  for (const [name, seconds] of OLDER ? [] : got.empty[SLOW]) check(`request log: average seconds of ${name}`, Math.abs((perModel.find(m => m.model === name)?.seconds ?? -1) - seconds) < 0.0101, `${perModel.find(m => m.model === name)?.seconds} vs ${seconds}`);
 }
 
 // Today's rows copied to the 59 days before, weekdays higher, slow growth, one

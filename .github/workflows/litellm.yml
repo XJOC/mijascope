@@ -13,11 +13,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [full, empty]
+        mode: [full, empty, older]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       STACK: ${{ github.workspace }}/../stack
+      RELEASE: ${{ matrix.mode == 'older' && 'v1.92.0' || 'v1.116.0' }}
+      LITELLM_IMAGE: ${{ matrix.mode == 'older' && 'docker.litellm.ai/berriai/litellm:v1.92.0' || 'docker.litellm.ai/berriai/litellm:v1.116.0@sha256:3da50b8ad7c69c7188b1da1bde3c42f0b60d87abdf4d931a374e916dfc041c31' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,7 +32,9 @@ jobs:
       - name: LiteLLM's own compose file, with the MijaScope block added
         run: |
           mkdir -p "$STACK" out
-          curl -fsSL https://raw.githubusercontent.com/BerriAI/litellm/v1.116.0/litellm/deploy/compose/docker-compose.yml -o "$STACK/docker-compose.yml"
+          path=litellm/deploy/compose/docker-compose.yml
+          if [ "$RELEASE" = v1.92.0 ]; then path=docker-compose.yml; fi
+          curl -fsSL "https://raw.githubusercontent.com/BerriAI/litellm/$RELEASE/$path" -o "$STACK/docker-compose.yml"
           cp stack/config.yaml stack/override.yml stack/public.yml "$STACK/"
           python3 -I stack/splice.py "$STACK/docker-compose.yml" stack/mijascope-service.yml
           cat "$STACK/docker-compose.yml"
@@ -45,7 +49,7 @@ jobs:
       - name: Start the stack
         run: |
           cd "$STACK"
-          docker compose -f docker-compose.yml -f override.yml up -d
+          docker compose -f docker-compose.yml -f override.yml up -d db litellm mijascope
           for i in $(seq 1 120); do
             curl -fsS http://127.0.0.1:4000/health/readiness && break
             sleep 3
@@ -57,10 +61,15 @@ jobs:
           docker compose -f docker-compose.yml -f override.yml exec -T db psql -U llmproxy -d litellm -Atc 'SHOW server_version'
       - name: The read-only account
         run: |
-          sed "s/change-this-password/$MIJASCOPE_DB_PASSWORD/" reader.sql |
-            docker compose --project-directory "$STACK" -f "$STACK/docker-compose.yml" -f "$STACK/override.yml" exec -T db psql -U llmproxy -d litellm -v ON_ERROR_STOP=1
+          run_sql() {
+            sed "s/change-this-password/$MIJASCOPE_DB_PASSWORD/" reader.sql |
+              docker compose --project-directory "$STACK" -f "$STACK/docker-compose.yml" -f "$STACK/override.yml" exec -T db psql -U llmproxy -d litellm -v ON_ERROR_STOP=1
+          }
+          if run_sql > out/reader-sql.log 2>&1; then echo "exit 0" >> out/reader-sql.log; else echo "exit $?" >> out/reader-sql.log; fi
+          cat out/reader-sql.log
+          if [ "${{ matrix.mode }}" != older ]; then grep -q '^exit 0$' out/reader-sql.log; fi
       - name: Teams, keys and traffic through LiteLLM
-        if: matrix.mode == 'full'
+        if: matrix.mode != 'empty'
         run: set -o pipefail; node scripts/seed.mjs | tee out/seed.log
       - name: Import in the browser and check every card
         run: set -o pipefail; node scripts/dash.mjs ${{ matrix.mode }} | tee out/check.log
