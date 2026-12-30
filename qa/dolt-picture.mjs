@@ -124,6 +124,14 @@ for (const theme of ['light', 'dark']) {
   }
   console.log(theme, (await page.innerText('body')).replace(/\n+/g, ' | '));
   await context.close();
+  // The same dashboard as a phone shows it.
+  const phone = await browser.newContext({ viewport: { width: 390, height: 760 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'en-US', colorScheme: theme });
+  await phone.addCookies([{ name, value, url: ORIGIN }]);
+  const small = await phone.newPage();
+  await small.goto(`${ORIGIN}/dashboards/${board.id}`, { waitUntil: 'networkidle' });
+  await sleep(3000);
+  await small.screenshot({ path: `picture/phone-${theme}.png` });
+  await phone.close();
 }
 await browser.close();
 if (env.KEEP) console.log(`Open ${ORIGIN} and sign in as ${ADMIN.email} with ${ADMIN.password}`);
