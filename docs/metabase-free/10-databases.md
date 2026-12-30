@@ -6,9 +6,9 @@
 
 **كيف تعمل في Metabase.** يعدّد التوثيق 19 قاعدة يصونها فريق Metabase: Athena وBigQuery وClickHouse وDatabricks وDruid وMongoDB وMariaDB وMotherDuck وMySQL وOracle وPostgreSQL وPresto وRedshift وSnowflake وSparkSQL وSQL Server وSQLite وStarburst وVertica. لكل قاعدة حقولها في شاشة الإضافة. ولا تعمل كل ميزة مع كل قاعدة: ينشر Metabase [جدولًا بما تدعمه كل واحدة](https://www.metabase.com/docs/latest/databases/feature-support). وللمجتمع إضافات لقواعد أخرى خارج هذه القائمة.
 
-**عندنا اليوم.** خمس: MySQL وMariaDB وPostgreSQL وSQLite، ومعها ClickHouse التي لم تُنشر بعد. كل قاعدة في مجلدها داخل `crates/bi-engine/src/`، وفروق المنشئ في `crates/bi-store/src/builder/dialect.rs`.
+**عندنا اليوم.** سبع من هذه القائمة: MySQL وMariaDB وPostgreSQL وSQLite في آخر إصدار، وClickHouse وPresto وStarburst في `main` ولم تُنشر بعد. ومع Starburst تعمل Trino. كل قاعدة في مجلدها داخل `crates/bi-engine/src/`، وفروق المنشئ في `crates/bi-store/src/builder/dialect.rs`.
 
-**ما نبنيه.** لكل قاعدة من الأربع عشرة الباقية:
+**ما نبنيه.** بقيت اثنتا عشرة: SQL Server وOracle وRedshift وBigQuery وSnowflake وDatabricks وAthena وMongoDB وMotherDuck وDruid وSparkSQL وVertica. لكل واحدة:
 - شاشة إضافة بحقولها هي، مع زر اختبار الاتصال.
 - اتصال للقراءة فقط، وحارس يرفض كل ما ليس قراءة بقواعد تلك القاعدة.
 - قراءة الجداول والأعمدة والمفاتيح، وتحويل كل نوع بيانات فيها.

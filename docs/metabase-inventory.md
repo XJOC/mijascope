@@ -147,7 +147,7 @@
 | الميزة | المجانية أم المدفوعة | حالة مجهر | الدليل في مجهر | صفحة Metabase | ما ينقص بالضبط |
 | --- | --- | --- | --- | --- | --- |
 | MySQL وMariaDB وPostgreSQL وSQLite | مجانية | مكتملة | `crates/bi-engine/src/source.rs` | https://www.metabase.com/docs/latest/databases/connecting.md | لا شيء |
-| محركات أخرى (SQL Server, BigQuery, Snowflake, ClickHouse, MongoDB...) | مجانية | جزئية | `crates/bi-engine/src/clickhouse` | https://www.metabase.com/docs/latest/databases/connecting.md | ClickHouse في `main` من الإصدار القادم؛ بقيت 14 قاعدة من 19 في توثيق Metabase |
+| محركات أخرى (SQL Server, BigQuery, Snowflake, ClickHouse, MongoDB...) | مجانية | جزئية | `crates/bi-engine/src/clickhouse` و`crates/bi-engine/src/trino` | https://www.metabase.com/docs/latest/databases/connecting.md | ClickHouse وPresto وStarburst في `main` للإصدار القادم؛ بقيت 12 قاعدة من 19 في توثيق Metabase |
 | إضافة القاعدة من الواجهة واختبارها وحدودها | مجانية | مكتملة | `frontend/src/features/admin/projects/ConnectionTest.tsx` | https://www.metabase.com/docs/latest/databases/connecting.md | لا شيء |
 | اتصال مشفّر ونفق SSH (SSL, SSH tunnel) | لم تحدده المصادر | جزئية | `docs/deploy/install.md` | https://www.metabase.com/docs/latest/databases/ssl-certificates.md | التحقق من الشهادة عبر رابط في البيئة فقط لا من الشاشة؛ لا نفق SSH مدمجًا |
 | مزامنة البنية ومسح قيم الحقول (Sync and scan) | مجانية* | مكتملة ضمن نطاق محدد | `crates/bi-server/src/routes/explorer` | https://www.metabase.com/docs/latest/databases/sync-scan.md | قراءة البنية عند الطلب واقتراح قيم؛ لا جدول مزامنة ولا إحصاءات للحقول |

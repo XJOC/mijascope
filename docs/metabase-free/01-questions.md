@@ -108,7 +108,7 @@
 **عندنا اليوم.** يسار وداخلي ويمين، مع عدة شروط بالمقارنات الست (`crates/bi-store/src/builder/mod.rs` و`frontend/src/features/builder/JoinKeys.tsx`). حده 10 روابط.
 
 **ما نبنيه.**
-- «كل الصفوف من الجدولين» (Full outer) على PostgreSQL وSQLite وClickHouse.
+- «كل الصفوف من الجدولين» (Full outer) على كل قاعدة تدعمه: PostgreSQL وSQLite وClickHouse وTrino وStarburst وPresto.
 - طرف شرط بعبارة أو ثابت، بمحرر الميزة 41.
 - ربط سؤال محفوظ مثل جدول، مع الميزة 42.
 
