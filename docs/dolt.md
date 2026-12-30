@@ -4,7 +4,7 @@
 
 Put the history of your Dolt data on a dashboard: how a figure moved from commit to commit, what changed most, and who committed. MijaScope is a small open-source dashboard tool that runs on your own server and only reads your database.
 
-![A dashboard named Price list history: a line of the average price after each commit, the number of price changes, a table of the biggest changes and bars of commits by author](assets/dolt-light.png)
+![The Price list history dashboard, built from the four queries below](assets/dolt-light.png)
 
 The example is a made-up price list with 12 products, 31 commits and 3 authors.
 

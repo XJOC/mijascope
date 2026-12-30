@@ -214,7 +214,7 @@ footer .brand { margin-inline-end: auto; }
   .views button { font-size: 1rem; min-width: 48px; }
 }
 @media (max-width: 600px) {
-  #full { max-width: 390px; margin-inline: auto; }
+  #full, .shot { max-width: 390px; margin-inline: auto; }
 }
 @media (max-width: 380px) {
   .actions .button { flex-basis: 100%; }

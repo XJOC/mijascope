@@ -4,10 +4,11 @@
 
 ## الملفات
 
-- `docs/dolt.md` و`docs/dolt.ar.md` و`docs/assets/dolt-{light,dark}.png`.
+- `docs/dolt.md` و`docs/dolt.ar.md` و`docs/assets/dolt{,-phone}-{light,dark}.png`.
 - `site/dolt.html`، و`site/previews/dolt{,-ar}.png`، و`site/site.css`، و`site/sitemap.xml`.
 - `scripts/site-article.mjs` (مقال بلا جدول وبصورة واحدة)، و`scripts/package-site.sh`، و`.github/workflows/site.yml`.
 - `README.md` و`README.ar.md`: رابط واحد في صف «دعم قواعد البيانات».
+- `docs/launch-plan.md`: الصفحة في صف DoltHub، وحال الطلبات عند المشاريع الأخرى.
 
 ## الفحص
 
