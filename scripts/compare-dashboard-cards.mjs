@@ -237,8 +237,9 @@ export function watch({ selector, cards, quietMs, limitMs }) {
     return colours.get(value);
   };
   const hash = (seed, number) => Math.imul(seed ^ number, 16777619) >>> 0;
-  // What a card has drawn: how many coloured marks, and a fingerprint of them.
-  function drawing(card) {
+  const painted = value => value !== 'transparent' && value !== 'rgba(0, 0, 0, 0)';
+  // What a card has drawn: how many data marks, and a fingerprint of them.
+  function drawing(card, kind) {
     let marks = 0;
     let print = 0;
     for (const canvas of card.querySelectorAll('canvas')) {
@@ -262,11 +263,12 @@ export function watch({ selector, cards, quietMs, limitMs }) {
         if (coloured(style.fill) || coloured(style.stroke)) marks += 1;
       }
     }
-    // Bars written as page elements rather than drawn.
-    for (const element of card.querySelectorAll('span, div')) {
+    // Bars written as page elements rather than drawn. MijaScope paints the
+    // longest one in colour and the rest pale, so any paint counts.
+    for (const element of kind === 'bar' ? card.querySelectorAll('span, div') : []) {
       const box = element.getBoundingClientRect();
-      if (box.width < 4 || box.height < 4 || box.height > 40 || element.childElementCount) continue;
-      if (coloured(getComputedStyle(element).backgroundColor)) {
+      if (box.width < 40 || box.height < 8 || box.height > 40 || element.childElementCount || element.textContent) continue;
+      if (painted(getComputedStyle(element).backgroundColor)) {
         marks += 1;
         print = hash(print, Math.round(box.width * 10));
       }
@@ -311,7 +313,7 @@ export function watch({ selector, cards, quietMs, limitMs }) {
     }
     // Reading pixels costs time, so only a page that has passed everything else pays it.
     for (const [want, card] of drawings) {
-      const { marks, print } = drawing(card);
+      const { marks, print } = drawing(card, want.kind);
       if (marks >= NEEDED[want.kind]) prints.push(print);
       else if (!explain) return null;
       else missing.push(`${want.title}: ${marks} marks`);
