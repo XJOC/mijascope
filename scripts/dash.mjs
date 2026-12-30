@@ -47,6 +47,14 @@ await shot('1-database');
 await page.getByRole('button', { name: 'Add database' }).click();
 await page.getByText('Database added, and the connection works.').waitFor();
 check('the database was added with the reader account and the connection works', true);
+const source = (await (await context.request.get(`${ORIGIN}/api/v1/admin/projects`)).json())[0].id;
+for (const q of draft.questions) {
+  for (const values of [{}, Object.fromEntries(q.filters.map(f => [f.name, [f.kind === 'date' ? today : 'Search']]))]) {
+    const answer = await context.request.post(`${ORIGIN}/api/v1/projects/${source}/preview-sql`, { data: { sql: q.sql_query, filters: q.filters, values }, headers: { origin: ORIGIN } });
+    if (!answer.ok()) check(`query of "${q.title}" runs with ${JSON.stringify(values)}`, false, `${answer.status()} ${(await answer.text()).slice(0, 300)}`);
+  }
+}
+page.on('response', async r => { if (r.url().includes('/drafts/') && r.status() >= 400) say('draft refused:', r.status(), await r.text()); });
 await page.goto(`${ORIGIN}/`);
 await page.getByRole('button', { name: 'New', exact: true }).click();
 await page.getByRole('menuitem', { name: 'Import a dashboard draft' }).click();

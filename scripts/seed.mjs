@@ -68,7 +68,9 @@ for (let i = 0; i < 640; i += 1) {
   const key = pick(keys.map(k => [k, k.share]));
   const model = pick(key.models);
   const fail = random() < (model === 'claude-sonnet-4-5' ? 0.11 : model === 'gpt-5' ? 0.08 : 0.03) ? pick([['RateLimitError', 5], ['InternalServerError', 2], ['ContextWindowExceededError', 1]]) : null;
-  queue.push({ key, model, fail, input: between(600, 9000), output: between(80, 1400) });
+  const [input, output] = [between(600, 9000), between(80, 1400)];
+  // The master key has no metadata, so it cannot ask for its own answer: it gets the config's (10 + 20 tokens).
+  queue.push(key.alias === 'master key' ? { key, model } : { key, model, fail, input, output });
 }
 let next = 0;
 await Promise.all(Array.from({ length: 12 }, async () => { while (next < queue.length) await ask(queue[next++]); }));
@@ -80,12 +82,12 @@ say('unknown model answers:', unknown.map(s => s.status).join(' '));
 
 const ok = sent.filter(s => s.ok);
 check('every request that was meant to succeed did', ok.length === queue.filter(q => !q.fail).length, `${ok.length} of ${queue.length}; statuses ${JSON.stringify(sent.reduce((m, s) => ({ ...m, [s.status]: (m[s.status] ?? 0) + 1 }), {}))}`);
-check('the proxy answered with the token counts that were asked', ok.every(s => s.prompt === s.input && s.completion === s.output), JSON.stringify(ok.find(s => s.prompt !== s.input) ?? ''));
+check('the proxy answered with the token counts that were asked', ok.filter(s => s.input).every(s => s.prompt === s.input && s.completion === s.output));
 check('the proxy priced every successful request', ok.every(s => s.cost > 0));
 const info = await api('GET', '/model/info');
 const price = Object.fromEntries(info.data.map(m => [m.model_name, [m.model_info.input_cost_per_token, m.model_info.output_cost_per_token]]));
 say('prices per token [input, output]:', JSON.stringify(price));
-const listed = ok.reduce((sum, s) => sum + s.input * price[s.model][0] + s.output * price[s.model][1], 0);
+const listed = ok.reduce((sum, s) => sum + s.prompt * price[s.model][0] + s.completion * price[s.model][1], 0);
 const header = ok.reduce((sum, s) => sum + s.cost, 0);
 check('the price headers equal tokens times LiteLLM’s list price', Math.abs(listed - header) < 0.001, `headers ${header.toFixed(6)}, list ${listed.toFixed(6)}`);
 
@@ -114,7 +116,7 @@ say('rows whose key is not one of the generated keys:');
 say(psql(`SELECT api_key, user_id, model, model_group, custom_llm_provider, api_requests, failed_requests, spend FROM "LiteLLM_DailyUserSpend" WHERE api_key NOT IN (${keys.filter(k => k.hash).map(k => `'${k.hash}'`).join(',')});`));
 say('model / model_group / provider / endpoint combinations in DailyUserSpend:');
 say(psql('SELECT model, model_group, custom_llm_provider, endpoint, sum(api_requests), sum(failed_requests), sum(timed_requests), sum(total_response_time_ms) FROM "LiteLLM_DailyUserSpend" GROUP BY 1,2,3,4 ORDER BY 1,2;'));
-say('DailyTeamSpend rows with no team_id:', psql('SELECT count(*) FROM "LiteLLM_DailyTeamSpend" WHERE team_id IS NULL OR team_id = \'\';'));
+for (const table of ['LiteLLM_DailyUserSpend', 'LiteLLM_DailyTeamSpend']) say(`${table}: requests, spend, rows without a team_id/user_id:`, psql(`SELECT sum(api_requests), sum(spend), count(*) FILTER (WHERE COALESCE(${table.includes('Team') ? 'team_id' : 'user_id'}, '') = '') FROM "${table}";`));
 
 // Budgets are set after the traffic, around what each team has spent.
 const spent = Object.fromEntries(rows('SELECT team_alias, spend FROM "LiteLLM_TeamTable"').map(t => [t.team_alias, t.spend]));

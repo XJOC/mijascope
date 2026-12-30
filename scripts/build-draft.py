@@ -61,7 +61,7 @@ ORDER BY days.day"""
 BY_TEAM = f"""{USAGE},
 t AS (
   SELECT team_id, sum(spend) AS spend FROM "LiteLLM_DailyTeamSpend"
-  WHERE team_id IS NOT NULL [[AND CAST({{{{team}}}} AS text) IS NOT NULL AND team_id IN (SELECT team_id FROM picked)]] {DATES}
+  WHERE COALESCE(team_id, '') <> '' [[AND CAST({{{{team}}}} AS text) IS NOT NULL AND team_id IN (SELECT team_id FROM picked)]] {DATES}
   GROUP BY team_id
 ),
 named AS (
@@ -119,7 +119,7 @@ n AS (
     EXISTS (SELECT 1 FROM "LiteLLM_DeletedVerificationToken" WHERE token = k.api_key) AS gone
   FROM k
 )
-SELECT COALESCE(alias, masked, 'Master key or unknown key') || CASE WHEN gone AND NOT live THEN ' (deleted)' ELSE '' END AS "Key",
+SELECT CASE WHEN api_key = 'litellm_proxy_master_key' THEN 'Master key' ELSE COALESCE(alias, masked, 'Unknown key') END || CASE WHEN gone AND NOT live THEN ' (deleted)' ELSE '' END AS "Key",
   CASE WHEN COALESCE(team_id, '') = '' THEN 'No team' ELSE {team_name('n.team_id')} END AS "Team",
   CAST(requests AS bigint) AS "Requests",
   CAST(failed AS bigint) AS "Failed",

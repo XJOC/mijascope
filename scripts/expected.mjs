@@ -23,7 +23,8 @@ export function expected(raw, filters) {
   const ids = new Set([...raw.teams, ...raw.goneTeams].filter(t => t.team_alias?.toLowerCase() === team).map(t => t.team_id));
   const inRange = r => (!start || r.date >= start) && (!end || r.date <= end);
   const src = (team ? raw.team.filter(r => ids.has(r.team_id)) : raw.user).filter(inRange);
-  const teamRows = raw.team.filter(r => inRange(r) && (!team || ids.has(r.team_id)));
+  // Requests without a team sit in the team table too, under an empty team_id.
+  const teamRows = raw.team.filter(r => r.team_id && inRange(r) && (!team || ids.has(r.team_id)));
   const nameOf = id => {
     const live = raw.teams.find(t => t.team_id === id);
     const gone = raw.goneTeams.find(t => t.team_id === id);
@@ -61,7 +62,7 @@ export function expected(raw, filters) {
       const gone = raw.goneKeys.find(k => k.token === hash);
       const key = live ?? gone;
       const owner = live?.team_id ?? gone?.team_id;
-      return [(key?.key_alias || key?.key_name || 'Master key or unknown key') + (gone && !live ? ' (deleted)' : ''),
+      return [(hash === 'litellm_proxy_master_key' ? 'Master key' : key?.key_alias || key?.key_name || 'Unknown key') + (gone && !live ? ' (deleted)' : ''),
         owner ? nameOf(owner) : 'No team', sum(list, 'api_requests'), sum(list, 'failed_requests'), r2(spend)];
     });
 
