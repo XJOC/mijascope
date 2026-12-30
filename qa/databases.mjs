@@ -16,8 +16,8 @@ const APP_IMAGE = 'ghcr.io/xjoc/mijhar:v2.20.2';
 const ORIGIN = 'http://127.0.0.1:8080';
 const RELAY_PORT = 15999;
 const ADMIN = { email: 'admin@example.com', password: 'generated-admin-word' };
-const READ = 'sample-read';
-const ROOT = 'sample-root';
+const READ = 'Sample-read-1';
+const ROOT = 'Sample-root-1';
 
 // 200 orders spread over the twelve months of 2025, one a day at most, so no
 // two share a date. Order 5 and every fifth after it is in an Arabic-named
@@ -31,21 +31,20 @@ const ORDERS = Array.from({ length: 200 }, (_, k) => {
 });
 const MONTHS = ORDERS.reduce((all, o) => all.set(o.day.slice(0, 7), (all.get(o.day.slice(0, 7)) ?? 0) + o.cents), new Map());
 const TOTAL = ORDERS.reduce((sum, o) => sum + o.cents, 0);
-const rowsSql = stamp => ORDERS.map(o => `(${o.id}, '${o.day}${stamp ? ' 00:00:00' : ''}', ${(o.cents / 100).toFixed(2)}, ${o.city === null ? 'NULL' : `'${o.city}'`}, ${o.paid ? 'TRUE' : 'FALSE'})`).join(', ');
-const insert = (table, column) => `INSERT INTO ${table} (id, ${column}, amount, city, paid) VALUES ${rowsSql(column === 'ordered_at')}`;
+const rowsSql = (stamp, money) => ORDERS.map(o => `(${o.id}, '${o.day}${stamp ? ' 00:00:00' : ''}', ${(o.cents / 100).toFixed(2)}${money}, ${o.city === null ? 'NULL' : `'${o.city}'`}, ${o.paid ? 'TRUE' : 'FALSE'})`).join(', ');
 
 const plainTable = (name, extra = '') => `CREATE TABLE IF NOT EXISTS ${name} (id INT PRIMARY KEY, ordered_on DATE NOT NULL, amount DECIMAL(10,2) NOT NULL, city VARCHAR(40), paid BOOLEAN)${extra}`;
 const olapTable = `CREATE TABLE IF NOT EXISTS shop.orders (id INT NOT NULL, ordered_on DATE NOT NULL, amount DECIMAL(10,2) NOT NULL, city VARCHAR(40), paid BOOLEAN) DUPLICATE KEY(id) DISTRIBUTED BY HASH(id) BUCKETS 1 PROPERTIES("replication_num" = "1")`;
-const postgresReader = ['CREATE USER reader WITH PASSWORD \'sample-read\'', 'GRANT CONNECT ON DATABASE shop TO reader', 'GRANT USAGE ON SCHEMA public TO reader', 'GRANT SELECT ON orders TO reader'];
+const postgresReader = [`CREATE USER reader WITH PASSWORD '${READ}'`, 'GRANT CONNECT ON DATABASE shop TO reader', 'GRANT USAGE ON SCHEMA public TO reader', 'GRANT SELECT ON orders TO reader'];
 
 // Every entry: how to start it, who fills it, what its reader is, and what a
 // person would type into MijaScope.
 const mysqlBase = { kind: 'mysql', client: 'mysql', db: 'shop', schema: 'shop', column: 'ordered_on', table: 'shop.orders', reader: ['reader', READ], create: ['CREATE DATABASE IF NOT EXISTS shop'] };
 const pgBase = { kind: 'postgres', client: 'psql', db: 'shop', schema: 'public', column: 'ordered_on', table: 'orders', reader: ['reader', READ], create: [plainTable('orders')], accounts: postgresReader };
 const greptime = {
-  label: 'GreptimeDB', image: 'greptime/greptimedb:v1.3.3', ports: [4002, 4003], client: 'mysql', setupPort: 4002, admin: ['admin', ROOT], reader: ['reader', READ], db: 'shop', column: 'ordered_at', table: 'shop.orders',
+  label: 'GreptimeDB', image: 'greptime/greptimedb:v1.3.3', ports: [4002, 4003], client: 'mysql', setupPort: 4002, admin: ['admin', ROOT], reader: ['reader', READ], db: 'shop', column: 'ordered_at', table: 'shop.orders', key: 'order_id',
   command: ['standalone', 'start', '--http-addr', '0.0.0.0:4000', '--mysql-addr', '0.0.0.0:4002', '--postgres-addr', '0.0.0.0:4003', `--user-provider=static_user_provider:cmd:admin=${ROOT},reader:ro=${READ}`],
-  create: ['CREATE DATABASE IF NOT EXISTS shop', 'CREATE TABLE IF NOT EXISTS shop.orders (id INT, ordered_at TIMESTAMP TIME INDEX, amount DECIMAL(10,2), city STRING, paid BOOLEAN)'],
+  create: ['CREATE DATABASE IF NOT EXISTS shop', 'CREATE TABLE IF NOT EXISTS shop.orders (order_id INT, ordered_at TIMESTAMP TIME INDEX, amount DECIMAL(10,2), city STRING, paid BOOLEAN)'],
   accounts: [], accountNote: 'read-only user from the start option --user-provider (name:ro=password)',
 };
 
@@ -54,11 +53,13 @@ const DATABASES = {
     create: [...mysqlBase.create, olapTable],
     accounts: [`CREATE USER 'reader'@'%' IDENTIFIED BY '${READ}'`, `GRANT SELECT ON ALL TABLES IN DATABASE shop TO USER 'reader'@'%'`] },
   doris: { ...mysqlBase, label: 'Apache Doris', image: 'apache/doris:all-in-one-4.1.5', port: 9030, admin: ['root', ''],
+    browserFix: [{ why: 'as root: SET GLOBAL enable_server_side_prepared_statement = true', sql: ['SET GLOBAL enable_server_side_prepared_statement = true'] }],
     create: [...mysqlBase.create, olapTable],
     accounts: [`CREATE USER 'reader'@'%' IDENTIFIED BY '${READ}'`, `GRANT SELECT_PRIV ON shop.* TO 'reader'@'%'`] },
   databend: { ...mysqlBase, label: 'Databend', image: 'datafuselabs/databend:v1.2.978-patch-1', port: 3307, admin: ['admin', ROOT],
     env: { QUERY_DEFAULT_USER: 'admin', QUERY_DEFAULT_PASSWORD: ROOT },
     create: [...mysqlBase.create, 'CREATE TABLE IF NOT EXISTS shop.orders (id INT NOT NULL, ordered_on DATE NOT NULL, amount DECIMAL(10,2) NOT NULL, city VARCHAR NULL, paid BOOLEAN NULL)'],
+    corrections: [{ why: 'as the admin: SET GLOBAL sql_mode = \'STRICT_TRANS_TABLES\'', sql: ['SET GLOBAL sql_mode = \'STRICT_TRANS_TABLES\''] }, { why: 'as the admin: SET GLOBAL sql_mode = \'\'', sql: ['SET GLOBAL sql_mode = \'\''] }],
     accounts: ['CREATE ROLE shop_reader', 'GRANT SELECT ON shop.* TO ROLE shop_reader', `CREATE USER reader IDENTIFIED BY '${READ}' WITH DEFAULT_ROLE = 'shop_reader'`, 'GRANT ROLE shop_reader TO reader'] },
   'greptime-mysql': { ...greptime, kind: 'mysql', port: 4002, schema: 'shop' },
   tidb: { ...mysqlBase, label: 'TiDB', image: 'pingcap/tidb:v8.5.8', port: 4000, admin: ['root', ''],
@@ -76,10 +77,10 @@ const DATABASES = {
     env: { PORT: '33574', KEYSPACES: 'shop', NUM_SHARDS: '1', MYSQL_BIND_HOST: '0.0.0.0' }, wait: 400,
     create: [plainTable('shop.orders')], accounts: [], accountNote: 'vttestserver has no accounts: vtgate accepts any user and password' },
 
-  cockroach: { ...pgBase, label: 'CockroachDB', image: 'cockroachdb/cockroach:v26.4.3', port: 26257, admin: ['admin', ROOT],
-    env: { COCKROACH_DATABASE: 'shop', COCKROACH_USER: 'admin', COCKROACH_PASSWORD: ROOT },
+  cockroach: { ...pgBase, label: 'CockroachDB', image: 'cockroachdb/cockroach:v26.4.3', port: 26257, admin: ['owner', ROOT],
+    env: { COCKROACH_DATABASE: 'shop', COCKROACH_USER: 'owner', COCKROACH_PASSWORD: ROOT },
     command: ['start-single-node', '--accept-sql-without-tls'] },
-  questdb: { ...pgBase, label: 'QuestDB', image: 'questdb/questdb:10.4.0', port: 8812, db: 'qdb', admin: ['admin', ROOT], column: 'ordered_at',
+  questdb: { ...pgBase, label: 'QuestDB', image: 'questdb/questdb:10.4.0', port: 8812, db: 'qdb', admin: ['admin', ROOT], column: 'ordered_at', money: 'm',
     env: { QDB_PG_USER: 'admin', QDB_PG_PASSWORD: ROOT, QDB_PG_READONLY_USER_ENABLED: 'true', QDB_PG_READONLY_USER: 'reader', QDB_PG_READONLY_PASSWORD: READ },
     create: ['CREATE TABLE IF NOT EXISTS orders (id INT, ordered_at TIMESTAMP, amount DECIMAL(10,2), city VARCHAR, paid BOOLEAN) TIMESTAMP(ordered_at) PARTITION BY MONTH WAL'],
     accounts: [], accountNote: 'one read-only user, switched on with QDB_PG_READONLY_USER_ENABLED',
@@ -109,7 +110,8 @@ const DATABASES = {
     env: { POSTGRES_PASSWORD: ROOT, POSTGRES_DB: 'shop' } },
   citus: { ...pgBase, label: 'Citus', image: 'citusdata/citus:15.0.0-pg18', port: 5432, admin: ['postgres', ROOT],
     env: { POSTGRES_PASSWORD: ROOT, POSTGRES_DB: 'shop' },
-    create: [plainTable('orders'), 'SELECT create_distributed_table(\'orders\', \'id\')'] },
+    create: [plainTable('orders'), 'SELECT create_distributed_table(\'orders\', \'id\')'],
+    corrections: [{ why: '?sslmode=disable at the end of the URL', params: 'sslmode=disable' }] },
 };
 
 const id = argv[2];
@@ -117,6 +119,9 @@ const db = DATABASES[id];
 if (!db) { console.log(`unknown database ${id}`); exit(2); }
 const port = db.port;
 const setupPort = db.setupPort ?? port;
+const KEY = db.key ?? 'id';
+const MONEY = db.money ?? '';
+const oneRow = (id, column) => `INSERT INTO ${db.table} (${KEY}, ${column}, amount, city, paid) VALUES (${id}, '2025-06-15${column === 'ordered_at' ? ' 00:00:00' : ''}', 1.00${MONEY}, 'x', TRUE)`;
 
 const lines = [];
 const out = line => { console.log(line); lines.push(line); };
@@ -154,7 +159,7 @@ try {
   await retried('SELECT 1', db.wait ?? 300);
   // A cluster answers before it can make tables, so the first statements retry.
   for (const statement of db.create) await retried(statement, 180);
-  await retried(insert(db.table, db.column), 120);
+  await retried(`INSERT INTO ${db.table} (${KEY}, ${db.column}, amount, city, paid) VALUES ${rowsSql(db.column === 'ordered_at', MONEY)}`, 120);
   for (const statement of db.afterInsert ?? []) admin(statement);
   for (let i = 0; count() !== ORDERS.length; i += 1) {
     if (i === 30) throw new Error(`setup: ${count()} rows after the insert`);
@@ -174,13 +179,44 @@ out(`INFO account: ${db.accountNote ?? 'read-only user with SELECT grants'}`);
 try {
   out(`INFO the reader account counts ${run(db.reader, `SELECT COUNT(*) FROM ${db.table}`)} rows with the database's own client`);
   try {
-    run(db.reader, `INSERT INTO ${db.table} (id, ${db.column}, amount, city, paid) VALUES (998, '2025-06-15', 1.00, 'x', TRUE)`);
+    run(db.reader, oneRow(998, db.column));
     out(`INFO the reader account CAN INSERT with the database's own client (rows now ${count()})`);
-    try { admin(`DELETE FROM ${db.table} WHERE id = 998`); } catch (error) { out(`INFO could not remove the extra row: ${why(error)}`); }
+    try { admin(`DELETE FROM ${db.table} WHERE ${KEY} = 998`); } catch (error) { out(`INFO could not remove the extra row: ${why(error)}`); }
     for (const statement of db.afterInsert ?? []) admin(statement);
     await sleep(3000);
   } catch (error) { out(`INFO the database refuses a write from the reader account: ${short(why(error), 200)}`); }
 } catch (error) { out(`INFO the reader account does not work with the database's own client: ${why(error)}`); }
+
+// ---- the statements MijaScope sends, tried one at a time with the client ----
+function probes() {
+  const client = db.client === 'mysql' || db.kind === 'mysql';
+  const list = db.kind === 'mysql'
+    ? [
+      `SET sql_mode=(SELECT CONCAT(@@sql_mode, ',NO_ENGINE_SUBSTITUTION')),NAMES 'utf8mb4'; SELECT CONCAT('sql_mode=[', @@SESSION.sql_mode, ']')`,
+      'SET SESSION TRANSACTION READ ONLY',
+      'SET SESSION sql_mode = \'\', max_execution_time = 10000',
+      `SELECT TABLE_NAME, TABLE_TYPE, TABLE_ROWS FROM information_schema.TABLES WHERE TABLE_SCHEMA = '${db.schema}' LIMIT 1001`,
+      `SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE, IS_NULLABLE, COLUMN_KEY FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = '${db.schema}' ORDER BY TABLE_NAME, ORDINAL_POSITION LIMIT 20001`,
+      `SELECT TABLE_NAME, COLUMN_NAME, REFERENCED_TABLE_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = '${db.schema}' AND REFERENCED_TABLE_SCHEMA = TABLE_SCHEMA AND REFERENCED_TABLE_NAME IS NOT NULL ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION LIMIT 5001`,
+    ]
+    : [
+      'SET default_transaction_read_only = on', 'SET statement_timeout = 10000', `SET search_path = "${db.schema}"`, 'SET standard_conforming_strings = on',
+      `SELECT c.relname::text, c.relkind::text, c.reltuples::bigint FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = '${db.schema}' AND c.relkind IN ('r', 'p', 'f', 'v', 'm') AND pg_catalog.has_table_privilege(c.oid, 'SELECT') ORDER BY c.relname LIMIT 1001`,
+      `SELECT c.relname::text, a.attname::text, pg_catalog.format_type(a.atttypid, NULL)::text, NOT a.attnotnull, EXISTS (SELECT 1 FROM pg_catalog.pg_index i WHERE i.indrelid = c.oid AND i.indisprimary AND a.attnum = ANY (i.indkey)) FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class c ON c.oid = a.attrelid JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = '${db.schema}' AND c.relkind IN ('r', 'p', 'f', 'v', 'm') AND a.attnum > 0 AND NOT a.attisdropped AND pg_catalog.has_table_privilege(c.oid, 'SELECT') ORDER BY c.relname, a.attnum LIMIT 20001`,
+      `SELECT c.relname::text, a.attname::text, rc.relname::text, ra.attname::text FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace JOIN pg_catalog.pg_class rc ON rc.oid = k.confrelid JOIN pg_catalog.pg_namespace rn ON rn.oid = rc.relnamespace CROSS JOIN LATERAL unnest(k.conkey, k.confkey) WITH ORDINALITY AS u(num, refnum, ord) JOIN pg_catalog.pg_attribute a ON a.attrelid = k.conrelid AND a.attnum = u.num JOIN pg_catalog.pg_attribute ra ON ra.attrelid = k.confrelid AND ra.attnum = u.refnum WHERE k.contype = 'f' AND n.nspname = '${db.schema}' AND rn.nspname = '${db.schema}' ORDER BY c.relname, k.conname, u.ord LIMIT 5001`,
+    ];
+  for (const statement of list) {
+    const args = client && db.kind === 'mysql'
+      ? ['exec', '-i', 'cli', 'timeout', '60', 'mariadb', '--skip-ssl', '--default-character-set=utf8mb4', '--column-type-info', '-h127.0.0.1', `-P${port}`, `-u${db.admin[0]}`, ...(db.admin[1] ? [`-p${db.admin[1]}`] : []), '-N', '-B', db.schema]
+      : null;
+    try {
+      const said = args ? docker(args, statement) : run(db.admin, statement);
+      // With --column-type-info each column is described; keep name, type and flags.
+      const columns = [...said.matchAll(/Field +\d+: +`([^`]*)`[\s\S]*?Type: +(\S+)[\s\S]*?Flags: *([^\n]*)/g)].map(m => `${m[1]}:${m[2]}${/UNSIGNED/.test(m[3]) ? ' unsigned' : ''}${/BINARY/.test(m[3]) ? ' binary' : ''}`);
+      out(`PROBE ok  ${short(statement, 110)} -> ${columns.length ? columns.join(', ') : short(said, 200)}`);
+    } catch (error) { out(`PROBE ERR ${short(statement, 110)} -> ${short(why(error).replace(/^-+ .* -+ /, ''), 260)}`); }
+  }
+}
 
 // ---- the relay that records what the database says ----
 const heard = [];
@@ -264,7 +300,7 @@ createServer(client => {
 const [user, password] = db.reader;
 const url = p => `postgres://${user}${password ? `:${password}` : ''}@127.0.0.1:${p}/${db.db}`;
 docker(['run', '-d', '--name', 'app', '--network', 'host', '-e', 'BIND_ADDR=127.0.0.1:8080', '-e', `PUBLIC_URL=${ORIGIN}`,
-  ...(db.kind === 'postgres' ? ['-e', `DB_URL=${url(port)}`, '-e', `DB_RELAY_URL=${url(RELAY_PORT)}`] : []), APP_IMAGE]);
+  ...(db.kind === 'postgres' ? ['-e', `DB_URL=${url(port)}`, '-e', `DB_RELAY_URL=${url(RELAY_PORT)}`, ...(db.corrections ?? []).flatMap((c, i) => (c.params ? ['-e', `DB_URL_${i}=${url(port)}?${c.params}`] : []))] : []), APP_IMAGE]);
 for (let i = 0; ; i += 1) {
   if ((await fetch(`${ORIGIN}/api/v1/health`).catch(() => null))?.ok) break;
   if (i === 200) throw new Error(logsOf('app'));
@@ -302,7 +338,8 @@ async function diagnose(replay) {
   try {
     relay ??= await must('POST', '/admin/projects', projectBody('relay', true));
     heard.length = 0;
-    const since = new Date(Date.now() - 1000).toISOString();
+    await sleep(1100);
+    const since = new Date().toISOString();
     const again = await replay(relay.id);
     await sleep(500);
     const log = spawnSync('docker', ['logs', '--since', since, 'app'], { encoding: 'utf8' });
@@ -345,7 +382,8 @@ let connected = false;
       out(`INFO connection test without ${corrections.length ? 'the next correction' : 'further corrections'}: ${httpError(test)}${await diagnose(other => api('POST', `/admin/projects/${other}/test`))}`);
       const next = corrections.shift();
       if (!next) { fail(STEP[1], `${httpError(test)}${applied.length ? ` (still after: ${applied.join('; ')})` : ''}, see the INFO line above for the database's words`); break; }
-      try { for (const statement of next.sql) admin(statement); } catch (error) { out(`INFO correction failed: ${why(error)}`); }
+      try { for (const statement of next.sql ?? []) admin(statement); } catch (error) { out(`INFO correction "${next.why}" was refused: ${why(error)}`); continue; }
+      if (next.params) project = await must('PUT', `/admin/projects/${project.id}`, { ...projectBody('shop', false), env_url_key: `DB_URL_${db.corrections.indexOf(next)}` });
       applied.push(next.why);
     }
   }
@@ -355,7 +393,7 @@ const cell = value => (value === null ? 'null' : JSON.stringify(value));
 const near = (got, cents) => got !== null && got !== '' && Math.abs(Number(got) - cents / 100) < 0.005;
 const MONTH_SQL = db.month ?? (db.kind === 'mysql'
   ? `SELECT DATE_FORMAT(${db.column}, '%Y-%m-01') AS month_start, SUM(amount) AS total FROM orders GROUP BY DATE_FORMAT(${db.column}, '%Y-%m-01') ORDER BY month_start`
-  : `SELECT date_trunc('month', ${db.column}) AS month_start, SUM(amount) AS total FROM orders GROUP BY 1 ORDER BY 1`);
+  : `SELECT CAST(date_trunc('month', ${db.column}) AS date) AS month_start, SUM(amount) AS total FROM orders GROUP BY 1 ORDER BY 1`);
 function monthsMatch(result) {
   const got = result.rows.map(r => `${String(r[0]).slice(0, 7)}=${Number(r[1]).toFixed(2)}`);
   const want = [...MONTHS].map(([m, c]) => `${m}=${(c / 100).toFixed(2)}`);
@@ -367,23 +405,30 @@ let board = null;
 let lineSql = false;
 if (connected) {
   // ---- 2: the data browser ----
-  await step(STEP[2], async () => {
+  const browse = async () => {
     const schema = await ask('GET', p => `/projects/${p}/schema`);
     const table = schema.tables.find(t => t.name.toLowerCase() === 'orders');
     if (!table) throw new Error(`no orders table in ${short(JSON.stringify(schema), 400)}`);
     const columns = table.columns.map(c => `${c.name} ${c.type}${c.primary_key ? ' (key)' : ''}`);
     const names = table.columns.map(c => c.name.toLowerCase());
-    const missing = ['id', db.column, 'amount', 'city', 'paid'].filter(n => !names.includes(n));
+    const missing = [KEY, db.column, 'amount', 'city', 'paid'].filter(n => !names.includes(n));
     if (missing.length) throw new Error(`columns missing ${missing}: got ${columns.join(', ')}`);
     const extra = names.length - 5;
     const page = await ask('GET', p => `/projects/${p}/tables/${table.name}/rows?page=1&per_page=25`);
     if (page.rows.length !== 25) throw new Error(`the table page has ${page.rows.length} rows, not 25`);
     return `tables: ${schema.tables.map(t => t.name).join(', ')}; columns: ${columns.join(', ')}${extra ? ` (${extra} more than made)` : ''}; first page opens`;
-  });
+  };
+  await step(STEP[2], browse);
+  for (const fix of verdict[STEP[2]] === 'FAIL' ? db.browserFix ?? [] : []) {
+    try { for (const statement of fix.sql) admin(statement); } catch (error) { out(`INFO correction "${fix.why}" was refused: ${why(error)}`); continue; }
+    // A save closes the pool, so the next request opens a new session.
+    project = await must('PUT', `/admin/projects/${project.id}`, projectBody('shop', false));
+    await step(STEP[2], async () => `after correction: ${fix.why}; ${await browse()}`);
+  }
 
   // ---- 3: plain SQL ----
   await step(STEP[3], async () => {
-    const result = await preview(`SELECT id, ${db.column}, amount, city, paid FROM orders WHERE id <= 8 ORDER BY id`);
+    const result = await preview(`SELECT ${KEY}, ${db.column}, amount, city, paid FROM orders WHERE ${KEY} <= 8 ORDER BY ${KEY}`);
     const shown = result.rows.slice(0, 7).filter((_, i) => [0, 4, 6].includes(i)).map(r => `[${r.map(cell).join(',')}]`).join(' ');
     const wrong = [];
     ORDERS.slice(0, 8).forEach((o, i) => {
@@ -436,7 +481,7 @@ if (connected) {
   if (verdict[STEP[5]] === 'PASS') {
     const extras = [
       { title: 'Orders', chart_type: 'kpi', x: null, y: ['orders'], width: 8, height: 1, sql: 'SELECT COUNT(*) AS orders FROM orders' },
-      { title: 'Latest orders', chart_type: 'table', x: 'city', y: ['amount'], width: 8, height: 3, sql: `SELECT ${db.column}, city, amount FROM orders ORDER BY id DESC LIMIT 9` },
+      { title: 'Latest orders', chart_type: 'table', x: 'city', y: ['amount'], width: 8, height: 3, sql: `SELECT ${db.column}, city, amount FROM orders ORDER BY ${KEY} DESC LIMIT 9` },
       { title: 'Sales by city', chart_type: 'bar', x: 'city', y: ['total'], width: 16, height: 2, sql: 'SELECT city, SUM(amount) AS total FROM orders WHERE city IS NOT NULL GROUP BY city ORDER BY total DESC' },
     ];
     for (const [i, extra] of extras.entries()) {
@@ -452,7 +497,7 @@ if (connected) {
   await step(STEP[6], async () => {
     const before = count();
     const said = [];
-    for (const sql of [`INSERT INTO orders (id, ${db.column}, amount, city, paid) VALUES (999, '2025-06-15', 1.00, 'x', TRUE)`, 'DELETE FROM orders WHERE id = 1']) {
+    for (const sql of [oneRow(999, db.column).replace(db.table, 'orders').replace(`1.00${MONEY}`, '1.00'), `DELETE FROM orders WHERE ${KEY} = 1`]) {
       const answer = await api('POST', `/projects/${project.id}/preview-sql`, { sql, filters: [], values: {} });
       if (answer.ok) throw new Error(`${sql.slice(0, 6)} was accepted: ${short(answer.text, 200)}`);
       said.push(`${sql.slice(0, 6)}: ${httpError(answer)}`);
@@ -464,45 +509,76 @@ if (connected) {
     return `${said.join('; ')}; rows ${before} before and ${after} after`;
   });
 
-  // ---- 7: the visual builder, offered on kind mysql only ----
-  if (db.kind === 'mysql') {
-    await step(STEP[7], async () => {
-      const builder = { version: 1, table: 'orders', joins: [], computed: [], conditions: [], measures: [{ fn: 'sum', column: { table: 'orders', name: 'amount' }, as: 'total' }], breakdowns: [{ column: { table: 'orders', name: db.column }, bucket: 'month', as: 'month_start' }], columns: [], sort: [], limit: null };
-      const result = await ask('POST', p => `/projects/${p}/preview-sql`, { builder, filters: [], values: {} });
-      monthsMatch(result);
-      folder ??= await must('POST', '/admin/folders', { parent_id: null, name: 'Built', sort_order: 1 });
-      const saved = await saveQuestion(folder.id, { title: 'Built by month', chart_type: 'line', x: 'month_start', y: ['total'], sql: '', builder });
-      const again = await api('POST', `/questions/${saved.id}/run`, { filters: {} });
-      if (!again.ok) throw new Error(`running the saved built question: ${httpError(again)}`);
-      monthsMatch(again.json);
-      return `grouped by month, 12 right rows; SQL written by MijaScope: ${short(saved.sql_query, 300)}`;
-    });
-  }
 }
 
 // ---- the dashboard in a browser: does the line draw, and the picture ----
 mkdirSync('results', { recursive: true });
+const browser = connected ? await chromium.launch() : null;
+async function screen() {
+  const context = await browser.newContext({ viewport: { width: 1600, height: 900 }, locale: 'en-US', colorScheme: 'light' });
+  const [name, value] = cookie.split(/=(.*)/);
+  await context.addCookies([{ name, value, url: ORIGIN }]);
+  const page = await context.newPage();
+  page.setDefaultTimeout(30000);
+  return page;
+}
 if (board?.line && verdict[STEP[5]] === 'PASS') {
-  let browser;
   try {
-    browser = await chromium.launch();
-    const context = await browser.newContext({ viewport: { width: 1600, height: 900 }, locale: 'en-US', colorScheme: 'light' });
-    const [name, value] = cookie.split(/=(.*)/);
-    await context.addCookies([{ name, value, url: ORIGIN }]);
-    const page = await context.newPage();
+    const page = await screen();
     await page.goto(`${ORIGIN}/dashboards/${board.id}`, { waitUntil: 'networkidle' });
     const line = page.locator('section[data-card]').filter({ hasText: 'Sales by month' });
-    await line.locator('canvas').first().waitFor({ timeout: 30000 });
+    await line.locator('canvas').first().waitFor();
     await sleep(4000);
     await page.screenshot({ path: `results/${id}-dashboard.png` });
     for (const text of await page.locator('section[data-card]').allInnerTexts()) out(`INFO card on screen: ${short(text, 200)}`);
     if (lineSql) pass(STEP[4], 'the month query answers 12 right rows, and its saved question draws a canvas chart of type line on the dashboard');
-    await browser.close();
   } catch (error) {
     fail(STEP[4], `in the browser: ${short(error.message, 500)}`);
-    await browser?.close();
   }
 } else if (lineSql && !verdict[STEP[4]]) fail(STEP[4], 'the query is right, but no dashboard to draw it on (step 5)');
+
+// ---- 7: the visual builder, clicked as a person would, offered on kind mysql only ----
+if (connected && db.kind === 'mysql') {
+  // The same question through the builder's preview route, where MijaScope writes the SQL itself.
+  try {
+    const builder = { version: 1, table: 'orders', joins: [], computed: [], conditions: [], measures: [{ fn: 'sum', column: { table: 'orders', name: 'amount' }, as: 'total' }], breakdowns: [{ column: { table: 'orders', name: db.column }, bucket: 'month', as: 'month_start' }], columns: [], sort: [{ by: { result: 'month_start' }, dir: 'asc' }], limit: null };
+    monthsMatch(await ask('POST', p => `/projects/${p}/preview-sql`, { builder, filters: [], values: {} }));
+    out('INFO builder preview route (server writes the SQL): 12 right months');
+  } catch (error) { out(`INFO builder preview route (server writes the SQL): ${short(error.message, 900)}`); }
+  await step(STEP[7], async () => {
+    const page = await screen();
+    try {
+      await page.goto(`${ORIGIN}/questions/new?database=${project.id}`, { waitUntil: 'networkidle' });
+      const ready = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Or start from a ready question' }) });
+      const starter = ready.getByRole('button', { name: /amount/i }).first();
+      await starter.waitFor({ timeout: 15000 });
+      const label = (await starter.innerText()).trim();
+      await starter.click();
+      await page.locator('canvas').first().waitFor();
+      await sleep(1500);
+      await page.screenshot({ path: `results/${id}-builder.png` });
+      await page.getByRole('button', { name: 'Save question', exact: true }).first().click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
+      await page.waitForURL(/\/questions\/\d+$/);
+      const saved = await must('GET', `/questions/${page.url().split('/').pop()}`);
+      if (!saved.builder) throw new Error('the saved question holds no builder definition');
+      const again = await api('POST', `/questions/${saved.id}/run`, { filters: {} });
+      if (!again.ok) throw new Error(`running the saved built question: ${httpError(again)}`);
+      monthsMatch(again.json);
+      return `ready question "${label}" clicked and saved, 12 right months; its SQL: ${short(saved.sql_query, 300)}`;
+    } catch (error) {
+      await page.screenshot({ path: `results/${id}-builder.png` });
+      throw new Error(`${short(error.message, 300)}; the screen says: ${short(await page.locator('body').innerText(), 500)}`);
+    }
+  });
+}
+await browser?.close();
+
+if (verdict[STEP[1]] === 'FAIL' || verdict[STEP[2]] === 'FAIL') probes();
+if (verdict[STEP[1]] === 'FAIL' && db.kind === 'postgres') {
+  const seen = spawnSync('bash', ['-c', `echo | timeout 20 openssl s_client -starttls postgres -connect 127.0.0.1:${port} 2>/dev/null | openssl x509 -noout -text | grep -E 'Version:|Signature Algorithm|Subject:' | head -3`], { encoding: 'utf8' });
+  out(`INFO the server's TLS certificate: ${short(seen.stdout) || 'none offered'}`);
+}
 
 for (const number of Object.values(STEP)) {
   if (verdict[number]) continue;
