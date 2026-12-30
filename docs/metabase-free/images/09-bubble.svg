@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" width="760" height="320" role="img" font-family="'Geeza Pro','Segoe UI',Tahoma,'Noto Sans Arabic',Arial,sans-serif">
+<title>رسم فقاعي: عدد الطلبات أفقيًا، ومتوسط السعر عموديًا، وحجم الفقاعة مجموع المبيعات</title>
+<rect x="0.0" y="0.0" width="760.0" height="320.0" rx="14" fill="#dfe6ea"/>
+<rect x="20.0" y="20.0" width="720.0" height="280.0" rx="10" fill="#ffffff" stroke="#d4dce1" stroke-width="1"/>
+<text x="724.0" y="48.0" font-size="16" fill="#14171b" text-anchor="start" direction="rtl" font-weight="700">المنتجات: الطلبات والسعر</text>
+<line x1="80.0" y1="74.0" x2="560.0" y2="74.0" stroke="#d4dce1" stroke-width="1" stroke-linecap="round"/>
+<text x="72.0" y="79.0" font-size="13" fill="#545d68" text-anchor="end" direction="ltr">400</text>
+<line x1="80.0" y1="120.0" x2="560.0" y2="120.0" stroke="#d4dce1" stroke-width="1" stroke-linecap="round"/>
+<text x="72.0" y="125.0" font-size="13" fill="#545d68" text-anchor="end" direction="ltr">300</text>
+<line x1="80.0" y1="166.0" x2="560.0" y2="166.0" stroke="#d4dce1" stroke-width="1" stroke-linecap="round"/>
+<text x="72.0" y="171.0" font-size="13" fill="#545d68" text-anchor="end" direction="ltr">200</text>
+<line x1="80.0" y1="212.0" x2="560.0" y2="212.0" stroke="#d4dce1" stroke-width="1" stroke-linecap="round"/>
+<text x="72.0" y="217.0" font-size="13" fill="#545d68" text-anchor="end" direction="ltr">100</text>
+<line x1="80.0" y1="258.0" x2="560.0" y2="258.0" stroke="#d4dce1" stroke-width="1" stroke-linecap="round"/>
+<text x="72.0" y="263.0" font-size="13" fill="#545d68" text-anchor="end" direction="ltr">0</text>
+<text x="80.0" y="276.0" font-size="13" fill="#545d68" text-anchor="middle" direction="rtl">0</text>
+<text x="200.0" y="276.0" font-size="13" fill="#545d68" text-anchor="middle" direction="rtl">200</text>
+<text x="320.0" y="276.0" font-size="13" fill="#545d68" text-anchor="middle" direction="rtl">400</text>
+<text x="440.0" y="276.0" font-size="13" fill="#545d68" text-anchor="middle" direction="rtl">600</text>
+<text x="560.0" y="276.0" font-size="13" fill="#545d68" text-anchor="middle" direction="rtl">800</text>
+<text x="72.0" y="60.0" font-size="13" fill="#545d68" text-anchor="end" direction="rtl">متوسط السعر</text>
+<text x="330.0" y="294.0" font-size="13" fill="#545d68" text-anchor="middle" direction="rtl">عدد الطلبات</text>
+<circle cx="338.0" cy="143.0" r="31.0" fill="#0479a3" stroke="#0479a3" stroke-width="1.6" fill-opacity="0.35"/>
+<text x="338.0" y="148.0" font-size="13" fill="#14171b" text-anchor="middle" direction="rtl" font-weight="700">عباية</text>
+<circle cx="254.0" cy="115.4" r="28.5" fill="#c95f14" stroke="#c95f14" stroke-width="1.6" fill-opacity="0.35"/>
+<text x="254.0" y="120.4" font-size="13" fill="#14171b" text-anchor="middle" direction="rtl" font-weight="700">حذاء</text>
+<circle cx="446.0" cy="202.8" r="25.6" fill="#3f5fd6" stroke="#3f5fd6" stroke-width="1.6" fill-opacity="0.35"/>
+<text x="446.0" y="207.8" font-size="13" fill="#14171b" text-anchor="middle" direction="rtl" font-weight="700">عطر</text>
+<circle cx="164.0" cy="101.6" r="20.8" fill="#c95f14" stroke="#c95f14" stroke-width="1.6" fill-opacity="0.35"/>
+<text x="164.0" y="106.6" font-size="13" fill="#14171b" text-anchor="middle" direction="rtl" font-weight="700">حقيبة</text>
+<circle cx="512.0" cy="230.4" r="19.7" fill="#0479a3" stroke="#0479a3" stroke-width="1.6" fill-opacity="0.35"/>
+<text x="512.0" y="235.4" font-size="13" fill="#14171b" text-anchor="middle" direction="rtl" font-weight="700">وشاح</text>
+<circle cx="134.0" cy="161.4" r="13.1" fill="#3f5fd6" stroke="#3f5fd6" stroke-width="1.6" fill-opacity="0.35"/>
+<text x="134.0" y="142.3" font-size="13" fill="#14171b" text-anchor="middle" direction="rtl" font-weight="700">ساعة</text>
+<text x="720.0" y="84.0" font-size="13" fill="#545d68" text-anchor="start" direction="rtl">اللون: القسم</text>
+<rect x="708.0" y="99.0" width="12.0" height="12.0" rx="3" fill="#0479a3"/>
+<text x="700.0" y="110.0" font-size="13" fill="#39414a" text-anchor="start" direction="rtl">ملابس</text>
+<rect x="708.0" y="123.0" width="12.0" height="12.0" rx="3" fill="#c95f14"/>
+<text x="700.0" y="134.0" font-size="13" fill="#39414a" text-anchor="start" direction="rtl">جلديات</text>
+<rect x="708.0" y="147.0" width="12.0" height="12.0" rx="3" fill="#3f5fd6"/>
+<text x="700.0" y="158.0" font-size="13" fill="#39414a" text-anchor="start" direction="rtl">هدايا</text>
+<text x="720.0" y="200.0" font-size="13" fill="#545d68" text-anchor="start" direction="rtl">الحجم: المبيعات</text>
+<circle cx="706.0" cy="226.0" r="10.0" fill="none" stroke="#39414a" stroke-width="1.5"/>
+<text x="686.0" y="231.0" font-size="13" fill="#39414a" text-anchor="start" direction="rtl">10 آلاف</text>
+<circle cx="692.0" cy="266.0" r="28.0" fill="none" stroke="#39414a" stroke-width="1.5"/>
+<text x="654.0" y="271.0" font-size="13" fill="#39414a" text-anchor="start" direction="rtl">90 ألفًا</text>
+</svg>

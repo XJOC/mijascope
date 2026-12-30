@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" width="760" height="300" role="img" font-family="'Geeza Pro','Segoe UI',Tahoma,'Noto Sans Arabic',Arial,sans-serif">
+<title>جدول فيه رقم الصف، وعمود اسم ثابت، وأشرطة صغيرة داخل الخلايا</title>
+<rect x="0.0" y="0.0" width="760.0" height="300.0" rx="14" fill="#dfe6ea"/>
+<rect x="20.0" y="20.0" width="720.0" height="260.0" rx="10" fill="#ffffff" stroke="#d4dce1" stroke-width="1"/>
+<text x="724.0" y="48.0" font-size="16" fill="#14171b" text-anchor="start" direction="rtl" font-weight="700">الفروع</text>
+<rect x="520.0" y="56.0" width="204.0" height="208.0" rx="0" fill="#f1f4f6"/>
+<line x1="520.0" y1="56.0" x2="520.0" y2="264.0" stroke="#b4bec7" stroke-width="2" stroke-linecap="round"/>
+<text x="716.0" y="78.0" font-size="13" fill="#545d68" text-anchor="start" direction="rtl">#</text>
+<text x="680.0" y="78.0" font-size="13" fill="#545d68" text-anchor="start" direction="rtl">الفرع</text>
+<text x="500.0" y="78.0" font-size="13" fill="#545d68" text-anchor="start" direction="rtl">المبيعات</text>
+<text x="260.0" y="78.0" font-size="13" fill="#545d68" text-anchor="start" direction="rtl">الطلبات</text>
+<text x="150.0" y="78.0" font-size="13" fill="#545d68" text-anchor="start" direction="rtl">المتوسط</text>
+<line x1="36.0" y1="88.0" x2="724.0" y2="88.0" stroke="#b4bec7" stroke-width="1" stroke-linecap="round"/>
+<text x="716.0" y="115.0" font-size="13" fill="#545d68" text-anchor="start" direction="rtl">1</text>
+<text x="680.0" y="115.0" font-size="15" fill="#14171b" text-anchor="start" direction="rtl" font-weight="700">الرياض</text>
+<text x="500.0" y="115.0" font-size="15" fill="#14171b" text-anchor="start" direction="rtl">45,000</text>
+<rect x="290.0" y="103.0" width="140.0" height="12.0" rx="3" fill="#d4dce1"/>
+<rect x="290.0" y="103.0" width="140.0" height="12.0" rx="3" fill="#0479a3"/>
+<text x="260.0" y="115.0" font-size="15" fill="#14171b" text-anchor="start" direction="rtl">1,204</text>
+<text x="150.0" y="115.0" font-size="15" fill="#14171b" text-anchor="start" direction="rtl">37.4</text>
+<line x1="36.0" y1="130.0" x2="724.0" y2="130.0" stroke="#d4dce1" stroke-width="1" stroke-linecap="round"/>
+<rect x="36.0" y="130.0" width="484.0" height="42.0" rx="0" fill="#f1f4f6"/>
+<text x="716.0" y="157.0" font-size="13" fill="#545d68" text-anchor="start" direction="rtl">2</text>
+<text x="680.0" y="157.0" font-size="15" fill="#14171b" text-anchor="start" direction="rtl" font-weight="700">جدة</text>
+<text x="500.0" y="157.0" font-size="15" fill="#14171b" text-anchor="start" direction="rtl">38,200</text>
+<rect x="290.0" y="145.0" width="140.0" height="12.0" rx="3" fill="#d4dce1"/>
+<rect x="311.2" y="145.0" width="118.8" height="12.0" rx="3" fill="#0479a3"/>
+<text x="260.0" y="157.0" font-size="15" fill="#14171b" text-anchor="start" direction="rtl">980</text>
+<text x="150.0" y="157.0" font-size="15" fill="#14171b" text-anchor="start" direction="rtl">39.0</text>
+<line x1="36.0" y1="172.0" x2="724.0" y2="172.0" stroke="#d4dce1" stroke-width="1" stroke-linecap="round"/>
+<text x="716.0" y="199.0" font-size="13" fill="#545d68" text-anchor="start" direction="rtl">3</text>
+<text x="680.0" y="199.0" font-size="15" fill="#14171b" text-anchor="start" direction="rtl" font-weight="700">الدمام</text>
+<text x="500.0" y="199.0" font-size="15" fill="#14171b" text-anchor="start" direction="rtl">21,700</text>
+<rect x="290.0" y="187.0" width="140.0" height="12.0" rx="3" fill="#d4dce1"/>
+<rect x="362.5" y="187.0" width="67.5" height="12.0" rx="3" fill="#0479a3"/>
+<text x="260.0" y="199.0" font-size="15" fill="#14171b" text-anchor="start" direction="rtl">611</text>
+<text x="150.0" y="199.0" font-size="15" fill="#14171b" text-anchor="start" direction="rtl">35.5</text>
+<line x1="36.0" y1="214.0" x2="724.0" y2="214.0" stroke="#d4dce1" stroke-width="1" stroke-linecap="round"/>
+<rect x="36.0" y="214.0" width="484.0" height="42.0" rx="0" fill="#f1f4f6"/>
+<text x="716.0" y="241.0" font-size="13" fill="#545d68" text-anchor="start" direction="rtl">4</text>
+<text x="680.0" y="241.0" font-size="15" fill="#14171b" text-anchor="start" direction="rtl" font-weight="700">المدينة</text>
+<text x="500.0" y="241.0" font-size="15" fill="#14171b" text-anchor="start" direction="rtl">16,300</text>
+<rect x="290.0" y="229.0" width="140.0" height="12.0" rx="3" fill="#d4dce1"/>
+<rect x="379.3" y="229.0" width="50.7" height="12.0" rx="3" fill="#0479a3"/>
+<text x="260.0" y="241.0" font-size="15" fill="#14171b" text-anchor="start" direction="rtl">402</text>
+<text x="150.0" y="241.0" font-size="15" fill="#14171b" text-anchor="start" direction="rtl">40.5</text>
+<line x1="36.0" y1="256.0" x2="724.0" y2="256.0" stroke="#d4dce1" stroke-width="1" stroke-linecap="round"/>
+<text x="520.0" y="46.0" font-size="13" fill="#0e7799" text-anchor="start" direction="rtl">أعمدة مثبتة: تبقى عند التمرير</text>
+</svg>

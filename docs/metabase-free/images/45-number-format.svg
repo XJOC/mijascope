@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 250" width="760" height="250" role="img" font-family="'Geeza Pro','Segoe UI',Tahoma,'Noto Sans Arabic',Arial,sans-serif">
+<title>القيمة نفسها بأشكال مختلفة: نسبة، ومختصرة، وعملة، ومدة، وتاريخ</title>
+<rect x="0.0" y="0.0" width="760.0" height="250.0" rx="14" fill="#dfe6ea"/>
+<rect x="20.0" y="20.0" width="720.0" height="210.0" rx="10" fill="#ffffff" stroke="#d4dce1" stroke-width="1"/>
+<text x="724.0" y="50.0" font-size="13" fill="#545d68" text-anchor="start" direction="rtl">في القاعدة</text>
+<text x="500.0" y="50.0" font-size="13" fill="#545d68" text-anchor="start" direction="rtl">التنسيق</text>
+<text x="230.0" y="50.0" font-size="13" fill="#545d68" text-anchor="start" direction="rtl">على الشاشة</text>
+<line x1="36.0" y1="62.0" x2="724.0" y2="62.0" stroke="#b4bec7" stroke-width="1" stroke-linecap="round"/>
+<text x="724.0" y="86.0" font-size="14.5" fill="#39414a" text-anchor="end" direction="ltr" font-family="ui-monospace,Menlo,Consolas,monospace">0.173</text>
+<text x="500.0" y="86.0" font-size="14.5" fill="#39414a" text-anchor="start" direction="rtl">نسبة، خانة واحدة</text>
+<text x="230.0" y="86.0" font-size="16" fill="#14171b" text-anchor="start" direction="rtl" font-weight="700">17.3%</text>
+<line x1="36.0" y1="96.0" x2="724.0" y2="96.0" stroke="#d4dce1" stroke-width="1" stroke-linecap="round"/>
+<text x="724.0" y="117.0" font-size="14.5" fill="#39414a" text-anchor="end" direction="ltr" font-family="ui-monospace,Menlo,Consolas,monospace">1250000</text>
+<text x="500.0" y="117.0" font-size="14.5" fill="#39414a" text-anchor="start" direction="rtl">مختصر</text>
+<text x="230.0" y="117.0" font-size="16" fill="#14171b" text-anchor="start" direction="rtl" font-weight="700">1.25 مليون</text>
+<line x1="36.0" y1="127.0" x2="724.0" y2="127.0" stroke="#d4dce1" stroke-width="1" stroke-linecap="round"/>
+<text x="724.0" y="148.0" font-size="14.5" fill="#39414a" text-anchor="end" direction="ltr" font-family="ui-monospace,Menlo,Consolas,monospace">1250.5034</text>
+<text x="500.0" y="148.0" font-size="14.5" fill="#39414a" text-anchor="start" direction="rtl">عملة، خانتان</text>
+<text x="230.0" y="148.0" font-size="16" fill="#14171b" text-anchor="start" direction="rtl" font-weight="700">1,250.50 ريال</text>
+<line x1="36.0" y1="158.0" x2="724.0" y2="158.0" stroke="#d4dce1" stroke-width="1" stroke-linecap="round"/>
+<text x="724.0" y="179.0" font-size="14.5" fill="#39414a" text-anchor="end" direction="ltr" font-family="ui-monospace,Menlo,Consolas,monospace">5025</text>
+<text x="500.0" y="179.0" font-size="14.5" fill="#39414a" text-anchor="start" direction="rtl">مدة بالثواني</text>
+<text x="230.0" y="179.0" font-size="16" fill="#14171b" text-anchor="start" direction="rtl" font-weight="700">1:23:45</text>
+<line x1="36.0" y1="189.0" x2="724.0" y2="189.0" stroke="#d4dce1" stroke-width="1" stroke-linecap="round"/>
+<text x="724.0" y="210.0" font-size="14.5" fill="#39414a" text-anchor="end" direction="ltr" font-family="ui-monospace,Menlo,Consolas,monospace">2026-04-01</text>
+<text x="500.0" y="210.0" font-size="14.5" fill="#39414a" text-anchor="start" direction="rtl">يوم/شهر/سنة</text>
+<text x="230.0" y="210.0" font-size="16" fill="#14171b" text-anchor="start" direction="rtl" font-weight="700">1/4/2026</text>
+<line x1="36.0" y1="220.0" x2="724.0" y2="220.0" stroke="#d4dce1" stroke-width="1" stroke-linecap="round"/>
+</svg>

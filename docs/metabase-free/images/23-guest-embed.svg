@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 270" width="760" height="270" role="img" font-family="'Geeza Pro','Segoe UI',Tahoma,'Noto Sans Arabic',Arial,sans-serif">
+<title>موقعك يوقّع رمزًا فيه رقم العميل، والمتصفح يعرض الإطار، ومِجهَر يتحقق من التوقيع ويعيد بيانات هذا العميل</title>
+<rect x="0.0" y="0.0" width="760.0" height="270.0" rx="14" fill="#dfe6ea"/>
+<rect x="550.0" y="86.0" width="190.0" height="104.0" rx="10" fill="#ffffff" stroke="#b4bec7" stroke-width="1"/>
+<text x="645.0" y="120.0" font-size="16" fill="#14171b" text-anchor="middle" direction="rtl" font-weight="700">خادم موقعك</text>
+<text x="645.0" y="144.0" font-size="13" fill="#545d68" text-anchor="middle" direction="rtl">يعرف أن الزائر هو العميل 13</text>
+<text x="645.0" y="164.0" font-size="13" fill="#545d68" text-anchor="middle" direction="rtl">ويملك المفتاح السري</text>
+<rect x="290.0" y="86.0" width="180.0" height="104.0" rx="10" fill="#ffffff" stroke="#b4bec7" stroke-width="1"/>
+<text x="380.0" y="120.0" font-size="16" fill="#14171b" text-anchor="middle" direction="rtl" font-weight="700">متصفح الزائر</text>
+<text x="380.0" y="144.0" font-size="13" fill="#545d68" text-anchor="middle" direction="rtl">صفحة موقعك</text>
+<text x="380.0" y="164.0" font-size="13" fill="#545d68" text-anchor="middle" direction="rtl">وفيها إطار اللوحة</text>
+<rect x="20.0" y="86.0" width="190.0" height="104.0" rx="10" fill="#ffffff" stroke="#0e7799" stroke-width="2"/>
+<text x="115.0" y="120.0" font-size="16" fill="#14171b" text-anchor="middle" direction="rtl" font-weight="700">مِجهَر</text>
+<text x="115.0" y="144.0" font-size="13" fill="#545d68" text-anchor="middle" direction="rtl">يتحقق من التوقيع</text>
+<text x="115.0" y="164.0" font-size="13" fill="#545d68" text-anchor="middle" direction="rtl">ويصفّي بالعميل 13</text>
+<line x1="546.0" y1="120.0" x2="476.0" y2="120.0" stroke="#39414a" stroke-width="2" stroke-linecap="round"/>
+<path d="M484 115 L476 120 L484 125" fill="none" stroke="#39414a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="286.0" y1="120.0" x2="216.0" y2="120.0" stroke="#39414a" stroke-width="2" stroke-linecap="round"/>
+<path d="M224 115 L216 120 L224 125" fill="none" stroke="#39414a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="214.0" y1="158.0" x2="284.0" y2="158.0" stroke="#39414a" stroke-width="2" stroke-linecap="round"/>
+<path d="M276 153 L284 158 L276 163" fill="none" stroke="#39414a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="512.0" cy="60.0" r="12.0" fill="#14171b"/>
+<text x="512.0" y="65.0" font-size="13" fill="#fff" text-anchor="middle" direction="rtl">1</text>
+<text x="512.0" y="36.0" font-size="13.5" fill="#14171b" text-anchor="middle" direction="rtl">رمز موقّع، صالح 10 دقائق</text>
+<line x1="512.0" y1="74.0" x2="512.0" y2="114.0" stroke="#b4bec7" stroke-width="1.4" stroke-linecap="round"/>
+<circle cx="250.0" cy="60.0" r="12.0" fill="#14171b"/>
+<text x="250.0" y="65.0" font-size="13" fill="#fff" text-anchor="middle" direction="rtl">2</text>
+<text x="250.0" y="36.0" font-size="13.5" fill="#14171b" text-anchor="middle" direction="rtl">يطلب اللوحة ومعه الرمز</text>
+<line x1="250.0" y1="74.0" x2="250.0" y2="114.0" stroke="#b4bec7" stroke-width="1.4" stroke-linecap="round"/>
+<circle cx="250.0" cy="216.0" r="12.0" fill="#14171b"/>
+<text x="250.0" y="221.0" font-size="13" fill="#fff" text-anchor="middle" direction="rtl">3</text>
+<text x="250.0" y="250.0" font-size="13.5" fill="#14171b" text-anchor="middle" direction="rtl">أرقام العميل 13 وحده</text>
+<line x1="250.0" y1="164.0" x2="250.0" y2="202.0" stroke="#b4bec7" stroke-width="1.4" stroke-linecap="round"/>
+</svg>

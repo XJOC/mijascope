@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" width="760" height="320" role="img" font-family="'Geeza Pro','Segoe UI',Tahoma,'Noto Sans Arabic',Arial,sans-serif">
+<title>لوحة مقترحة من جدول الطلبات: أرقام، وخط زمني، وتوزيع حسب المدينة والقناة</title>
+<rect x="0.0" y="0.0" width="760.0" height="320.0" rx="14" fill="#dfe6ea"/>
+<rect x="20.0" y="20.0" width="720.0" height="280.0" rx="10" fill="#ffffff" stroke="#d4dce1" stroke-width="1"/>
+<text x="724.0" y="50.0" font-size="16" fill="#14171b" text-anchor="start" direction="rtl" font-weight="700">نظرة على جدول «الطلبات»</text>
+<rect x="36.0" y="30.0" width="130.0" height="32.0" rx="8" fill="#14171b"/>
+<text x="101.0" y="51.0" font-size="13" fill="#ffffff" text-anchor="middle" direction="rtl">احفظها لوحة</text>
+<rect x="500.0" y="72.0" width="224.0" height="62.0" rx="8" fill="#f1f4f6" stroke="#d4dce1" stroke-width="1"/>
+<text x="712.0" y="94.0" font-size="13" fill="#545d68" text-anchor="start" direction="rtl">عدد الطلبات</text>
+<text x="712.0" y="122.0" font-size="20" fill="#14171b" text-anchor="start" direction="rtl" font-weight="700">3,410</text>
+<rect x="268.0" y="72.0" width="224.0" height="62.0" rx="8" fill="#f1f4f6" stroke="#d4dce1" stroke-width="1"/>
+<text x="480.0" y="94.0" font-size="13" fill="#545d68" text-anchor="start" direction="rtl">مجموع المبلغ</text>
+<text x="480.0" y="122.0" font-size="20" fill="#14171b" text-anchor="start" direction="rtl" font-weight="700">120,000</text>
+<rect x="36.0" y="72.0" width="224.0" height="62.0" rx="8" fill="#f1f4f6" stroke="#d4dce1" stroke-width="1"/>
+<text x="248.0" y="94.0" font-size="13" fill="#545d68" text-anchor="start" direction="rtl">متوسط الطلب</text>
+<text x="248.0" y="122.0" font-size="20" fill="#14171b" text-anchor="start" direction="rtl" font-weight="700">35.2</text>
+<rect x="268.0" y="144.0" width="456.0" height="144.0" rx="8" fill="#f1f4f6" stroke="#d4dce1" stroke-width="1"/>
+<text x="712.0" y="168.0" font-size="14" fill="#14171b" text-anchor="start" direction="rtl" font-weight="700">الطلبات عبر الزمن</text>
+<path d="M290.0 243.9 L308.0 239.4 L326.0 236.3 L344.0 231.2 L362.0 233.5 L380.0 227.6 L398.0 244.4 L416.0 233.2 L434.0 221.2 L452.0 225.4 L470.0 218.1 L488.0 232.6 L506.0 223.1 L524.0 225.8 L542.0 217.6 L560.0 214.9 L578.0 224.7 L596.0 218.4 L614.0 215.1 L632.0 199.8 L650.0 200.9 L668.0 211.6 L686.0 196.3" fill="none" stroke="#0479a3" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<line x1="282.0" y1="272.0" x2="712.0" y2="272.0" stroke="#b4bec7" stroke-width="1" stroke-linecap="round"/>
+<rect x="36.0" y="144.0" width="224.0" height="144.0" rx="8" fill="#f1f4f6" stroke="#d4dce1" stroke-width="1"/>
+<text x="248.0" y="168.0" font-size="14" fill="#14171b" text-anchor="start" direction="rtl" font-weight="700">الطلبات حسب المدينة</text>
+<text x="248.0" y="196.0" font-size="13" fill="#39414a" text-anchor="start" direction="rtl">الرياض</text>
+<rect x="62.0" y="183.0" width="130.0" height="18.0" rx="3" fill="#0479a3"/>
+<text x="248.0" y="228.0" font-size="13" fill="#39414a" text-anchor="start" direction="rtl">جدة</text>
+<rect x="88.0" y="215.0" width="104.0" height="18.0" rx="3" fill="#0479a3"/>
+<text x="248.0" y="260.0" font-size="13" fill="#39414a" text-anchor="start" direction="rtl">الدمام</text>
+<rect x="131.0" y="247.0" width="61.0" height="18.0" rx="3" fill="#0479a3"/>
+</svg>

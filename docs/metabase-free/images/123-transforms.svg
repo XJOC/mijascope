@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 230" width="760" height="230" role="img" font-family="'Geeza Pro','Segoe UI',Tahoma,'Noto Sans Arabic',Arial,sans-serif">
+<title>جدول محسوب بموعد: ثلاثة جداول أصلية، ثم استعلام كل ليلة، ثم جدول واحد جاهز تقرؤه اللوحات</title>
+<rect x="0.0" y="0.0" width="760.0" height="230.0" rx="14" fill="#dfe6ea"/>
+<rect x="600.0" y="30.0" width="140.0" height="46.0" rx="8" fill="#ffffff" stroke="#b4bec7" stroke-width="1"/>
+<text x="670.0" y="59.0" font-size="15" fill="#14171b" text-anchor="middle" direction="rtl">الطلبات</text>
+<path d="M596 53 C560 53 560 113 520 113" fill="none" stroke="#39414a" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="600.0" y="90.0" width="140.0" height="46.0" rx="8" fill="#ffffff" stroke="#b4bec7" stroke-width="1"/>
+<text x="670.0" y="119.0" font-size="15" fill="#14171b" text-anchor="middle" direction="rtl">بنود الطلبات</text>
+<path d="M596 113 C560 113 560 113 520 113" fill="none" stroke="#39414a" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="600.0" y="150.0" width="140.0" height="46.0" rx="8" fill="#ffffff" stroke="#b4bec7" stroke-width="1"/>
+<text x="670.0" y="179.0" font-size="15" fill="#14171b" text-anchor="middle" direction="rtl">العملاء</text>
+<path d="M596 173 C560 173 560 113 520 113" fill="none" stroke="#39414a" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M528 108 L520 113 L528 118" fill="none" stroke="#39414a" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="330.0" y="62.0" width="186.0" height="102.0" rx="10" fill="#ffffff" stroke="#0e7799" stroke-width="2"/>
+<text x="423.0" y="94.0" font-size="15.5" fill="#14171b" text-anchor="middle" direction="rtl" font-weight="700">استعلام محفوظ</text>
+<text x="423.0" y="120.0" font-size="14" fill="#39414a" text-anchor="middle" direction="rtl">كل ليلة الساعة 2</text>
+<text x="423.0" y="146.0" font-size="13.5" fill="#1a7541" text-anchor="middle" direction="rtl">آخر تشغيل: نجح</text>
+<line x1="326.0" y1="113.0" x2="266.0" y2="113.0" stroke="#39414a" stroke-width="1.8" stroke-linecap="round"/>
+<path d="M274 108 L266 113 L274 118" fill="none" stroke="#39414a" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="20.0" y="62.0" width="242.0" height="102.0" rx="10" fill="#ffffff" stroke="#b4bec7" stroke-width="1"/>
+<text x="141.0" y="94.0" font-size="15.5" fill="#14171b" text-anchor="middle" direction="rtl" font-weight="700">جدول «ملخص المبيعات»</text>
+<text x="141.0" y="120.0" font-size="14" fill="#39414a" text-anchor="middle" direction="rtl">صف لكل يوم وفرع</text>
+<text x="141.0" y="146.0" font-size="13.5" fill="#0e7799" text-anchor="middle" direction="rtl">محفوظ في مِجهَر</text>
+</svg>
