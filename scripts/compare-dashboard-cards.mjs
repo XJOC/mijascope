@@ -295,7 +295,10 @@ export function watch({ selector, cards, quietMs, limitMs }) {
       else {
         const text = card.textContent;
         const plain = number(text);
-        if (want.texts.some(one => !text.includes(one))) fault = 'names';
+        // A bar chart may leave out an axis label that would overlap its neighbour
+        // (Metabase does); the count of bars still has to be complete.
+        const unnamed = want.texts.filter(one => !text.includes(one)).length;
+        if (unnamed > (want.kind === 'bar' ? 2 : 0)) fault = 'names';
         else if (want.kind === 'table' && want.numbers.some(one => !plain.includes(String(Number(one))))) fault = 'totals';
         else if (want.kind === 'scalar' && ![...card.querySelectorAll('*')].some(element => {
           const written = number(element.textContent);
