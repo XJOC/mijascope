@@ -36,10 +36,12 @@ def week_of(column):
     return f"DATE_SUB(DATE({column}), INTERVAL WEEKDAY({column}) DAY)"
 
 
+MONDAY = "DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)"
+CHART_NEXT = f"IF({END} >= CURDATE() AND {FIRST} < {MONDAY}, {MONDAY}, {NEXT})"
 TREND = f"""WITH RECURSIVE weeks AS (
   SELECT DATE_SUB({FIRST}, INTERVAL WEEKDAY({FIRST}) DAY) AS week_start
   UNION ALL
-  SELECT DATE_ADD(week_start, INTERVAL 7 DAY) FROM weeks WHERE DATE_ADD(week_start, INTERVAL 7 DAY) < {NEXT}
+  SELECT DATE_ADD(week_start, INTERVAL 7 DAY) FROM weeks WHERE DATE_ADD(week_start, INTERVAL 7 DAY) < {CHART_NEXT}
 ),
 opened AS (
   SELECT {week_of('t.date')} AS week_start, COUNT(*) AS n FROM glpi_tickets AS t WHERE {OPENED} GROUP BY 1
@@ -60,23 +62,23 @@ PERIOD_F = ["start", "end", "entity"]
 CARDS = [
     ("open", "Open tickets now", "kpi", None, [], 6, 1, NOW_F,
      f"SELECT COUNT(*) AS `Open tickets` FROM glpi_tickets AS t WHERE {OPEN}"),
-    ("opened", "Opened in period", "kpi", None, [], 6, 1, PERIOD_F,
+    ("opened", "Tickets opened", "kpi", None, [], 6, 1, PERIOD_F,
      f"SELECT COUNT(*) AS `Opened` FROM glpi_tickets AS t WHERE {OPENED}"),
-    ("solved", "Solved in period", "kpi", None, [], 6, 1, PERIOD_F,
+    ("solved", "Tickets solved", "kpi", None, [], 6, 1, PERIOD_F,
      f"SELECT COUNT(*) AS `Solved` FROM glpi_tickets AS t WHERE {SOLVED}"),
-    ("on_time", "On time in period, %", "kpi", None, [], 6, 1, PERIOD_F,
+    ("on_time", "Solved on time (%)", "kpi", None, [], 6, 1, PERIOD_F,
      "SELECT ROUND(100 * SUM(t.solvedate <= t.time_to_resolve) / NULLIF(COUNT(*), 0), 1) AS `On time %` "
      f"FROM glpi_tickets AS t WHERE {SOLVED} AND t.time_to_resolve IS NOT NULL HAVING COUNT(*) > 0"),
-    ("trend", "Opened and solved per week, in period", "line", "Week", ["Opened", "Solved"], 16, 2, PERIOD_F, TREND),
-    ("status", "Open tickets by status now", "table", None, [], 8, 2, NOW_F,
+    ("trend", "Opened and solved per week", "line", "Week", ["Opened", "Solved"], 16, 2, PERIOD_F, TREND),
+    ("status", "Open tickets by status", "hbar", "Status", ["Open tickets"], 8, 2, NOW_F,
      "SELECT CASE t.status WHEN 1 THEN 'New' WHEN 10 THEN 'Approval' WHEN 2 THEN 'Processing (assigned)' "
      "WHEN 3 THEN 'Processing (planned)' ELSE 'Pending' END AS `Status`, COUNT(*) AS `Open tickets` "
      f"FROM glpi_tickets AS t WHERE {OPEN} GROUP BY t.status ORDER BY FIELD(t.status, 1, 10, 2, 3, 4)"),
-    ("priority", "Open tickets by priority now", "hbar", "Priority", ["Open tickets"], 8, 3, NOW_F,
+    ("priority", "Open tickets by priority", "hbar", "Priority", ["Open tickets"], 8, 3, NOW_F,
      "SELECT CASE t.priority WHEN 6 THEN 'Major' WHEN 5 THEN 'Very high' WHEN 4 THEN 'High' WHEN 3 THEN 'Medium' "
      "WHEN 2 THEN 'Low' WHEN 1 THEN 'Very low' ELSE 'No priority' END AS `Priority`, COUNT(*) AS `Open tickets` "
      f"FROM glpi_tickets AS t WHERE {OPEN} GROUP BY t.priority ORDER BY t.priority DESC"),
-    ("technician", "Open tickets by technician now", "table", None, [], 8, 3, NOW_F,
+    ("technician", "Open tickets by technician", "table", None, [], 8, 3, NOW_F,
      f"SELECT CASE WHEN u.id IS NULL THEN {GROUP_ONLY} ELSE {PERSON} END AS `Technician`, "
      "COUNT(DISTINCT t.id) AS `Open`, "
      "COUNT(DISTINCT CASE WHEN t.status <> 4 AND t.time_to_resolve < NOW() THEN t.id END) AS `Late` "
@@ -84,13 +86,13 @@ CARDS = [
      "LEFT JOIN glpi_tickets_users AS a ON a.tickets_id = t.id AND a.type = 2 "
      f"LEFT JOIN glpi_users AS u ON u.id = a.users_id WHERE {OPEN} "
      "GROUP BY u.id, `Technician` ORDER BY `Open` DESC, `Technician` LIMIT 100"),
-    ("category", "Opened by category in period", "hbar", "Category", ["Tickets"], 8, 3, PERIOD_F,
+    ("category", "Tickets opened by category", "hbar", "Category", ["Tickets"], 8, 3, PERIOD_F,
      "SELECT IF(r.place <= 7, r.name, 'Other categories') AS `Category`, CAST(SUM(r.n) AS UNSIGNED) AS `Tickets` FROM ("
      "SELECT COALESCE(c.completename, 'No category') AS name, COUNT(*) AS n, "
      "ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC, COALESCE(c.completename, 'No category')) AS place "
      f"FROM glpi_tickets AS t LEFT JOIN glpi_itilcategories AS c ON c.id = t.itilcategories_id WHERE {OPENED} "
      "GROUP BY t.itilcategories_id, c.completename) AS r GROUP BY `Category` ORDER BY MIN(r.place)"),
-    ("late", "Most overdue open tickets now (up to 50)", "table", None, [], 24, 3, NOW_F,
+    ("late", "Most overdue open tickets", "table", None, [], 24, 3, NOW_F,
      "SELECT t.id AS `Number`, TIMESTAMPDIFF(DAY, t.time_to_resolve, NOW()) AS `Days late`, "
      "COALESCE(NULLIF(t.name, ''), 'No title') AS `Title`, "
      "COALESCE(c.completename, 'No category') AS `Category`, "
@@ -118,11 +120,7 @@ def build():
         "version": 1, "grid": 24, "engine": "mysql",
         "dashboard": {
             "ref": "glpi", "title": "GLPI helpdesk",
-            "description": (
-                "\"In period\" is the chosen dates, or the last 90 days. On time means solved by the time to "
-                "resolve. Pending tickets are not counted as late. A shared ticket shows under each technician. "
-                "Entity includes its child entities."
-            ),
+            "description": "Open-ticket cards show the state now. The others use your dates, or the last 90 days.",
             "filters": list(FILTERS.values()),
         },
         "questions": questions,

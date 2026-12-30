@@ -1,9 +1,10 @@
 <?php
 // What GLPI itself counts, with its search engine and dashboard cards.
-// Arguments: first day, day after the last one, entity name (may be empty).
+// Arguments: first day, day after the last one, entity name (may be empty),
+// day after the last one the weekly chart shows.
 require __DIR__ . '/glpi-boot.php';
 
-[, $first, $next, $entity] = $argv;
+[, $first, $next, $entity, $chart] = $argv;
 global $DB;
 if ($entity !== '') {
     $found = $DB->request(['FROM' => 'glpi_entities', 'WHERE' => ['name' => $entity]])->current();
@@ -62,9 +63,9 @@ foreach ($DB->request(['FROM' => 'glpi_users']) as $user) {
 foreach ($DB->request(['FROM' => 'glpi_itilcategories']) as $category) {
     $out['category'][$category['completename']] = count_of(is(7, $category['id']), ...$opened);
 }
-for ($week = strtotime('monday this week', strtotime($first)); $week < strtotime($next); $week = strtotime('+7 days', $week)) {
+for ($week = strtotime('monday this week', strtotime($first)); $week < strtotime($chart); $week = strtotime('+7 days', $week)) {
     $from = max($first, date('Y-m-d', $week));
-    $to = min($next, date('Y-m-d', strtotime('+7 days', $week)));
+    $to = min($chart, date('Y-m-d', strtotime('+7 days', $week)));
     $out['weeks'][date('Y-m-d', $week)] = [
         count_of(...inside(15, $from, $to)),
         count_of($done, ...inside(17, $from, $to)),

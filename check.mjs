@@ -131,6 +131,20 @@ const SCENARIOS = {
   'unknown entity': { entity: 'No such entity' },
 };
 
+// ---- can a draft of this release carry default dates? ----
+{
+  const folderId = (await api('GET', `/dashboards/${dashboardId}`)).folder_id;
+  for (const [name, onQuestions] of [['on the dashboard filter only', false], ['on the dashboard and question filters', true]]) {
+    const probe = JSON.parse(readFileSync('glpi.json', 'utf8'));
+    const dated = (f) => (f.name === 'start' ? { ...f, default_values: ['@day:89'], range_to: 'end' } : f.name === 'end' ? { ...f, default_values: ['@day:0'] } : f);
+    const plain = (f) => (f.name === 'start' ? { ...f, range_to: 'end' } : f);
+    probe.dashboard = { ...probe.dashboard, folder_id: folderId, filters: probe.dashboard.filters.map(dated) };
+    probe.questions = probe.questions.map((q) => ({ ...q, folder_id: folderId, project_id: 1, filters: q.filters.map(onQuestions ? dated : plain) }));
+    const answer = await context.request.post(`${ORIGIN}/api/v1/admin/drafts/preview`, { data: probe, headers: { origin: ORIGIN } });
+    say(`draft with default dates ${name}: ${answer.status()} ${(await answer.text()).slice(0, 120)}`);
+  }
+}
+
 // ---- an empty helpdesk: nothing may break ----
 for (const [name, values] of [['no filters', {}], ['all three', SCENARIOS['all three']]]) {
   const results = await run(values);
@@ -162,6 +176,8 @@ const period = (values) => {
   const end = values.end ?? day(0);
   return { first: values.start ?? plus(end, -89), end };
 };
+// The weekly chart leaves out the running week when the range reaches today.
+const chartNext = ({ first, end }) => (end >= day(0) && first < monday(day(0)) ? monday(day(0)) : plus(end, 1));
 const sorted = (pairs, limit) => pairs.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, limit);
 function expected(values) {
   const { first, end } = period(values);
@@ -176,8 +192,9 @@ function expected(values) {
   const solved = `${where} AND status BETWEEN 5 AND 6 AND DATE(solvedate) BETWEEN '${first}' AND '${end}'`;
   const perDay = (column, filter) => table(`SELECT DATE(${column}), COUNT(*) FROM glpi_tickets WHERE ${filter} GROUP BY 1`);
   const weeks = new Map();
-  for (let week = monday(first); week <= end; week = plus(week, 7)) weeks.set(week, [0, 0]);
-  [perDay('date', opened), perDay('solvedate', solved)].forEach((rows, i) => rows.forEach(([d, n]) => { weeks.get(monday(d))[i] += Number(n); }));
+  const last = chartNext({ first, end });
+  for (let week = monday(first); week < last; week = plus(week, 7)) weeks.set(week, [0, 0]);
+  [perDay('date', opened), perDay('solvedate', solved)].forEach((rows, i) => rows.forEach(([d, n]) => { if (d < last) weeks.get(monday(d))[i] += Number(n); }));
   const assigned = table('SELECT tickets_id, users_id FROM glpi_tickets_users WHERE type = 2');
   const grouped = new Set(table('SELECT tickets_id FROM glpi_groups_tickets WHERE type = 2').map(([id]) => id));
   const techs = new Map();
@@ -224,7 +241,7 @@ for (const [name, values] of Object.entries(SCENARIOS)) {
   if (values.entity?.includes('>')) continue;
   if (values.entity === 'No such entity') continue;
   const { first, end } = period(values);
-  const glpi = JSON.parse(php('figures.php', first, plus(end, 1), values.entity ?? ''));
+  const glpi = JSON.parse(php('figures.php', first, plus(end, 1), values.entity ?? '', chartNext({ first, end })));
   const cell = (ref) => number(results[ref].rows[0]?.[0] ?? null);
   const map = (ref) => Object.fromEntries(results[ref].rows.map((r) => [r[0], number(r[1])]));
   const same = (what, ours, theirs) => check(`${name}: ${what} equals GLPI ${glpi.version}`, JSON.stringify(ours) === JSON.stringify(theirs),
@@ -277,7 +294,7 @@ try {
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await page.waitForLoadState('networkidle');
   await sleep(2000);
-  await shows('Opened in period', expected({ entity: 'North Branch', start: day(30) }).opened[0][0]);
+  await shows('Tickets opened', expected({ entity: 'North Branch', start: day(30) }).opened[0][0]);
   say(`address after filtering: ${page.url().replace(ORIGIN, '')}`);
   await shot('filtered', true);
 } catch (error) {
