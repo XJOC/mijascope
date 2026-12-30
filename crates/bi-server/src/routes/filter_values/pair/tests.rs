@@ -78,6 +78,7 @@ fn catalog() -> Catalog {
             name: "branches".into(),
             view: false,
             approx_rows: None,
+            sorted_by: Vec::new(),
             columns: columns.into(),
             relations: vec![],
         }],

@@ -60,6 +60,7 @@ async fn read_catalog(
             name: row.try_get(0)?,
             view: kind == "VIEW",
             approx_rows: row.try_get(2)?,
+            sorted_by: Vec::new(),
             columns: Vec::new(),
             relations: Vec::new(),
         });

@@ -173,6 +173,7 @@ fn arguments(binds: &[BindValue]) -> Result<MySqlArguments, EngineError> {
         let added = match bind {
             BindValue::Text(v) | BindValue::Date(v) => args.add(v.as_str()),
             BindValue::Int(v) => args.add(*v),
+            BindValue::UInt(v) => args.add(*v),
             BindValue::Float(v) => args.add(*v),
         };
         added.map_err(|_| EngineError::QueryFailed)?;

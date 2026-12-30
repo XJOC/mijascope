@@ -180,6 +180,11 @@ impl Sheet {
         self.held.push(held);
     }
 
+    /// Takes the row for one that does not fit.
+    pub(crate) fn drop_row(&mut self) {
+        self.overflow = true;
+    }
+
     /// Returns false when the row did not fit: it was dropped and the sheet
     /// is cut.
     pub(crate) fn end_row(&mut self) -> bool {

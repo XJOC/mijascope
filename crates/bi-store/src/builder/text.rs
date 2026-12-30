@@ -96,9 +96,30 @@ pub(super) fn is_date(text: &str) -> bool {
     if !shape {
         return false;
     }
-    let part = |range: std::ops::Range<usize>| text[range].parse::<u32>().unwrap_or(0);
-    let (year, month, day) = (part(0..4), part(5..7), part(8..10));
+    let (year, month, day) = parts(text);
     (1..=9999).contains(&year) && (1..=days_in(year, month)).contains(&day)
+}
+
+/// The year, the month and the day of a text in the shape of a date.
+fn parts(date: &str) -> (u32, u32, u32) {
+    let part = |range: std::ops::Range<usize>| {
+        let digits = date.get(range).map(str::parse);
+        digits.and_then(Result::ok).unwrap_or(0)
+    };
+    (part(0..4), part(5..7), part(8..10))
+}
+
+/// The day after a day that `is_date` takes.
+pub(super) fn next_day(date: &str) -> String {
+    let (year, month, day) = parts(date);
+    let (year, month, day) = if day < days_in(year, month) {
+        (year, month, day + 1)
+    } else if month < 12 {
+        (year, month + 1, 1)
+    } else {
+        (year + 1, 1, 1)
+    };
+    format!("{year:04}-{month:02}-{day:02}")
 }
 
 fn days_in(year: u32, month: u32) -> u32 {
@@ -109,5 +130,28 @@ fn days_in(year: u32, month: u32) -> u32 {
         2 if leap => 29,
         2 => 28,
         _ => 0,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `validateText.test.ts` holds the browser to the same days.
+    #[test]
+    fn the_next_day_may_be_of_another_month_or_year() {
+        for (day, next) in [
+            ("2024-03-05", "2024-03-06"),
+            ("2024-02-28", "2024-02-29"),
+            ("2023-02-28", "2023-03-01"),
+            ("1900-02-28", "1900-03-01"),
+            ("2024-04-30", "2024-05-01"),
+            ("2024-12-31", "2025-01-01"),
+            ("0001-09-09", "0001-09-10"),
+            ("9999-12-31", "10000-01-01"),
+        ] {
+            assert!(is_date(day));
+            assert_eq!(next_day(day), next);
+        }
     }
 }

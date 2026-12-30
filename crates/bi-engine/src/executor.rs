@@ -235,6 +235,15 @@ impl Writer<'_> {
         }
     }
 
+    /// Takes the row for one that does not fit, when it is too large to read.
+    pub(crate) fn drop_row(&mut self) {
+        match self {
+            Self::Json(w) => w.drop_row(),
+            Self::Csv(w) => w.drop_row(),
+            Self::Sheet(w) => w.drop_row(),
+        }
+    }
+
     /// Returns false when the row did not fit and the output is cut.
     pub(crate) fn end_row(&mut self) -> bool {
         match self {

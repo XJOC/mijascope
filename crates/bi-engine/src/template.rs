@@ -4,9 +4,8 @@
 //! variable inside quotes is an error instead: a bind marker cannot go there,
 //! and leaving it as text would run the query with a silently wrong filter.
 
-use std::fmt::Write as _;
-
 use crate::EngineError;
+use crate::dialect::bind;
 use crate::source::SourceKind;
 
 mod lex;
@@ -37,6 +36,8 @@ pub struct Variable<'a> {
 pub enum BindValue {
     Text(String),
     Int(i64),
+    /// A whole number past `i64`.
+    UInt(u64),
     Float(f64),
     /// Validated `YYYY-MM-DD`. MySQL compares the text with `DATE` columns
     /// directly; PostgreSQL binds it as a date; SQLite stores dates as text,
@@ -192,15 +193,10 @@ fn substitute(
         if n > 0 {
             out.sql.push_str(", ");
         }
-        // PostgreSQL numbers its markers; the number comes from the binds
-        // already kept, so a dropped optional block leaves no gap.
-        match kind {
-            SourceKind::MySql | SourceKind::Sqlite => out.sql.push('?'),
-            SourceKind::Postgres => {
-                let _ = write!(out.sql, "${}", out.binds.len() + 1);
-            }
-        }
-        out.binds.push(parse_value(var.kind, raw)?);
+        // A marker is numbered by the values already kept, so a dropped
+        // optional block leaves no gap.
+        let marker = bind(parse_value(var.kind, raw)?, kind, &mut out.binds);
+        out.sql.push_str(&marker);
     }
     Ok(true)
 }
@@ -223,6 +219,9 @@ fn parse_value(kind: VarKind, raw: &str) -> Result<BindValue, EngineError> {
             // Integers stay exact: BIGINT ids above 2^53 would break as f64.
             if let Ok(int) = trimmed.parse::<i64>() {
                 return Ok(BindValue::Int(int));
+            }
+            if let Ok(int) = trimmed.parse::<u64>() {
+                return Ok(BindValue::UInt(int));
             }
             match trimmed.parse::<f64>() {
                 Ok(float) if float.is_finite() => Ok(BindValue::Float(float)),

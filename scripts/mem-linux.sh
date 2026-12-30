@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # The official memory check: scripts/mem-check.sh inside the Docker image
 # (Linux, glibc, the runtime image's environment), with the full query-path
-# load against a throwaway MySQL container on a private network.
+# load against a throwaway database container on a private network.
+#
+# MEM_KIND is the database that is asked: mysql (the default), or clickhouse,
+# which the server reads over HTTP and not through `sqlx`.
 #
 # The `memcheck` stage is the runtime stage plus curl, ps and sqlite3; the
 # binary and its environment are the same ones the image ships.
@@ -25,8 +28,10 @@ MEM_PROJECT="${MEM_PROJECT:-mijhar-mem}"
 MALLOC_CASES="${MALLOC_CASES:-arena2}"
 TRIM_THRESHOLD="${TRIM_THRESHOLD:-131072}"
 MYSQL_IMAGE="${MYSQL_IMAGE:-mysql:8.4}"
+CLICKHOUSE_IMAGE="${CLICKHOUSE_IMAGE:-clickhouse/clickhouse-server:26.12}"
+export MEM_KIND="${MEM_KIND:-mysql}"
 net="$MEM_PROJECT-net"
-db="$MEM_PROJECT-mysql"
+db="$MEM_PROJECT-$MEM_KIND"
 
 cd "$(dirname "$0")/.."
 began=$(date +%s)
@@ -35,6 +40,14 @@ if [ "$IMAGE" = "${MEM_RELEASE_IMAGE:-}" ]; then
   echo "mem-linux: choose a different IMAGE for the measurement tools" >&2
   exit 2
 fi
+
+case "$MEM_KIND" in
+mysql | clickhouse) ;;
+*)
+  echo "mem-linux: unknown MEM_KIND $MEM_KIND (mysql, clickhouse)" >&2
+  exit 2
+  ;;
+esac
 
 if ! docker info >/dev/null 2>&1; then
   echo "mem-linux: Docker is not running" >&2
@@ -58,45 +71,78 @@ fi
 # Passwords exist only in this run's environment and the containers'; `-e NAME`
 # without a value forwards a variable without putting it on a command line.
 password() { od -An -tx1 -N12 /dev/urandom | tr -d ' \n'; }
-MYSQL_ROOT_PASSWORD=$(password)
-MYSQL_PWD=$MYSQL_ROOT_PASSWORD
+owner_password=$(password)
 reader_password=$(password)
-MEM_DB_URL="mysql://reader:${reader_password}@${db}:3306/memdb"
-export MYSQL_ROOT_PASSWORD MYSQL_PWD MEM_DB_URL
 
-docker network create "$net" >/dev/null
-docker run -d --name "$db" --network "$net" --tmpfs /var/lib/mysql \
-  -e MYSQL_ROOT_PASSWORD -e MYSQL_DATABASE=memdb "$MYSQL_IMAGE" >/dev/null
+start_mysql() {
+  export MYSQL_ROOT_PASSWORD=$owner_password MYSQL_PWD=$owner_password
+  export MEM_DB_URL="mysql://reader:${reader_password}@${db}:3306/memdb"
+  docker run -d --name "$db" --network "$net" --tmpfs /var/lib/mysql \
+    -e MYSQL_ROOT_PASSWORD -e MYSQL_DATABASE=memdb "$MYSQL_IMAGE" >/dev/null
+}
 
 # TCP, not the socket: the image's init server listens on the socket only,
 # so this passes once the real server is up.
-echo "mem-linux: waiting for MySQL"
+ping_mysql() {
+  docker exec -e MYSQL_PWD "$db" mysqladmin ping -h 127.0.0.1 -uroot --silent
+}
+
+seed_mysql() {
+  {
+    cat scripts/mem-seed.sql
+    echo "CREATE USER 'reader'@'%' IDENTIFIED BY '${reader_password}';"
+    echo "GRANT SELECT ON memdb.* TO 'reader'@'%';"
+  } | docker exec -i -e MYSQL_PWD "$db" mysql -h 127.0.0.1 -uroot memdb
+}
+
+# The client in the container takes the owner's account from its environment.
+# Without CLICKHOUSE_DB the image starts no server before the real one.
+start_clickhouse() {
+  export CLICKHOUSE_PASSWORD=$owner_password
+  export MEM_DB_URL="http://reader:${reader_password}@${db}:8123"
+  docker run -d --name "$db" --network "$net" --tmpfs /var/lib/clickhouse \
+    -e CLICKHOUSE_USER=owner -e CLICKHOUSE_PASSWORD \
+    -e CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1 "$CLICKHOUSE_IMAGE" >/dev/null
+}
+
+ping_clickhouse() {
+  docker exec "$db" clickhouse-client --query "SELECT 1"
+}
+
+seed_clickhouse() {
+  {
+    cat scripts/mem-seed.clickhouse.sql
+    echo "CREATE USER reader IDENTIFIED BY '${reader_password}';"
+    echo "GRANT SELECT ON memdb.* TO reader;"
+  } | docker exec -i "$db" clickhouse-client --multiquery
+}
+
+docker network create "$net" >/dev/null
+"start_$MEM_KIND"
+
+echo "mem-linux: waiting for $MEM_KIND"
 ready=0
 for _ in $(seq 1 90); do
-  if docker exec -e MYSQL_PWD "$db" mysqladmin ping -h 127.0.0.1 -uroot --silent >/dev/null 2>&1; then
+  if "ping_$MEM_KIND" >/dev/null 2>&1; then
     ready=1
     break
   fi
   sleep 1
 done
 if [ "$ready" -ne 1 ]; then
-  echo "mem-linux: MySQL did not start" >&2
+  echo "mem-linux: $MEM_KIND did not start" >&2
   exit 2
 fi
 
-{
-  cat scripts/mem-seed.sql
-  echo "CREATE USER 'reader'@'%' IDENTIFIED BY '${reader_password}';"
-  echo "GRANT SELECT ON memdb.* TO 'reader'@'%';"
-} | docker exec -i -e MYSQL_PWD "$db" mysql -h 127.0.0.1 -uroot memdb
-echo "mem-linux: MySQL ready, $(($(date +%s) - began))s since start"
+"seed_$MEM_KIND"
+echo "mem-linux: $MEM_KIND ready, $(($(date +%s) - began))s since start"
 
 results=()
 status=0
 for case_name in $MALLOC_CASES; do
   echo
   echo "=== case: $case_name ==="
-  run=(docker run --rm --network "$net" -e MEM_DB_URL -e BUDGET_MB -e QUIET_SECONDS)
+  run=(docker run --rm --network "$net" -e MEM_DB_URL -e MEM_KIND -e BUDGET_MB -e QUIET_SECONDS)
   case "$case_name" in
   arena2) run+=("$IMAGE") ;;
   dynamic) run+=(--entrypoint env "$IMAGE" -u MALLOC_MMAP_THRESHOLD_ /usr/local/bin/mem-check.sh) ;;

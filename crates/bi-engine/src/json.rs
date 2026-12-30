@@ -84,6 +84,11 @@ impl JsonWriter {
         self.buf.push(b"\"");
     }
 
+    /// Takes the row for one that does not fit.
+    pub(crate) fn drop_row(&mut self) {
+        self.buf.drop_row();
+    }
+
     /// Returns false when the row did not fit: it was dropped and the output
     /// is cut.
     pub fn end_row(&mut self) -> bool {

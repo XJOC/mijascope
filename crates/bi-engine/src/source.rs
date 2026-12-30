@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
-use sqlx::mysql::{MySqlConnectOptions, MySqlPool};
+use sqlx::mysql::MySqlPool;
 use sqlx::postgres::PgPool;
 use sqlx::sqlite::SqlitePool;
 use tokio::time::Instant;
@@ -19,7 +19,7 @@ use crate::executor::{Fetched, Sink};
 use crate::explorer::Catalog;
 use crate::limits::Limits;
 use crate::template::Rendered;
-use crate::{mysql, postgres, sqlite};
+use crate::{clickhouse, mysql, postgres, sqlite};
 
 /// Engines a project can use. A variant is added when its engine is built.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -27,16 +27,18 @@ pub enum SourceKind {
     MySql,
     Postgres,
     Sqlite,
+    ClickHouse,
 }
 
 impl SourceKind {
-    /// Reads `projects.kind`. The schema already lists engines that are not
-    /// built yet; those are refused here.
+    /// Reads `projects.kind`, which may hold any name: this is the one list of
+    /// those that run.
     pub fn from_name(kind: &str) -> Result<Self, EngineError> {
         match kind {
             "mysql" => Ok(Self::MySql),
             "postgres" => Ok(Self::Postgres),
             "sqlite" => Ok(Self::Sqlite),
+            "clickhouse" => Ok(Self::ClickHouse),
             _ => Err(EngineError::SourceKindUnsupported),
         }
     }
@@ -47,7 +49,7 @@ impl SourceKind {
     pub fn numeric_bool(self) -> bool {
         match self {
             Self::MySql | Self::Sqlite => true,
-            Self::Postgres => false,
+            Self::Postgres | Self::ClickHouse => false,
         }
     }
 }
@@ -107,6 +109,7 @@ pub(crate) enum Pool {
     MySql(MySqlPool),
     Postgres(PgPool),
     Sqlite(SqlitePool),
+    ClickHouse(clickhouse::session::Client),
 }
 
 impl Pool {
@@ -131,6 +134,9 @@ impl Pool {
             Self::Sqlite(pool) => {
                 sqlite::read::read(pool, rendered, limits, sink, page_rows, deadline).await
             }
+            Self::ClickHouse(client) => {
+                clickhouse::read::read(client, rendered, limits, sink, page_rows, deadline).await
+            }
         }
     }
 
@@ -139,6 +145,7 @@ impl Pool {
             Self::MySql(pool) => mysql::catalog::load(pool, db_name, deadline).await,
             Self::Postgres(pool) => postgres::catalog::load(pool, db_name, deadline).await,
             Self::Sqlite(pool) => sqlite::catalog::load(pool, deadline).await,
+            Self::ClickHouse(client) => clickhouse::catalog::load(client, db_name, deadline).await,
         }
     }
 
@@ -147,6 +154,7 @@ impl Pool {
             Self::MySql(pool) => pool.close().await,
             Self::Postgres(pool) => pool.close().await,
             Self::Sqlite(pool) => pool.close().await,
+            Self::ClickHouse(client) => client.close(),
         }
     }
 }
@@ -298,7 +306,14 @@ fn open(project: &ProjectSource) -> Result<Pool, EngineError> {
         SourceKind::MySql => {
             // The catalog and the guard read `db_name`, so the connection
             // must use it too, whatever database the URL names, if any.
-            let options = mysql_options(project)?.database(&project.db_name);
+            let options = connect_options(
+                project,
+                mysql::session::connect_options,
+                |host, port, user, password| {
+                    Ok(mysql::session::field_options(host, port, user, password))
+                },
+            )?
+            .database(&project.db_name);
             Ok(Pool::MySql(mysql::session::pool(
                 options,
                 project.max_connections,
@@ -318,6 +333,16 @@ fn open(project: &ProjectSource) -> Result<Pool, EngineError> {
             sqlite::session::connect_options(&url_alone(project)?, project.query_timeout)?,
             project.max_connections,
         ))),
+        SourceKind::ClickHouse => Ok(Pool::ClickHouse(clickhouse::session::Client::new(
+            connect_options(
+                project,
+                clickhouse::session::Address::from_url,
+                clickhouse::session::Address::from_fields,
+            )?,
+            &project.db_name,
+            project.max_connections,
+            project.query_timeout,
+        )?)),
     }
 }
 
@@ -348,20 +373,21 @@ fn url_alone(project: &ProjectSource) -> Result<String, EngineError> {
     }
 }
 
-fn mysql_options(project: &ProjectSource) -> Result<MySqlConnectOptions, EngineError> {
+/// What an engine that takes both forms of a connection makes of the
+/// project's.
+fn connect_options<T>(
+    project: &ProjectSource,
+    from_url: impl FnOnce(&str) -> Result<T, EngineError>,
+    from_fields: impl FnOnce(&str, u16, &str, &str) -> Result<T, EngineError>,
+) -> Result<T, EngineError> {
     match &project.connection {
-        Connection::EnvUrl(key) => mysql::session::connect_options(&env_url(project, key)?),
+        Connection::EnvUrl(key) => from_url(&env_url(project, key)?),
         Connection::Fields {
             host,
             port,
             user,
             password: Some(password),
-        } => Ok(mysql::session::field_options(
-            host,
-            *port,
-            user,
-            &password.0,
-        )),
+        } => from_fields(host, *port, user, &password.0),
         Connection::Fields { password: None, .. } => {
             tracing::warn!(project_id = project.id, "project has no database password");
             Err(EngineError::SourceNotConfigured)
@@ -395,7 +421,11 @@ mod tests {
         assert_eq!(SourceKind::from_name("mysql"), Ok(SourceKind::MySql));
         assert_eq!(SourceKind::from_name("postgres"), Ok(SourceKind::Postgres));
         assert_eq!(SourceKind::from_name("sqlite"), Ok(SourceKind::Sqlite));
-        for kind in ["SQLite", "sqlite3", "MYSQL", "Postgres", "postgresql", ""] {
+        assert_eq!(
+            SourceKind::from_name("clickhouse"),
+            Ok(SourceKind::ClickHouse)
+        );
+        for kind in ["SQLite", "sqlite3", "MYSQL", "Postgres", "ClickHouse", ""] {
             assert_eq!(
                 SourceKind::from_name(kind),
                 Err(EngineError::SourceKindUnsupported)
@@ -439,17 +469,24 @@ mod tests {
 
     #[tokio::test]
     async fn debug_never_shows_the_password() {
-        let source = with_fields(Some("marker-password"));
-        let sources = Sources::new();
-        let pool = sources.pool(&source).unwrap();
-        for shown in [
-            format!("{source:?}"),
-            format!("{sources:?}"),
-            format!("{pool:?}"),
-        ] {
-            assert!(!shown.contains("marker-password"), "{shown}");
+        for kind in [SourceKind::MySql, SourceKind::ClickHouse] {
+            let source = ProjectSource {
+                kind,
+                ..with_fields(Some("marker-password"))
+            };
+            let sources = Sources::new();
+            let pool = sources.pool(&source).unwrap();
+            for shown in [
+                format!("{source:?}"),
+                format!("{sources:?}"),
+                format!("{pool:?}"),
+            ] {
+                assert!(!shown.contains("marker-password"), "{shown}");
+                // How a header would spell it.
+                assert!(!shown.contains("cmVhZGVyOm1hcmtlci1wYXNzd29yZA"), "{shown}");
+            }
+            assert!(format!("{source:?}").contains("Password(..)"));
         }
-        assert!(format!("{source:?}").contains("Password(..)"));
     }
 
     /// A server that takes connections and never says a word. The listener
@@ -540,7 +577,7 @@ mod tests {
         fn mysql(pool: Pool) -> MySqlPool {
             match pool {
                 Pool::MySql(pool) => pool,
-                Pool::Postgres(_) | Pool::Sqlite(_) => panic!("expected a MySQL pool"),
+                _ => panic!("expected a MySQL pool"),
             }
         }
 

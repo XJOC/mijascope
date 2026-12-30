@@ -9,6 +9,8 @@ use bi_engine::limits::{Limits, QueryLimiter};
 use bi_engine::source::{Connection as Link, ProjectSource, SourceKind, Sources};
 use bi_engine::template::Variable;
 use bi_store::builder::Dialect;
+use openidconnect::reqwest;
+use serde::Deserialize;
 use serde_json::Value;
 use sqlx::sqlite::SqliteConnectOptions;
 use sqlx::{AssertSqlSafe, Connection, Database, Executor, MySql, Postgres, Sqlite};
@@ -32,29 +34,46 @@ pub struct Server {
     pub kind: &'static str,
     /// The environment variable with its URL.
     url: &'static str,
+    /// The cases that this version turns away and a newer one answers.
+    pub too_new: &'static [&'static str],
 }
 
-/// The others are compared with the first.
-pub const SERVERS: [Server; 4] = [
+const fn server(name: &'static str, kind: &'static str, url: &'static str) -> Server {
     Server {
-        name: "MySQL 8",
-        kind: "mysql",
-        url: "MIJHAR_TEST_MYSQL_URL",
+        name,
+        kind,
+        url,
+        too_new: &[],
+    }
+}
+
+/// The others are compared with the first. Three versions of ClickHouse,
+/// since its servers do not agree with each other on every question.
+pub const SERVERS: [Server; 7] = [
+    server("MySQL 8", "mysql", "MIJHAR_TEST_MYSQL_URL"),
+    server("MariaDB 11", "mysql", "MIJHAR_TEST_MARIADB_URL"),
+    server("PostgreSQL 17", "postgres", "MIJHAR_TEST_POSTGRES_URL"),
+    server("SQLite", "sqlite", "MIJHAR_TEST_SQLITE_URL"),
+    server(
+        "ClickHouse 26.12",
+        "clickhouse",
+        "MIJHAR_TEST_CLICKHOUSE_URL",
+    ),
+    Server {
+        too_new: &["a join by comparison"],
+        ..server(
+            "ClickHouse 25.8",
+            "clickhouse",
+            "MIJHAR_TEST_CLICKHOUSE_25_URL",
+        )
     },
     Server {
-        name: "MariaDB 11",
-        kind: "mysql",
-        url: "MIJHAR_TEST_MARIADB_URL",
-    },
-    Server {
-        name: "PostgreSQL 17",
-        kind: "postgres",
-        url: "MIJHAR_TEST_POSTGRES_URL",
-    },
-    Server {
-        name: "SQLite",
-        kind: "sqlite",
-        url: "MIJHAR_TEST_SQLITE_URL",
+        too_new: &["a join by comparison"],
+        ..server(
+            "ClickHouse 24.8",
+            "clickhouse",
+            "MIJHAR_TEST_CLICKHOUSE_24_URL",
+        )
     },
 ];
 
@@ -67,6 +86,76 @@ where
         .execute(&mut conn)
         .await?;
     conn.close().await?;
+    Ok(())
+}
+
+async fn fill_file(file: &str, shop: &Shop) -> Outcome<()> {
+    if std::fs::exists(file)? {
+        std::fs::remove_file(file)?;
+    }
+    let options = SqliteConnectOptions::new()
+        .filename(file)
+        .create_if_missing(true);
+    let tables = shop.script(Spelling {
+        quote: "`",
+        stamp: "DATETIME",
+        zoned: "TIMESTAMP",
+    });
+    let zoned = "CREATE TABLE zoned (id INTEGER PRIMARY KEY, at TIMESTAMP);
+         INSERT INTO zoned VALUES (1, '2024-03-01 00:30:00+03:00'),
+           (2, '2024-12-31T23:30:00-05:00'), (3, '2024-03-01 12:00:00Z');";
+    let conn = sqlx::SqliteConnection::connect_with(&options).await?;
+    run::<Sqlite>(conn, format!("{tables} {zoned}")).await
+}
+
+/// A time that has a zone in the type of its column, the types of text that no
+/// other kind has, and the types that hold a day before 1970.
+const CLICKHOUSE_ALONE: &str = "
+    CREATE TABLE zoned (id INTEGER PRIMARY KEY, at DateTime('Asia/Riyadh'));
+    INSERT INTO zoned VALUES (1, '2024-03-01 00:30:00'), (2, '2024-12-31 23:30:00'),
+      (3, '2024-03-01 12:00:00');
+    CREATE TABLE texts (id INTEGER PRIMARY KEY, choice Enum8('' = 0, 'late' = 1, 'Later' = 2),
+      code FixedString(5), known LowCardinality(String));
+    INSERT INTO texts VALUES (1, 'late', 'late', 'late'), (2, 'Later', 'Later', 'Later'),
+      (3, '', '', '');
+    CREATE TABLE old (id INTEGER PRIMARY KEY, day Date32, moment DateTime64(3, 'Asia/Riyadh'));
+    INSERT INTO old VALUES (1, '1901-02-03', '1901-02-03 00:00:00'),
+      (2, '1965-05-01', '1965-05-01 00:00:00'), (3, '2024-05-01', '2024-05-01 00:00:00')";
+
+async fn fill_clickhouse(url: &str, shop: &Shop) -> Outcome<()> {
+    let tables = shop.script(Spelling {
+        quote: "`",
+        stamp: "DateTime",
+        zoned: "DateTime('UTC')",
+    });
+    let place = format!(
+        "DROP DATABASE IF EXISTS {PLACE}; CREATE DATABASE {PLACE};
+         GRANT SELECT ON {PLACE}.* TO reader"
+    );
+    run_over_http(url, "default", &place).await?;
+    run_over_http(url, PLACE, &format!("{tables} {CLICKHOUSE_ALONE}")).await
+}
+
+/// ClickHouse takes one statement in a request. The shared tables name no
+/// engine, and those with no key are kept in no order.
+async fn run_over_http(url: &str, db_name: &str, script: &str) -> Outcome<()> {
+    let http = reqwest::Client::new();
+    for statement in script.split(';').map(str::trim).filter(|s| !s.is_empty()) {
+        let in_order = !statement.starts_with("CREATE TABLE") || statement.contains("PRIMARY KEY");
+        let engine = if in_order {
+            ""
+        } else {
+            " ENGINE = MergeTree ORDER BY tuple()"
+        };
+        let request = http
+            .post(url)
+            .body(format!("{statement}{engine}"))
+            .query(&[("database", db_name), ("default_table_engine", "MergeTree")]);
+        let answer = request.send().await?;
+        if !answer.status().is_success() {
+            return Err(format!("{}\n{statement:.200}", answer.text().await?).into());
+        }
+    }
     Ok(())
 }
 
@@ -108,27 +197,9 @@ impl Server {
                 );
                 run::<Postgres>(conn, script).await
             }
-            SourceKind::Sqlite => {
-                let file = url.trim_start_matches("sqlite://");
-                if std::fs::exists(file)? {
-                    std::fs::remove_file(file)?;
-                }
-                let options = SqliteConnectOptions::new()
-                    .filename(file)
-                    .create_if_missing(true);
-                let tables = shop.script(Spelling {
-                    quote: "`",
-                    stamp: "DATETIME",
-                    zoned: "TIMESTAMP",
-                });
-                let zoned = "CREATE TABLE zoned (id INTEGER PRIMARY KEY, at TIMESTAMP);
-                     INSERT INTO zoned VALUES (1, '2024-03-01 00:30:00+03:00'),
-                       (2, '2024-12-31T23:30:00-05:00'), (3, '2024-03-01 12:00:00Z');";
-                run::<Sqlite>(
-                    sqlx::SqliteConnection::connect_with(&options).await?,
-                    format!("{tables} {zoned}"),
-                )
-                .await
+            SourceKind::Sqlite => fill_file(url.trim_start_matches("sqlite://"), shop).await,
+            SourceKind::ClickHouse => {
+                fill_clickhouse(&url.replace("reader:reader@", "root:root@"), shop).await
             }
         }
     }
@@ -145,7 +216,7 @@ impl Server {
             connection: Link::EnvUrl(self.url.to_owned()),
             db_name: match kind {
                 SourceKind::Sqlite => "main".to_owned(),
-                SourceKind::MySql | SourceKind::Postgres => PLACE.to_owned(),
+                _ => PLACE.to_owned(),
             },
             max_connections: 2,
             limits: Limits {
@@ -159,6 +230,13 @@ impl Server {
 
 async fn connect<DB: Database>(url: &str) -> Outcome<DB::Connection> {
     Ok(DB::Connection::connect(url).await?)
+}
+
+/// What a card is sent.
+#[derive(Debug, Deserialize)]
+pub struct Answer {
+    pub columns: Vec<String>,
+    pub rows: Vec<Value>,
 }
 
 /// A server as a project of Mijhar reaches it: with its guard and its limits.
@@ -180,6 +258,10 @@ impl<'a> Asked<'a> {
     }
 
     pub async fn rows(&self, sql: &str, vars: &[Variable<'_>]) -> Outcome<Vec<Value>> {
+        Ok(self.answer(sql, vars).await?.rows)
+    }
+
+    pub async fn answer(&self, sql: &str, vars: &[Variable<'_>]) -> Outcome<Answer> {
         let query = Query {
             sql,
             vars,
@@ -198,11 +280,7 @@ impl<'a> Asked<'a> {
             .output
             .map(|o| o.chunks.concat())
             .unwrap_or_default();
-        let mut body: Value = serde_json::from_slice(&bytes)?;
-        match body["rows"].take() {
-            Value::Array(rows) => Ok(rows),
-            other => Err(format!("{}: no rows in {other}", self.server.name).into()),
-        }
+        Ok(serde_json::from_slice(&bytes)?)
     }
 
     /// The columns of a table as the builder's screens are told of them.

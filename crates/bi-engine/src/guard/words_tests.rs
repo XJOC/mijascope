@@ -7,7 +7,7 @@ use sqlparser::tokenizer::{TokenWithSpan, Tokenizer};
 use super::settle;
 use crate::EngineError::{SqlForeignDatabase, SqlUnsupported};
 use crate::guard::{check_for, dialect};
-use crate::source::SourceKind::{self, MySql, Postgres, Sqlite};
+use crate::source::SourceKind::{self, ClickHouse, MySql, Postgres, Sqlite};
 
 fn parse(tokens: Vec<TokenWithSpan>, kind: SourceKind) -> Vec<Statement> {
     let mut parser = Parser::new(dialect(kind)).with_tokens_with_locations(tokens);
@@ -125,7 +125,7 @@ fn a_column_may_have_the_name_interval() {
 /// that name without quotes.
 #[test]
 fn an_end_is_a_name_until_a_case_comes() {
-    for kind in [MySql, Postgres, Sqlite] {
+    for kind in [MySql, Postgres, Sqlite, ClickHouse] {
         for sql in [
             "SELECT MIN(day) start, MAX(day) end FROM orders",
             "SELECT MAX(day) end",

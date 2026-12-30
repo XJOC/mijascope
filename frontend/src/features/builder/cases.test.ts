@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { BuilderDef } from '../../api/builder';
 import type { DashboardFilter, SourceKind } from '../../api/types';
+import clickhouse from './cases.clickhouse.json';
 import rawCases from './cases.json';
 import moreCases from './cases.more.json';
 import postgres from './cases.postgres.json';
@@ -34,7 +35,7 @@ interface Expected {
   sql: Record<string, string | null>;
 }
 
-const EXPECTED: Record<Exclude<SourceKind, 'mysql'>, Expected> = { postgres, sqlite };
+const EXPECTED: Record<Exclude<SourceKind, 'mysql'>, Expected> = { postgres, sqlite, clickhouse };
 const OTHERS = Object.keys(EXPECTED) as Exclude<SourceKind, 'mysql'>[];
 
 function withExprs(def: BuilderDef, exprs: Expected['exprs']): BuilderDef {

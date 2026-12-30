@@ -85,6 +85,7 @@ async fn read_catalog(
             name: row.try_get(0)?,
             view,
             approx_rows: if view { None } else { u64::try_from(rows).ok() },
+            sorted_by: Vec::new(),
             columns: Vec::new(),
             relations: Vec::new(),
         });

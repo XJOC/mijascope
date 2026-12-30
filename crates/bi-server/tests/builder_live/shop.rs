@@ -167,9 +167,11 @@ impl Shop {
                total DECIMAL(10,2) NULL, discount DECIMAL(10,2) NULL, created_at {stamp} NULL,
                delivered_on DATE NULL, seen_at {zoned} NULL);
              INSERT INTO orders VALUES {orders};
+             CREATE TABLE city (id INTEGER PRIMARY KEY, city VARCHAR(20) NULL, area DECIMAL(12,2) NOT NULL);
+             INSERT INTO city VALUES (1, 'Riyadh', 1000000.00), (2, 'Jeddah', 1000000.01), (3, NULL, 1000000.02);
              CREATE TABLE order_items (customer_id INTEGER NULL, sku VARCHAR(10) NULL);
              INSERT INTO order_items VALUES (1, 'x'), (1, 'y'), (2, 'x'), (4, 'z'), (NULL, 'x'), (99, 'x'), (2, 'x');
-             CREATE TABLE {q}order items{q} (id INTEGER, qty INTEGER);
+             CREATE TABLE {q}order items{q} (id INTEGER, qty INTEGER NULL);
              INSERT INTO {q}order items{q} VALUES (1, 2), (2, NULL), (3, 5);
              CREATE TABLE {q}طلبات{q} (id INTEGER);
              INSERT INTO {q}طلبات{q} VALUES (1), (2), (3);

@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 
 import { removeCondition, saveComputed, saveCondition, withAlternatives } from './defOps';
+import { DIALECTS } from './dialect';
 import { findMissing } from './missing';
 import { depth, nextStage, savedSource, stageSchema } from './stages';
 import { bareDef, contractDef, MYSQL } from './testDefs';
@@ -9,7 +10,7 @@ import { shopSchema } from './testSchema';
 test('the next stage can filter and reaggregate projected fields without changing the source', () => {
   const source = contractDef();
   const schema = shopSchema();
-  const next = nextStage(source, schema);
+  const next = nextStage(MYSQL, source, schema);
   if (!next) throw new Error('no stage');
   expect(next.source).toBe(source);
   expect(next.limit).toBeNull();
@@ -23,11 +24,11 @@ test('the next stage can filter and reaggregate projected fields without changin
 test('a saved question is copied only when editable, independent and from the same database', () => {
   const schema = shopSchema();
   const question = { can_build: true, builder: bareDef(), project_id: 1 };
-  expect(savedSource(question, 1, schema)?.source).toEqual(question.builder);
-  expect(savedSource(question, 2, schema)).toBeNull();
-  expect(savedSource({ ...question, can_build: false }, 1, schema)).toBeNull();
-  expect(savedSource({ ...question, builder: null }, 1, schema)).toBeNull();
-  expect(savedSource({ ...question, builder: contractDef() }, 1, schema)).toBeNull();
+  expect(savedSource(MYSQL, question, 1, schema)?.source).toEqual(question.builder);
+  expect(savedSource(MYSQL, question, 2, schema)).toBeNull();
+  expect(savedSource(MYSQL, { ...question, can_build: false }, 1, schema)).toBeNull();
+  expect(savedSource(MYSQL, { ...question, builder: null }, 1, schema)).toBeNull();
+  expect(savedSource(MYSQL, { ...question, builder: contractDef() }, 1, schema)).toBeNull();
 });
 
 test('depth stays bounded, real tables are available, and alias collisions are avoided', () => {
@@ -35,13 +36,25 @@ test('depth stays bounded, real tables are available, and alias collisions are a
   schema.tables.push({ name: 'step_1', columns: [], relations: [], approx_rows: null });
   let current = bareDef();
   for (let i = 0; i < 4; i++) {
-    const next = nextStage(current, schema);
+    const next = nextStage(MYSQL, current, schema);
     if (!next) throw new Error('no stage');
     expect(next.table).not.toBe('step_1');
     expect(stageSchema(next, schema).tables).toHaveLength(schema.tables.length + 1);
     current = next;
   }
-  expect(nextStage(current, schema)).toBeNull();
+  expect(nextStage(MYSQL, current, schema)).toBeNull();
+});
+
+test('the columns are chosen one by one where the database names those of two joins its own way', () => {
+  const schema = shopSchema();
+  const join = (table: string, column: string) => ({ table, kind: 'left' as const, from: 'orders', column, ref_column: 'id' });
+  const one = { ...bareDef(), joins: [join('customers', 'customer_id')] };
+  const two = { ...one, joins: [...one.joins, join('coupons', 'coupon_id')] };
+  const { clickhouse } = DIALECTS;
+  const names = ['id', 'customer_id', 'coupon_id', 'status', 'total', 'weight', 'created_at'];
+  expect(nextStage(clickhouse, two, schema)?.source?.columns).toEqual(names.map((name) => ({ table: 'orders', name })));
+  expect(nextStage(clickhouse, one, schema)?.source).toBe(one);
+  expect(nextStage(MYSQL, two, schema)?.source).toBe(two);
 });
 
 test('OR follows fixed conditions through additions and removal without absorbing a dashboard filter', () => {

@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use crate::EngineError;
-use crate::dialect::{marker, quote};
+use crate::dialect::{bind, quote};
 use crate::executor::{self, Execution, Fetched, Format, Sink};
 use crate::limits::QueryLimiter;
 use crate::source::{ProjectSource, SourceKind, Sources};
@@ -14,6 +14,8 @@ use crate::template::{BindValue, Rendered};
 
 pub mod selected;
 
+#[cfg(test)]
+mod clickhouse_tests;
 #[cfg(test)]
 mod selected_tests;
 
@@ -30,6 +32,9 @@ pub struct Table {
     pub view: bool,
     /// The server's estimate; `None` for views.
     pub approx_rows: Option<u64>,
+    /// The columns that the rows of a ClickHouse table lie in the order of. It
+    /// has them in the place of a primary key, but rows may share them.
+    pub sorted_by: Vec<String>,
     /// In the table's own order.
     pub columns: Vec<Column>,
     /// Foreign keys from this table to tables of the same database.
@@ -285,7 +290,16 @@ fn build(
     let table = catalog
         .table(query.table)
         .ok_or(EngineError::ExplorerUnknownTable)?;
-    let sql = format!("SELECT * FROM {}", quote(&table.name, kind));
+    let columns = match kind {
+        // `*` leaves out the columns that are computed when read, and an
+        // account that may read some columns of a table cannot ask for `*`.
+        SourceKind::ClickHouse => {
+            let names = table.columns.iter().map(|column| quote(&column.name, kind));
+            names.collect::<Vec<_>>().join(", ")
+        }
+        _ => "*".to_owned(),
+    };
+    let sql = format!("SELECT {columns} FROM {}", quote(&table.name, kind));
     complete(sql, table, query, limit, offset, kind)
 }
 
@@ -301,32 +315,41 @@ fn complete(
     let mut keyword = " WHERE ";
     if let Some(search) = query.search.filter(|search| !search.text.is_empty()) {
         let column = column(table, search.column)?;
+        let name = quote(&column.name, kind);
         // `!` and not the default `\`, whose meaning depends on the server's
-        // settings. MySQL compares case-insensitively by collation; PostgreSQL
-        // needs `ILIKE`, and a cast, since `LIKE` takes only text. SQLite's
-        // `LIKE` ignores the case of ASCII letters and turns a number into
-        // text itself.
-        let target = match kind {
-            SourceKind::MySql | SourceKind::Sqlite => quote(&column.name, kind),
-            SourceKind::Postgres => format!("CAST({} AS text)", quote(&column.name, kind)),
+        // settings. Only ClickHouse knows no other than `\`.
+        let escape = match kind {
+            SourceKind::ClickHouse => '\\',
+            _ => '!',
         };
-        let operator = match kind {
-            SourceKind::MySql | SourceKind::Sqlite => "LIKE",
-            SourceKind::Postgres => "ILIKE",
+        let pattern = format!("%{}%", escape_like(search.text, escape));
+        let marker = bind(BindValue::Text(pattern), kind, &mut binds);
+        // MySQL compares case-insensitively by collation; PostgreSQL and
+        // ClickHouse need `ILIKE`, and a cast, since it takes only text.
+        // SQLite's `LIKE` ignores the case of ASCII letters and turns a number
+        // into text itself.
+        let condition = match kind {
+            SourceKind::MySql | SourceKind::Sqlite => format!("{name} LIKE {marker} ESCAPE '!'"),
+            SourceKind::Postgres => format!("CAST({name} AS text) ILIKE {marker} ESCAPE '!'"),
+            // As JSON it keeps the last zeros of `47.10`, which the page draws.
+            SourceKind::ClickHouse if column.data_type == "Decimal" => {
+                format!("toJSONString({name}) ILIKE {marker}")
+            }
+            SourceKind::ClickHouse => format!("toString({name}) ILIKE {marker}"),
         };
-        let marker = marker(kind, binds.len());
-        sql.push_str(&format!("{keyword}{target} {operator} {marker} ESCAPE '!'"));
-        binds.push(BindValue::Text(format!("%{}%", escape_like(search.text))));
+        sql.push_str(keyword);
+        sql.push_str(&condition);
         keyword = " AND ";
     }
     if let Some(filter) = query.filter {
         let column = column(table, filter.column)?;
         let name = quote(&column.name, kind);
-        let marker = marker(kind, binds.len());
+        let marker = bind(BindValue::Text(filter.value.to_owned()), kind, &mut binds);
         match kind {
             // SQLite gives the bound text the column's own affinity, so a number
-            // column compares it as the number.
-            SourceKind::MySql | SourceKind::Sqlite => {
+            // column compares it as the number, and ClickHouse reads a value
+            // as the type of the column it is compared with.
+            SourceKind::MySql | SourceKind::Sqlite | SourceKind::ClickHouse => {
                 sql.push_str(&format!("{keyword}{name} = {marker}"));
             }
             // A text value does not compare with a number or a date column
@@ -338,21 +361,22 @@ fn complete(
                 column.data_type
             )),
         }
-        binds.push(BindValue::Text(filter.value.to_owned()));
     }
     order_by(&mut sql, table, query.sort, kind)?;
-    sql.push_str(&format!(" LIMIT {}", marker(kind, binds.len())));
-    binds.push(BindValue::Int(i64::try_from(limit).unwrap_or(i64::MAX)));
+    let limit = BindValue::Int(i64::try_from(limit).unwrap_or(i64::MAX));
+    let limit = bind(limit, kind, &mut binds);
+    sql.push_str(&format!(" LIMIT {limit}"));
     if let Some(offset) = offset {
-        sql.push_str(&format!(" OFFSET {}", marker(kind, binds.len())));
-        binds.push(BindValue::Int(offset));
+        let offset = bind(BindValue::Int(offset), kind, &mut binds);
+        sql.push_str(&format!(" OFFSET {offset}"));
     }
     Ok(Rendered { sql, binds })
 }
 
 /// The user's column first, then the primary key, so rows with equal values
 /// keep their place and no row moves between pages. A table without a
-/// primary key and without a sort has no fixed order.
+/// primary key and without a sort has no fixed order. In the order that its
+/// rows lie in, a table of ClickHouse is read no further than the page.
 fn order_by(
     sql: &mut String,
     table: &Table,
@@ -374,9 +398,10 @@ fn order_by(
         separator = ", ";
         sorted = Some(column.name.as_str());
     }
-    for key in table.columns.iter().filter(|column| column.primary_key) {
-        if sorted != Some(key.name.as_str()) {
-            sql.push_str(&format!("{separator}{} ASC", quote(&key.name, kind)));
+    let keys = table.columns.iter().filter(|column| column.primary_key);
+    for key in keys.map(|column| &column.name).chain(&table.sorted_by) {
+        if sorted != Some(key.as_str()) {
+            sql.push_str(&format!("{separator}{} ASC", quote(key, kind)));
             separator = ", ";
         }
     }
@@ -393,11 +418,11 @@ fn column<'t>(table: &'t Table, name: &str) -> Result<&'t Column, EngineError> {
 }
 
 /// Makes `%`, `_` and the escape character itself match literally.
-fn escape_like(text: &str) -> String {
+fn escape_like(text: &str, escape: char) -> String {
     let mut escaped = String::with_capacity(text.len());
     for ch in text.chars() {
-        if matches!(ch, '!' | '%' | '_') {
-            escaped.push('!');
+        if ch == escape || matches!(ch, '%' | '_') {
+            escaped.push(escape);
         }
         escaped.push(ch);
     }
@@ -422,6 +447,7 @@ mod tests {
             name: name.to_owned(),
             view: false,
             approx_rows: Some(0),
+            sorted_by: Vec::new(),
             columns,
             relations: Vec::new(),
         }

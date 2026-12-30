@@ -99,7 +99,7 @@ fn query(
 ) -> Result<String, AppError> {
     let quote = |id: &str| match kind {
         SourceKind::Postgres => format!("\"{id}\""),
-        SourceKind::MySql | SourceKind::Sqlite => format!("`{id}`"),
+        SourceKind::MySql | SourceKind::Sqlite | SourceKind::ClickHouse => format!("`{id}`"),
     };
     let aggregate = match metric.operation {
         Operation::Sum => "SUM",
@@ -121,6 +121,9 @@ fn query(
         (Operation::Month, SourceKind::MySql) => format!("DATE_FORMAT({column}, '%Y-%m')"),
         (Operation::Month, SourceKind::Postgres) => format!("TO_CHAR({column}, 'YYYY-MM')"),
         (Operation::Month, SourceKind::Sqlite) => format!("strftime('%Y-%m', {column})"),
+        (Operation::Month, SourceKind::ClickHouse) => {
+            format!("formatDateTime({column}, '%Y-%m')")
+        }
         _ => return Err(AppError::InvalidInput),
     };
     Ok(format!(
@@ -143,6 +146,7 @@ mod tests {
             (SourceKind::Postgres, "TO_CHAR"),
             (SourceKind::MySql, "DATE_FORMAT"),
             (SourceKind::Sqlite, "strftime"),
+            (SourceKind::ClickHouse, "formatDateTime"),
         ] {
             for op in [Operation::Sum, Operation::Average, Operation::Count] {
                 let metric = field("total amount", op);

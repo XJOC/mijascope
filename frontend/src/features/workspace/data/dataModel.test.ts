@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 
 import type { SchemaTable } from '../../../api/types';
-import { byName, engineLabel, mostRows, ruleLength, usefulFirst } from './dataModel';
+import { byName, engineLabel, isSourceKind, mostRows, ruleLength, usefulFirst } from './dataModel';
 
 function table(name: string, rows: number | null): SchemaTable {
   return { name, approx_rows: rows, columns: [], relations: [] };
@@ -12,6 +12,11 @@ const tables = [table('view', null), table('b', 10), table('small', 58), table('
 test('the engine is named from the kind', () => {
   expect(engineLabel('mysql')).toBe('MySQL');
   expect(engineLabel('postgres')).toBe('PostgreSQL');
+});
+
+test('a name from outside is one of the kinds, or it is none', () => {
+  expect(['mysql', 'postgres', 'sqlite', 'clickhouse'].every(isSourceKind)).toBe(true);
+  expect(['MySQL', 'oracle', 'toString', '', null, 1, ['mysql']].some(isSourceKind)).toBe(false);
 });
 
 test('the rule is on a log scale against the largest table', () => {

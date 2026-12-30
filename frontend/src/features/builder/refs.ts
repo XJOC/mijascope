@@ -12,6 +12,11 @@ export function isTableColumnRef(ref: ColumnRef | ResultRef): ref is TableColumn
   return 'table' in ref;
 }
 
+/** What the column is called in the answer. */
+export function ownName(ref: ColumnRef): string {
+  return isComputedRef(ref) ? ref.computed : ref.name;
+}
+
 export function sameRef(a: ColumnRef, b: ColumnRef): boolean {
   if (isComputedRef(a) || isComputedRef(b)) {
     return isComputedRef(a) && isComputedRef(b) && a.computed === b.computed;

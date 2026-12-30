@@ -68,6 +68,7 @@ async fn read_catalog(conn: &mut PoolConnection<Sqlite>) -> Result<Catalog, Engi
             // SQLite keeps no estimate until `ANALYZE` has run, and a count
             // of a large table is a full scan.
             approx_rows: None,
+            sorted_by: Vec::new(),
             columns: Vec::new(),
             relations: Vec::new(),
         });

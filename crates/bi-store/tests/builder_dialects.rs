@@ -121,7 +121,11 @@ fn every_text_holds_the_marks_its_field_fills() {
         };
         let allowed: &[&str] = match (group, field) {
             ("back", _) => &["n x", "n3 x"],
-            (_, "quote" | "today" | "asc" | "desc" | "stddev") => &[""],
+            ("this", _) => &[""],
+            (_, "quote" | "asc" | "desc" | "unpaired") => &[""],
+            (_, "sum" | "avg" | "min" | "max" | "stddev") => &[""],
+            (_, "day_after") => &["x", "next"],
+            (_, "every") => &["", "x"],
             (_, "like") => &["p x"],
             (_, "bins") => &["w x"],
             (_, "divide" | "discount") => &["a b"],
@@ -190,7 +194,7 @@ fn a_name_postgres_would_cut_is_refused_there_alone() {
     assert_eq!(refused("postgres", named(&fits)).unwrap(), None);
     let at_name = Some(("measures[0].as".to_owned(), Rule::BadLength));
     assert_eq!(refused("postgres", named(&long)).unwrap(), at_name);
-    for kind in ["mysql", "sqlite"] {
+    for kind in ["mysql", "sqlite", "clickhouse"] {
         assert_eq!(refused(kind, named(&long)).unwrap(), None, "{kind}");
     }
 
@@ -222,7 +226,7 @@ fn a_function_sqlite_does_not_have_is_refused_at_any_stage() {
         refused("sqlite", outer).unwrap(),
         at_fn("source.measures[0].fn")
     );
-    for kind in ["mysql", "postgres"] {
+    for kind in ["mysql", "postgres", "clickhouse"] {
         assert_eq!(refused(kind, inner.clone()).unwrap(), None, "{kind}");
     }
 }

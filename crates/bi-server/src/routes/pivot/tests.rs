@@ -78,6 +78,7 @@ fn catalog() -> Catalog {
             name: "orders".into(),
             view: false,
             approx_rows: None,
+            sorted_by: Vec::new(),
             relations: vec![],
             columns: columns
                 .into_iter()

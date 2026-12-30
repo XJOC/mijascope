@@ -52,6 +52,7 @@ fn verified() -> Table {
         name: QUERY.table.into(),
         view: false,
         approx_rows: None,
+        sorted_by: Vec::new(),
         relations: vec![],
         columns: [("مدينة", "varchar"), ("amount.net", "int")]
             .into_iter()
