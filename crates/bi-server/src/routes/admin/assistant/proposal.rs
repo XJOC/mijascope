@@ -127,8 +127,10 @@ fn query(
         (Operation::Month, SourceKind::ClickHouse) => {
             format!("formatDateTime({column}, '%Y-%m')")
         }
+        // A time that has a zone is of the month it is where the server is, as
+        // the question builder and every filter have it.
         (Operation::Month, SourceKind::Trino | SourceKind::Presto) => {
-            format!("date_format({column}, '%Y-%m')")
+            format!("date_format(at_timezone({column}, current_timezone()), '%Y-%m')")
         }
         _ => return Err(AppError::InvalidInput),
     };
