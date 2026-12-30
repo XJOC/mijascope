@@ -1,0 +1,380 @@
+// Does in a real browser what a new user does (admin, database, draft import),
+// then checks every card against a separate calculation and LiteLLM's own API.
+//   node dash.mjs full | empty
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { request as httpRequest } from 'node:http';
+import { argv, env } from 'node:process';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { chromium } from 'playwright';
+import { FILTERS, expected, load, same } from './expected.mjs';
+import { STACK, check, compose, day, finish, psql, rows, say, today } from './lib.mjs';
+
+const MODE = argv[2] ?? 'full';
+const ORIGIN = 'http://127.0.0.1:8080';
+const ADMIN = { email: 'admin@example.com', name: 'Test Admin', password: env.ADMIN_PASSWORD };
+const draft = JSON.parse(readFileSync('litellm.json', 'utf8'));
+const titles = draft.questions.map(q => q.title);
+mkdirSync('out', { recursive: true });
+
+async function up() {
+  for (let i = 0; i < 300; i += 1) {
+    if ((await fetch(`${ORIGIN}/api/v1/health`).catch(() => null))?.ok) return;
+    await sleep(200);
+  }
+  throw new Error(compose(['logs', 'mijascope']));
+}
+await up();
+const browser = await chromium.launch();
+const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'en-US' });
+const page = await context.newPage();
+page.setDefaultTimeout(30_000);
+const shot = name => page.screenshot({ path: `out/step-${name}.png` });
+const words = async where => (await where.innerText()).replace(/\n+/g, ' | ');
+
+// ---- the stranger's steps, by the words on the screen ----
+await page.goto(`${ORIGIN}/`);
+await page.locator('input[name=name]').fill(ADMIN.name);
+await page.locator('input[name=email]').fill(ADMIN.email);
+await page.locator('input[name=password]').fill(ADMIN.password);
+say('setup screen:', await words(page.locator('body')));
+await page.getByRole('button', { name: 'Create admin account' }).click();
+await page.getByRole('link', { name: 'Add database' }).first().click();
+await page.getByLabel('Name', { exact: true }).fill('LiteLLM');
+await page.getByLabel('Database type').selectOption({ label: 'PostgreSQL' });
+await page.getByLabel('Environment variable name for the connection URL').fill('LITELLM_DB_URL');
+await page.getByLabel('Schema name').fill('public');
+await shot('1-database');
+await page.getByRole('button', { name: 'Add database' }).click();
+await page.getByText('Database added, and the connection works.').waitFor();
+check('the database was added with the reader account and the connection works', true);
+await page.goto(`${ORIGIN}/`);
+await page.getByRole('button', { name: 'New', exact: true }).click();
+await page.getByRole('menuitem', { name: 'Import a dashboard draft' }).click();
+const dialog = page.getByRole('dialog').last();
+const [chooser] = await Promise.all([page.waitForEvent('filechooser'), dialog.getByRole('button', { name: 'Open JSON file' }).click()]);
+await chooser.setFiles('litellm.json');
+await dialog.getByLabel('Folder').selectOption({ index: 1 });
+await dialog.getByLabel('Database', { exact: true }).selectOption({ index: 1 });
+say('import screen:', await words(dialog));
+say('folder offered:', await dialog.getByLabel('Folder').locator('option:checked').innerText());
+await shot('2-import');
+await dialog.getByRole('button', { name: 'Preview draft' }).click();
+await page.getByRole('button', { name: 'Approve and save' }).waitFor();
+const summaries = page.getByRole('dialog').last().locator('details > summary');
+check('the review lists the eleven questions', await summaries.count() === titles.length, `${await summaries.count()}`);
+for (let i = 0; i < titles.length; i += 1) await summaries.nth(i).click();
+await shot('3-review');
+await page.getByRole('button', { name: 'Approve and save' }).click();
+await page.waitForURL(/\/dashboards\/\d+/);
+const board = Number(page.url().match(/dashboards\/(\d+)/)[1]);
+check('the draft was imported through the interface', board > 0, `dashboard ${board}`);
+
+// ---- cards through MijaScope's own API ----
+const api = async (method, path, data) => {
+  const answer = await context.request.fetch(`${ORIGIN}/api/v1${path}`, { method, data, headers: { origin: ORIGIN } });
+  const text = await answer.text();
+  return { status: answer.status(), body: text ? JSON.parse(text) : null };
+};
+const view = (await api('GET', `/dashboards/${board}`)).body;
+const widgets = view.widgets;
+say('widgets:', widgets.map(w => `${w.id}:${w.title}`).join(' ; '));
+const titleOf = new Map(widgets.map(w => [w.id, w.title]));
+const sentFilters = (title, filters) => Object.fromEntries(draft.questions.find(q => q.title === title).filters.map(f => [f.name, filters[f.name] ?? []]));
+async function cards(filters) {
+  const got = {};
+  for (const w of widgets) {
+    const answer = await api('POST', `/widgets/${w.id}/run`, { filters: sentFilters(w.title, filters) });
+    got[w.title] = answer.status === 200 ? answer.body.rows : { error: `${answer.status} ${JSON.stringify(answer.body)}` };
+  }
+  return got;
+}
+async function compare(stage) {
+  const raw = load();
+  const all = {};
+  for (const [name, filters] of FILTERS) {
+    const got = await cards(filters);
+    const want = expected(raw, filters);
+    all[name] = got;
+    const wrong = titles.filter(t => !Array.isArray(got[t]) || !same(got[t], want[t]));
+    check(`${stage}: all cards equal the separate calculation, filter ${name}`, wrong.length === 0,
+      wrong.map(t => `${t}: got ${JSON.stringify(got[t]).slice(0, 700)} want ${JSON.stringify(want[t]).slice(0, 700)}`).join(' ;; '));
+  }
+  writeFileSync(`out/cards-${stage}.json`, JSON.stringify(all, null, 1));
+  say(`\n== ${stage}: figures with the filters empty ==`);
+  for (const t of titles) say(`${t}: ${JSON.stringify(all.empty[t]).slice(0, 600)}`);
+  say(`== ${stage}: team Search ==`);
+  for (const t of titles) say(`${t}: ${JSON.stringify(all['team Search'][t]).slice(0, 400)}`);
+  return all;
+}
+
+async function screen(theme, device, path, name, url = `${ORIGIN}/dashboards/${board}`) {
+  const c = await browser.newContext({ ...device, locale: 'en-US', colorScheme: theme });
+  await c.addCookies(await context.cookies());
+  const p = await c.newPage();
+  const problems = [];
+  p.on('pageerror', e => problems.push(e.message));
+  p.on('response', r => { if (r.url().includes('/api/') && r.status() >= 400) problems.push(`${r.status()} ${r.url()}`); });
+  await p.goto(url, { waitUntil: 'networkidle' });
+  await sleep(3000);
+  await p.screenshot({ path: `${path}/${name}.png` });
+  const wide = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  check(`${name}: drawn without a failed request and without sideways scrolling`, problems.length === 0 && wide <= 0, `${problems.join(' ')} ${wide}`);
+  const text = await words(p.locator('body'));
+  await c.close();
+  return text;
+}
+const desktop = { viewport: { width: 1600, height: 900 }, deviceScaleFactor: 2 };
+const phone = { viewport: { width: 390, height: 760 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true };
+
+if (MODE === 'empty') {
+  say('rows in the daily table of a fresh installation:', psql('SELECT count(*) FROM "LiteLLM_DailyUserSpend";'));
+  const all = await compare('empty-install');
+  check('empty installation: no card returns an error', Object.values(all).every(got => titles.every(t => Array.isArray(got[t]))));
+  say('screen:', await screen('light', desktop, 'out', 'empty-install'));
+  await screen('light', { viewport: { width: 1440, height: 1900 } }, 'out', 'empty-install-tall');
+  await browser.close();
+  finish();
+} else {
+  await full();
+}
+
+// ---- LiteLLM's own numbers, today's real traffic only ----
+function againstLiteLLM(seed, got) {
+  const { own } = seed;
+  const kpi = t => Number(got.empty[t][0][0]);
+  say('\n== LiteLLM API (today) vs MijaScope (filters empty) ==');
+  const pairs = [['spend', own.user.meta.total_spend, kpi('Spend (USD)')], ['requests', own.user.meta.total_api_requests, kpi('Requests')],
+    ['failed %', Math.round(1000 * own.user.meta.total_failed_requests / own.user.meta.total_api_requests) / 10, kpi('Failed requests (%)')],
+    ['tokens', own.user.meta.total_tokens, kpi('Tokens, input and output')]];
+  for (const [what, theirs, ours] of pairs) check(`/user/daily/activity ${what}`, Math.abs(theirs - ours) < 0.0101, `LiteLLM ${theirs}, MijaScope ${ours}`);
+  const add = (map, k, v) => map.set(k, (map.get(k) ?? 0) + v);
+  const perTeam = new Map(), perModel = new Map();
+  for (const d of own.team.results) for (const [id, e] of Object.entries(d.breakdown.entities ?? {})) add(perTeam, Object.entries(seed.teams).find(([, v]) => v === id)?.[0] ?? id, e.metrics.spend);
+  for (const d of own.user.results) for (const [name, m] of Object.entries(d.breakdown.model_groups ?? {})) add(perModel, name, m.metrics.spend);
+  say('/team/daily/activity total_spend:', own.team.meta.total_spend, '| per team:', JSON.stringify([...perTeam]));
+  say('/user/daily/activity per model group:', JSON.stringify([...perModel]));
+  say('/global/spend (SpendLogs view):', JSON.stringify(own.globalSpend), '| /global/spend/teams:', JSON.stringify(own.globalTeams).slice(0, 700));
+  say('/team/info:', JSON.stringify(own.teamInfo));
+  for (const [name, spend] of got.empty['Top 10 teams by spend (USD)'].filter(([n]) => n !== 'No team')) {
+    const theirs = perTeam.get(name.replace(' (deleted)', ''));
+    check(`/team/daily/activity spend of ${name}`, theirs !== undefined && Math.abs(theirs - spend) < 0.0101, `LiteLLM ${theirs}, MijaScope ${spend}`);
+  }
+  for (const [name, spend] of got.empty['Top 10 models by spend (USD)']) check(`/user/daily/activity spend of model ${name}`, Math.abs((perModel.get(name) ?? -1) - spend) < 0.0101, `LiteLLM ${perModel.get(name)}, MijaScope ${spend}`);
+  for (const [name, spend] of got.empty['Team budgets: spend counted against each budget now (USD)']) check(`/team/info spend of ${name}`, Math.abs(own.teamInfo[name].spend - spend) < 0.0101, `LiteLLM ${own.teamInfo[name].spend}, MijaScope ${spend}`);
+}
+
+// The request log is a third, independent source while nothing has been copied.
+function againstSpendLogs(got) {
+  const logs = what => rows(`SELECT ${what}`);
+  const total = logs(`round(sum(spend)::numeric, 4) AS spend, count(*) AS requests, count(*) FILTER (WHERE status = 'failure') AS failed, sum(prompt_tokens + completion_tokens) AS tokens FROM "LiteLLM_SpendLogs"`)[0];
+  say('\n== LiteLLM_SpendLogs ==', JSON.stringify(total));
+  check('request log: spend', Math.abs(total.spend - got.empty['Spend (USD)'][0][0]) < 0.0101, `${total.spend} vs ${got.empty['Spend (USD)'][0][0]}`);
+  check('request log: requests', total.requests === Number(got.empty.Requests[0][0]), `${total.requests} vs ${got.empty.Requests[0][0]}`);
+  check('request log: tokens', total.tokens === Number(got.empty['Tokens, input and output'][0][0]), `${total.tokens} vs ${got.empty['Tokens, input and output'][0][0]}`);
+  const perModel = logs(`COALESCE(NULLIF(model_group, ''), NULLIF(model, ''), 'Unknown model') AS model, count(*) FILTER (WHERE status = 'failure') AS failed, round((avg(request_duration_ms) FILTER (WHERE status = 'success'))::numeric / 1000, 2) AS seconds FROM "LiteLLM_SpendLogs" GROUP BY 1 ORDER BY 1`);
+  say('request log per model:', JSON.stringify(perModel));
+  for (const [name, failed] of got.empty['Failed requests by model, top 10']) check(`request log: failures of ${name}`, perModel.find(m => m.model === name)?.failed === Number(failed), `${perModel.find(m => m.model === name)?.failed} vs ${failed}`);
+  for (const [name, seconds] of got.empty['Slowest models: average seconds per successful request']) check(`request log: average seconds of ${name}`, Math.abs((perModel.find(m => m.model === name)?.seconds ?? -1) - seconds) < 0.0101, `${perModel.find(m => m.model === name)?.seconds} vs ${seconds}`);
+}
+
+// Today's rows copied to the 59 days before, weekdays higher, slow growth, one
+// jump 18 days ago. This is generated history: LiteLLM did not serve it.
+function copyHistory() {
+  const factor = `(CASE WHEN extract(isodow FROM current_date - n) IN (6, 7) THEN 0.3 ELSE 1.0 END) * (1 - 0.35 * n / 59.0) * (CASE WHEN n < 18 THEN 1.0 ELSE 0.66 END) * (0.86 + (abs(hashtext('day' || n)) % 29) / 100.0)`;
+  for (const [table, who] of [['LiteLLM_DailyUserSpend', 'user_id'], ['LiteLLM_DailyTeamSpend', 'team_id']]) {
+    psql(`INSERT INTO "${table}" (id, ${who}, date, api_key, model, model_group, custom_llm_provider, mcp_namespaced_tool_name, endpoint,
+        prompt_tokens, completion_tokens, spend, api_requests, successful_requests, failed_requests, total_response_time_ms, timed_requests, updated_at)
+      SELECT gen_random_uuid()::text, ${who}, to_char(current_date - n, 'YYYY-MM-DD'), api_key, model, model_group, custom_llm_provider, mcp_namespaced_tool_name, endpoint,
+        round(prompt_tokens * f), round(completion_tokens * f), spend * f, round(api_requests * f), round(api_requests * f) - round(failed_requests * f), round(failed_requests * f),
+        COALESCE(round(total_response_time_ms * least(round(timed_requests * f), round(api_requests * f) - round(failed_requests * f)) / NULLIF(timed_requests, 0)), 0),
+        least(round(timed_requests * f), round(api_requests * f) - round(failed_requests * f)), now()
+      FROM "${table}" CROSS JOIN LATERAL (SELECT n, ${factor} AS f FROM generate_series(1, 59) AS n) AS earlier
+      WHERE date = '${today}' AND round(api_requests * f) >= 1;`);
+  }
+  // LiteLLM's budget counter would have grown with that history.
+  psql(`UPDATE "LiteLLM_TeamTable" t SET spend = (SELECT COALESCE(sum(spend), 0) FROM "LiteLLM_DailyTeamSpend" d WHERE d.team_id = t.team_id AND (t.budget_duration IS NULL OR d.date >= '${day(29)}'));
+    UPDATE "LiteLLM_TeamTable" SET max_budget = round((spend / CASE team_alias WHEN 'Support' THEN 0.92 WHEN 'Search' THEN 1.08 ELSE 0.35 END)::numeric) WHERE max_budget IS NOT NULL;`);
+  say('after the copy:', psql('SELECT count(*), min(date), max(date), round(sum(spend)::numeric, 2) FROM "LiteLLM_DailyUserSpend";'));
+}
+
+// ---- the public link ----
+async function visit(url, extra = {}) {
+  const c = await browser.newContext({ viewport: { width: 1600, height: 900 }, locale: 'en-US', colorScheme: 'light', ...extra });
+  const p = await c.newPage();
+  const ran = {};
+  p.on('response', async r => {
+    const found = r.url().match(/\/public\/[0-9a-f]+\/widgets\/(\d+)\/run/);
+    if (found) ran[titleOf.get(Number(found[1]))] = r.ok() ? (await r.json().catch(() => ({}))).rows : { error: r.status() };
+  });
+  await p.goto(url, { waitUntil: 'networkidle' });
+  await sleep(3000);
+  return { c, p, ran };
+}
+// The cards under the fold load when they come into view.
+async function seeAll(p) {
+  for (let i = 0; i < 8; i += 1) { await p.mouse.wheel(0, 600); await sleep(500); }
+  await sleep(2000);
+}
+
+async function publicLink(want) {
+  say('\n== public link ==');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${ORIGIN}/dashboards/${board}`, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Share', exact: true }).click();
+  await page.getByText('I understand that anyone with the link will see this data').waitFor();
+  say('share panel:', await words(page.getByRole('dialog').last()));
+  await page.getByLabel('I understand that anyone with the link will see this data').check();
+  await shot('4-share');
+  await page.getByRole('button', { name: 'Create public link' }).click();
+  await page.getByText('The public link is ready').waitFor();
+  const panel = page.getByRole('dialog').last();
+  say('after creating:', (await words(panel)).replace(/[0-9a-f]{64}/g, '<token>'));
+  const url = await page.evaluate(() => [...document.querySelectorAll('input, textarea')].map(e => e.value).concat(document.body.innerText.split(/\s+/)).find(v => /\/p\/[0-9a-f]{64}/.test(v)));
+  const token = url.match(/\/p\/([0-9a-f]{64})/)[1];
+  check('the panel shows the link, built from the address in the browser', url.startsWith(`${ORIGIN}/p/`), url.replace(token, '<token>'));
+
+  const { c, p, ran } = await visit(url);
+  await p.screenshot({ path: 'out/public-link.png' });
+  await seeAll(p);
+  const text = await words(p.locator('body'));
+  say('visitor sees:', text.slice(0, 1500));
+  say('visitor buttons:', JSON.stringify(await p.getByRole('button').allInnerTexts()), '| inputs:', await p.locator('input, select').count());
+  check('a browser with no cookie opens the link without signing in', text.includes('Public, read-only view') && (await c.cookies()).length === 0);
+  const wrong = titles.filter(t => !Array.isArray(ran[t]) || !same(ran[t], want[t]));
+  check('the visitor gets the same figures as the signed-in dashboard (all eleven cards)', wrong.length === 0, wrong.map(t => `${t}: ${JSON.stringify(ran[t])?.slice(0, 200)}`).join(' ; '));
+  await p.setViewportSize({ width: 390, height: 760 });
+  await sleep(1500);
+  await p.mouse.wheel(0, -20000);
+  await sleep(800);
+  await p.screenshot({ path: 'out/public-link-phone.png' });
+
+  const first = widgets.find(w => w.title === 'Requests');
+  const forced = await c.request.post(`${ORIGIN}/api/v1/public/${token}/widgets/${first.id}/run`, { data: { filters: { team: ['Support'] } }, headers: { origin: ORIGIN } });
+  check('a visitor cannot change the filters: a filter sent by hand is ignored', forced.ok() && Number((await forced.json()).rows[0][0]) === Number(want.Requests[0][0]), `${forced.status()}`);
+  const private_ = await c.request.get(`${ORIGIN}/api/v1/dashboards/${board}`);
+  const signedRun = await c.request.post(`${ORIGIN}/api/v1/widgets/${first.id}/run`, { data: { filters: {} }, headers: { origin: ORIGIN } });
+  const list = await c.request.get(`${ORIGIN}/api/v1/admin/projects`);
+  check('the link opens nothing else: dashboard, card run and database list need a sign-in', private_.status() === 401 && signedRun.status() === 401 && list.status() === 401, `${private_.status()} ${signedRun.status()} ${list.status()}`);
+  const definition = await (await c.request.get(`${ORIGIN}/api/v1/public/${token}`)).text();
+  check('the public definition carries no SQL', !definition.includes('LiteLLM_Daily'), definition.slice(0, 200));
+  await c.close();
+
+  // A second link, made with a team chosen, keeps that team.
+  const second = await api('POST', `/admin/dashboards/${board}/public-links`, { filters: { start: ['@day:6'], end: ['@day:0'], team: ['Search'] } });
+  const token2 = JSON.stringify(second.body).match(/[0-9a-f]{64}/)?.[0];
+  check('a link with a team and a moving period can be made', !!token2, `${second.status}`);
+  const two = await visit(`${ORIGIN}/p/${token2}`);
+  await seeAll(two.p);
+  const narrowed = expected(load(), { start: [day(6)], end: [today], team: ['Search'] });
+  check('that link shows only the Search team, for the last 7 days', titles.every(t => Array.isArray(two.ran[t]) && same(two.ran[t], narrowed[t])), JSON.stringify(two.ran.Requests));
+  say('second link header:', (await words(two.p.locator('body'))).slice(0, 400));
+  await two.p.screenshot({ path: 'out/public-link-team.png' });
+  const links = (await api('GET', '/admin/public-links')).body;
+  const newest = Math.max(...links.map(l => l.id));
+  await api('DELETE', `/admin/public-links/${newest}`);
+  const dead = await two.c.request.get(`${ORIGIN}/api/v1/public/${token2}`);
+  check('a revoked link stops at once', dead.status() === 404, `${dead.status()}`);
+  await two.c.close();
+  say('lock notice on the shared dashboard:', (await words((await (async () => { await page.goto(`${ORIGIN}/dashboards/${board}`, { waitUntil: 'networkidle' }); return page.locator('body'); })()))).slice(0, 500));
+
+  // Without PUBLIC_URL only local and private addresses may run cards.
+  const asHost = host => new Promise((done, failed) => {
+    const req = httpRequest({ host: '127.0.0.1', port: 8080, method: 'POST', path: `/api/v1/public/${token}/widgets/${first.id}/run`, headers: { host, origin: `http://${host}`, 'content-type': 'application/json', 'content-length': 2 } },
+      res => { let text = ''; res.on('data', d => { text += d; }); res.on('end', () => done(`${res.statusCode} ${text.slice(0, 80)}`)); });
+    req.on('error', failed);
+    req.end('{}');
+  });
+  const named = await asHost('bi.example.test');
+  const lan = await asHost('192.168.1.20:8080');
+  const nas = await asHost('nas.local:8080');
+  check('without PUBLIC_URL: a public name is refused', named.startsWith('403') || named.startsWith('4'), named);
+  check('without PUBLIC_URL: a private network address and a .local name work', lan.startsWith('200') && nas.startsWith('200'), `${lan.slice(0, 3)} ${nas.slice(0, 3)}`);
+
+  // Behind HTTPS with PUBLIC_URL, the way to share it with others.
+  compose(['up', '-d', 'mijascope', 'caddy'], undefined, ['-f', `${STACK}/public.yml`]);
+  await sleep(4000);
+  await up();
+  const tls = await visit(`https://mijascope.test/p/${token}`, { ignoreHTTPSErrors: true });
+  await seeAll(tls.p);
+  check('with PUBLIC_URL and HTTPS the same link opens on that address', titles.every(t => Array.isArray(tls.ran[t]) && same(tls.ran[t], want[t])), JSON.stringify(tls.ran.Requests));
+  await tls.p.screenshot({ path: 'out/public-link-https.png' });
+  await tls.c.close();
+  const old = await fetch(`${ORIGIN}/api/v1/public/${token}/widgets/${first.id}/run`, { method: 'POST', headers: { origin: ORIGIN, 'content-type': 'application/json' }, body: '{}' });
+  say('after PUBLIC_URL is set, a card run through http://127.0.0.1:8080 answers', old.status);
+  compose(['up', '-d', 'mijascope']);
+  compose(['rm', '-sf', 'caddy'], undefined, ['-f', `${STACK}/public.yml`]);
+  await sleep(3000);
+  await up();
+}
+
+function readerLimits() {
+  say('\n== the reader account ==');
+  const asReader = sql => {
+    try {
+      return `allowed: ${compose(['exec', '-T', '-e', `PGPASSWORD=${env.MIJASCOPE_DB_PASSWORD}`, 'db', 'psql', '-h', '127.0.0.1', '-U', 'mijascope_reader', '-d', 'litellm', '-qAtX', '-v', 'ON_ERROR_STOP=1'], sql).trim().slice(0, 60)}`;
+    } catch (error) { return String(error.stderr).trim().split('\n')[0]; }
+  };
+  for (const sql of ['SELECT messages FROM "LiteLLM_SpendLogs" LIMIT 1', 'SELECT response FROM "LiteLLM_SpendLogs" LIMIT 1', 'SELECT requester_ip_address FROM "LiteLLM_SpendLogs" LIMIT 1',
+    'SELECT * FROM "LiteLLM_VerificationToken" LIMIT 1', 'SELECT metadata FROM "LiteLLM_VerificationToken" LIMIT 1', 'SELECT user_email FROM "LiteLLM_UserTable" LIMIT 1',
+    'SELECT members_with_roles FROM "LiteLLM_TeamTable" LIMIT 1', 'SELECT * FROM "LiteLLM_ProxyModelTable" LIMIT 1', 'SELECT * FROM "LiteLLM_CredentialsTable" LIMIT 1',
+    'SET default_transaction_read_only = off; UPDATE "LiteLLM_TeamTable" SET spend = 0']) {
+    const answer = asReader(sql);
+    check(`refused: ${sql}`, /permission denied/.test(answer), answer);
+  }
+}
+
+async function large() {
+  say('\n== 500,000 rows in each daily table ==');
+  psql(`INSERT INTO "LiteLLM_TeamTable" (team_id, team_alias) SELECT 'load-team-' || g, 'Load team ' || g FROM generate_series(0, 39) g;
+    INSERT INTO "LiteLLM_VerificationToken" (token, key_alias, team_id) SELECT 'load-key-' || g, 'load key ' || g, 'load-team-' || (g % 40) FROM generate_series(0, 1369) g;`);
+  for (const [table, who, value] of [['LiteLLM_DailyUserSpend', 'user_id', `'load-user-' || (i % 200)`], ['LiteLLM_DailyTeamSpend', 'team_id', `'load-team-' || ((i / 365) % 40)`]]) {
+    psql(`INSERT INTO "${table}" (id, ${who}, date, api_key, model, model_group, custom_llm_provider, mcp_namespaced_tool_name, endpoint, spend, prompt_tokens, completion_tokens, api_requests, successful_requests, failed_requests, total_response_time_ms, timed_requests, updated_at)
+      SELECT '${who}-load-' || i, ${value}, to_char(current_date - (i % 365), 'YYYY-MM-DD'), 'load-key-' || (i / 365), 'gpt-4o', 'load-model-' || (i % 7), 'openai', '', '/chat/completions', 0.01, 100, 50, 10, 9, 1, 5000, 9, now() FROM generate_series(0, 499999) i;
+      ANALYZE "${table}";`);
+  }
+  say('rows:', psql('SELECT (SELECT count(*) FROM "LiteLLM_DailyUserSpend"), (SELECT count(*) FROM "LiteLLM_DailyTeamSpend");'));
+  const project = (await api('GET', '/admin/projects')).body[0].id;
+  let worst = 0;
+  say('card | all time | last 30 days | one team, all time | one team, last 30 days (seconds)');
+  for (const q of draft.questions) {
+    const took = [];
+    for (const filters of [{}, { start: [day(29)], end: [today] }, { team: ['Load team 1'] }, { team: ['Load team 1'], start: [day(29)], end: [today] }]) {
+      const values = Object.fromEntries(q.filters.filter(f => filters[f.name]).map(f => [f.name, filters[f.name]]));
+      const began = performance.now();
+      const answer = await api('POST', `/projects/${project}/preview-sql`, { sql: q.sql_query, filters: q.filters, values });
+      const seconds = (performance.now() - began) / 1000;
+      worst = Math.max(worst, seconds);
+      took.push(answer.status === 200 ? seconds.toFixed(2) : `ERROR ${answer.status} ${JSON.stringify(answer.body)}`);
+    }
+    say(`${q.title} | ${took.join(' | ')}`);
+  }
+  check('every card answers within 2 seconds on the large installation', worst < 2, `worst ${worst.toFixed(2)} s`);
+}
+
+async function full() {
+  const seed = JSON.parse(readFileSync('out/seed.json', 'utf8'));
+  const real = await compare('today-real');
+  againstLiteLLM(seed, real);
+  againstSpendLogs(real);
+  readerLimits();
+  const refused = await api('POST', `/projects/${(await api('GET', '/admin/projects')).body[0].id}/preview-sql`, { sql: 'SELECT messages FROM "LiteLLM_SpendLogs" LIMIT 1', filters: [], values: {} });
+  check('MijaScope itself cannot read messages with this account', refused.status >= 400, `${refused.status} ${JSON.stringify(refused.body)}`);
+
+  copyHistory();
+  compose(['restart', 'mijascope']);
+  await up();
+  await compare('with-history');
+
+  for (const theme of ['light', 'dark']) {
+    say(`screen ${theme}:`, (await screen(theme, desktop, 'out', `litellm-${theme}`)).slice(0, 900));
+    await screen(theme, phone, 'out', `litellm-phone-${theme}`);
+  }
+  await screen('light', { viewport: { width: 1600, height: 2000 } }, 'out', 'review-desktop-tall');
+  await screen('light', { viewport: { width: 390, height: 4200 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, 'out', 'review-phone-tall');
+  await screen('light', { viewport: { width: 1600, height: 900 } }, 'out', 'review-team-filter', `${ORIGIN}/dashboards/${board}?team=Search`);
+
+  await publicLink(expected(load(), { start: [day(29)], end: [today] }));
+  await large();
+  await browser.close();
+  finish();
+}

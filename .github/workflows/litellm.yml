@@ -1,0 +1,77 @@
+# Proves a MijaScope dashboard against a real LiteLLM Proxy.
+name: ready litellm
+
+on:
+  push:
+    branches: [qa/ready-litellm]
+
+permissions:
+  contents: read
+
+jobs:
+  dashboard:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [full, empty]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      STACK: ${{ github.workspace }}/../stack
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Browser
+        run: |
+          npm install --no-save --no-package-lock playwright@1.66.1
+          npx playwright install --with-deps chromium
+      - name: LiteLLM's own compose file, with the MijaScope block added
+        run: |
+          mkdir -p "$STACK" out
+          curl -fsSL https://raw.githubusercontent.com/BerriAI/litellm/v1.116.0/litellm/deploy/compose/docker-compose.yml -o "$STACK/docker-compose.yml"
+          cp stack/config.yaml stack/override.yml stack/public.yml "$STACK/"
+          python3 -I stack/splice.py "$STACK/docker-compose.yml" stack/mijascope-service.yml
+          cat "$STACK/docker-compose.yml"
+          master="sk-$(openssl rand -hex 24)"; salt="sk-$(openssl rand -hex 24)"
+          reader="$(openssl rand -hex 24)"; admin="Try-$(openssl rand -hex 12)-1a"
+          for secret in "$master" "$salt" "$reader" "$admin"; do echo "::add-mask::$secret"; done
+          {
+            echo "LITELLM_MASTER_KEY=$master"; echo "LITELLM_SALT_KEY=$salt"
+            echo "MIJASCOPE_DB_PASSWORD=$reader"; echo "ADMIN_PASSWORD=$admin"
+          } >> "$GITHUB_ENV"
+          echo "127.0.0.1 mijascope.test" | sudo tee -a /etc/hosts
+      - name: Start the stack
+        run: |
+          cd "$STACK"
+          docker compose -f docker-compose.yml -f override.yml up -d
+          for i in $(seq 1 120); do
+            curl -fsS http://127.0.0.1:4000/health/readiness && break
+            sleep 3
+          done
+          curl -fsS http://127.0.0.1:4000/health/readiness
+          echo
+          docker compose -f docker-compose.yml -f override.yml ps
+          docker image inspect --format '{{index .RepoTags 0}} {{index .RepoDigests 0}}' $(docker compose -f docker-compose.yml -f override.yml images -q) || true
+          docker compose -f docker-compose.yml -f override.yml exec -T db psql -U llmproxy -d litellm -Atc 'SHOW server_version'
+      - name: The read-only account
+        run: |
+          sed "s/change-this-password/$MIJASCOPE_DB_PASSWORD/" reader.sql |
+            docker compose --project-directory "$STACK" -f "$STACK/docker-compose.yml" -f "$STACK/override.yml" exec -T db psql -U llmproxy -d litellm -v ON_ERROR_STOP=1
+      - name: Teams, keys and traffic through LiteLLM
+        if: matrix.mode == 'full'
+        run: set -o pipefail; node scripts/seed.mjs | tee out/seed.log
+      - name: Import in the browser and check every card
+        run: set -o pipefail; node scripts/dash.mjs ${{ matrix.mode }} | tee out/check.log
+      - name: LiteLLM and MijaScope logs
+        if: always()
+        run: |
+          cd "$STACK"
+          docker compose -f docker-compose.yml -f override.yml logs --no-color litellm | grep -E "ERROR|Error" | grep -v -i mock | head -40 > "$GITHUB_WORKSPACE/out/litellm-errors.log" || true
+          docker compose -f docker-compose.yml -f override.yml logs --no-color mijascope | tail -60 > "$GITHUB_WORKSPACE/out/mijascope.log" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: out-${{ matrix.mode }}
+          path: out

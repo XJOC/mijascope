@@ -1,0 +1,22 @@
+# Six well-known models that answer from the proxy itself: no provider key, no
+# outside call. The key is a placeholder that is never sent anywhere.
+model_list:
+  - model_name: gpt-5
+    litellm_params: { model: openai/gpt-5, api_key: not-a-real-key, mock_response: "Mock answer.", mock_delay: 1.4 }
+  - model_name: gpt-4o
+    litellm_params: { model: openai/gpt-4o, api_key: not-a-real-key, mock_response: "Mock answer.", mock_delay: 0.7 }
+  - model_name: gpt-4o-mini
+    litellm_params: { model: openai/gpt-4o-mini, api_key: not-a-real-key, mock_response: "Mock answer.", mock_delay: 0.25 }
+  - model_name: claude-sonnet-4-5
+    litellm_params: { model: anthropic/claude-sonnet-4-5, api_key: not-a-real-key, mock_response: "Mock answer.", mock_delay: 1.1 }
+  - model_name: claude-haiku-4-5
+    litellm_params: { model: anthropic/claude-haiku-4-5, api_key: not-a-real-key, mock_response: "Mock answer.", mock_delay: 0.4 }
+  - model_name: gemini-2.5-flash
+    litellm_params: { model: gemini/gemini-2.5-flash, api_key: not-a-real-key, mock_response: "Mock answer.", mock_delay: 0.15 }
+router_settings:
+  num_retries: 0
+  disable_cooldowns: true
+litellm_settings:
+  num_retries: 0
+general_settings:
+  proxy_batch_write_at: 5

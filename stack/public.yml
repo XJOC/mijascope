@@ -1,0 +1,10 @@
+# For sharing with others: HTTPS in front and the address they will open.
+services:
+  mijascope:
+    environment:
+      PUBLIC_URL: https://mijascope.test
+  caddy:
+    image: caddy:2
+    ports:
+      - "127.0.0.1:443:443"
+    command: caddy reverse-proxy --from https://mijascope.test --to mijascope:8080 --internal-certs
