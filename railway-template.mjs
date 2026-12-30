@@ -31,7 +31,9 @@ say(`the image's own user on a folder root owns: exit ${plain.status}, ${(plain.
 function deploy() {
   const started = Date.now();
   run('docker', 'run', '-d', '--name', 'app', '--network', 'railway', '--user', '0', '--cpus', '1',
-    '--memory', '512m', '--memory-swap', '512m', '-v', `${DATA}:/var/lib/mijhar`, '-e', `PUBLIC_URL=${ORIGIN}`, IMAGE);
+    '--memory', '512m', '--memory-swap', '512m', '-v', `${DATA}:/var/lib/mijhar`, '-e', `PUBLIC_URL=${ORIGIN}`,
+    // What ${{Postgres.DATABASE_URL}} becomes on Railway.
+    '-e', `SALES_DB_URL=postgresql://postgres:${ROOT}@pg:5432/railway`, IMAGE);
   return started;
 }
 async function healthy(request, started) {
@@ -47,12 +49,19 @@ const stats = () => run('docker', 'stats', '--no-stream', '--format', '{{.MemUsa
 run('docker', 'run', '-d', '--name', 'edge', '--network', 'railway', '-p', '443:443', 'caddy:2',
   'caddy', 'reverse-proxy', '--from', ORIGIN, '--to', 'app:8080', '--internal-certs');
 run('docker', 'run', '-d', '--name', 'mysql', '--network', 'railway', '-e', `MYSQL_ROOT_PASSWORD=${ROOT}`, '-e', 'MYSQL_DATABASE=shop', 'mysql:9');
+run('docker', 'run', '-d', '--name', 'pg', '--network', 'railway', '-v', 'pgdata:/var/lib/postgresql/data', '-e', `POSTGRES_PASSWORD=${ROOT}`,
+  '-e', 'POSTGRES_USER=postgres', '-e', 'POSTGRES_DB=railway', '-e', 'PGDATA=/var/lib/postgresql/data/pgdata', 'ghcr.io/railwayapp-templates/postgres-ssl:17');
+const postgres = sql => execFileSync('docker', ['exec', '-i', 'pg', 'psql', '-U', 'postgres', '-d', 'railway', '-v', 'ON_ERROR_STOP=1', '-qtA'], { input: sql, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
 const mysql = sql => execFileSync('docker', ['exec', '-i', '-e', `MYSQL_PWD=${ROOT}`, 'mysql', 'mysql', '-uroot', '-h127.0.0.1', 'shop'], { input: sql, stdio: ['pipe', 'pipe', 'pipe'] });
 for (const end = Date.now() + 120_000; ; await sleep(1000)) { try { mysql('SELECT 1'); break; } catch (error) { if (Date.now() > end) throw error; } }
 mysql(`CREATE TABLE orders (id INT PRIMARY KEY AUTO_INCREMENT, amount DECIMAL(10,2));
 SET SESSION cte_max_recursion_depth = 10000;
 INSERT INTO orders (amount) WITH RECURSIVE n AS (SELECT 1 AS i UNION ALL SELECT i + 1 FROM n WHERE i < ${ORDERS}) SELECT i % 90 + 0.5 FROM n;
 CREATE USER 'reader'@'%' IDENTIFIED BY '${READER}'; GRANT SELECT ON shop.* TO 'reader'@'%';`);
+
+for (const end = Date.now() + 120_000; ; await sleep(1000)) { try { postgres('SELECT 1'); await sleep(3000); postgres('SELECT 1'); break; } catch (error) { if (Date.now() > end) throw error; } }
+postgres('CREATE TABLE signups AS SELECT i AS id FROM generate_series(1, 8765) i;');
+say(`Railway's PostgreSQL image: ${postgres('SHOW server_version').trim()}, ssl ${postgres('SHOW ssl').trim()}`);
 
 const browser = await chromium.launch();
 const open = () => browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1280, height: 860 }, locale: 'en-US' });
@@ -99,6 +108,17 @@ const shows = async (p, shot) => {
   return seen;
 };
 check('the dashboard shows the 4,321 orders of the database', await shows(page, 'shots/3-dashboard.png'));
+const second = await post('/admin/projects', {
+  name: 'Accounts', slug: 'accounts', kind: 'postgres', env_url_key: 'SALES_DB_URL', db_name: 'public', connection: null,
+  max_connections: 3, max_rows: 5000, max_bytes: 8 * 1024 * 1024, query_timeout_ms: 10000, is_active: true,
+});
+await post('/admin/widgets', {
+  dashboard_id: board.id, project_id: second.id, title: 'Sign-ups', chart_type: 'kpi', sql_query: 'SELECT COUNT(*) AS signups FROM signups',
+  visual_config: { x: null, y: [] }, position: 1, width: 12, height: 1, tab_id: null, body: null, rows_sql: null, builder: null,
+});
+await page.reload();
+check('a PostgreSQL card shows its 8,765 rows through the variable', await page.getByText('8,765').first().waitFor({ timeout: 20_000 }).then(() => true, () => false));
+await page.screenshot({ path: 'shots/3-both-databases.png' });
 say(`memory after that: ${stats()}`);
 
 // Railway replaces the container on every deploy and keeps only the volume.
