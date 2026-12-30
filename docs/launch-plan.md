@@ -38,7 +38,7 @@
 | Easypanel | [أُرسل](https://github.com/easypanel-io/templates/pull/1802)، وحُدّث إلى ٢٫٢٠٫٢. تدمج على دفعات بعد نحو أسبوع |
 | Dokploy | [أُرسل](https://github.com/Dokploy/templates/pull/1763) بعد تجربته على Dokploy حقيقي، وحُدّث إلى ٢٫٢٠٫٢. ينتظر فيها أكثر من ١٠٠ طلب |
 | TrueNAS | [دُمج](https://github.com/truenas/apps/pull/7181) في ٢٩ ديسمبر، وهو في فهرسها بالإصدار ٢٫٢٠٫٢. روبوتها يرفع الإصدار وحده. ننبّه مراجعها حين يصدر الأمر [`mijhar healthcheck`](tracks/healthcheck.md) الذي طلبه |
-| Arcane | [أُرسل](https://github.com/getarcaneapp/templates/pull/222) بعد تجربته داخل Arcane 3.5.1. تدمج خلال ثلاثة أيام. القالب يستعمل وسم `latest`، فكل إصدار يصل مستخدميه وحده |
+| Arcane | [قُبل](https://github.com/getarcaneapp/templates/pull/222) في ٣٠ ديسمبر، وصار في سجل قوالبها الذي فيه ١٤٠ قالبًا. جرّبناه قبل إرساله داخل Arcane 3.5.1. القالب يستعمل وسم `latest`، فكل إصدار يصل مستخدميه وحده |
 | متجر conversun لنظام fnOS | [أُرسل](https://github.com/conversun/fnos-apps/issues/411) في ٣٠ ديسمبر بعد تشغيله كما يشغّل fnOS تطبيقاته، على x86 وARM. متجر صيني غير رسمي فيه ألف نجمة، ويضيف صاحبه التطبيقات بنفسه بعد تجربتها، خلال أيام إلى ثلاثة أسابيع |
 | Unraid | الإعداد جاهز، وجُرّب أمره بالصورة المنشورة لا على Unraid نفسه. يقدّم صاحب التطبيق تطبيقه من [موقعهم](https://ca.unraid.net/submit) بحساب عندهم وموافقة على شروطهم، فيحتاج إلى المالك |
 | متجر okxlin للوحة 1Panel | [دُمج](https://github.com/okxlin/appstore/pull/10964) في ٢٩ ديسمبر بعد تثبيته من شاشات 1Panel 2.6.2. متجر غير رسمي يستعمله كثير من مستخدمي اللوحة في الصين، وروبوته يرفع الإصدار وحده |
@@ -56,7 +56,8 @@
 | [awesome-bigdata](https://github.com/oxnr/awesome-bigdata) | [أُرسل](https://github.com/oxnr/awesome-bigdata/pull/440) في ٢٩ ديسمبر. يدمج خلال تسعة أيام غالبًا |
 | [awesome-selfhost-docker](https://github.com/hotheadhacker/awesome-selfhost-docker) و[awesome-data-analysis](https://github.com/PavelGrigoryevDS/awesome-data-analysis) | أُرسل [الأول](https://github.com/hotheadhacker/awesome-selfhost-docker/pull/131) و[الثاني](https://github.com/PavelGrigoryevDS/awesome-data-analysis/pull/185) في ٢٩ ديسمبر. يدمجان على دفعات متباعدة |
 | [awesome-mariadb](https://github.com/Vettabase/awesome-mariadb) | [أُرسل](https://github.com/Vettabase/awesome-mariadb/pull/66) في ٣٠ ديسمبر. قائمة صغيرة، لكن قرّاءها يستعملون MariaDB |
-| awesome-mlops وawesome-nocode-lowcode وawesome-rust-apps | أُرسل [الأول](https://github.com/kelvins/awesome-mlops/pull/407) و[الثاني](https://github.com/kairichard/awesome-nocode-lowcode/pull/467) و[الثالث](https://github.com/jaywcjlove/awesome-rust-apps/pull/130) في ٣٠ ديسمبر |
+| [awesome-nocode-lowcode](https://github.com/kairichard/awesome-nocode-lowcode) | [قُبل](https://github.com/kairichard/awesome-nocode-lowcode/pull/467) في ٣٠ ديسمبر خلال ساعات. قائمة أدوات بلا كود لها ١٢٠٠ نجمة |
+| awesome-mlops وawesome-rust-apps | أُرسل [الأول](https://github.com/kelvins/awesome-mlops/pull/407) و[الثاني](https://github.com/jaywcjlove/awesome-rust-apps/pull/130) في ٣٠ ديسمبر |
 | نشرات صينية: OpenGithubs وruanyf وHelloGitHub | أُرسلت [الأولى](https://github.com/OpenGithubs/weekly/pull/564) و[الثانية](https://github.com/ruanyf/weekly/issues/16520) و[الثالثة](https://github.com/521xueweihan/HelloGitHub/issues/5545) في ٣٠ ديسمبر. نعطي قرّاءها رابط GitHub، لأن عنوان موقعنا يتعثر كثيرًا في الصين |
 | [awesome-postgres](https://github.com/dhamaniasad/awesome-postgres) | يشترط أداة معروفة ومستعملة، فنؤجله |
 | [OpenAlternative](https://openalternative.co/submit) | يظهر في بحث من يريد بديلًا عن Metabase. يحتاج إلى دخول المالك بحسابه، ولا تظهر شروطه قبل الدخول |
@@ -76,7 +77,8 @@
 | --- | --- |
 | DoltHub | [عرضت](https://github.com/dolthub/docs-2/pull/310) في ٣٠ ديسمبر أن تكتب عنا مقالًا في مدونتها ثم تربطه من توثيقها، ودعت المالك إلى Discord ليعرّف بنفسه. أرسلنا لوحة على تاريخ قاعدة Dolt بصورتها واستعلاماتها وسكربتها |
 | Percona | مقال جاهز لمدونة مجتمعهم: كم تأخذ أداة اللوحات من ذاكرة خادم MySQL. يحتاج إلى موافقة المالك على رخصة النص CC BY 4.0 وقواعد السلوك |
-| توثيق MariaDB وتوثيق YugabyteDB | صفحة جاهزة لكل منهما بعد تجربة الإصدار المنشور. تشترط كل منهما أن يوقّع المالك اتفاقية المساهمين |
+| توثيق MariaDB | صفحة جاهزة بعد تجربة الإصدار المنشور. ترسل بلا توقيع حين يوافق المالك على رخصتها BSD، وقد دمج مشرفهم أربع أدوات مشابهة في ٢٨ ديسمبر |
+| توثيق YugabyteDB | صفحة جاهزة بعد تجربة الإصدار المنشور. يشترط أن يوقّع المالك اتفاقية المساهمين |
 
 ## حساب X
 
