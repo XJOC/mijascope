@@ -2,6 +2,7 @@
 
 use crate::moment::is_time;
 use crate::template::{BindValue, is_valid_date};
+use crate::trino::dialect::{any_text, is_drawn_as};
 
 /// The servers compare no text with a value of another type, so the text of the
 /// column is compared, and what it is the text of is asked where the page draws
@@ -18,27 +19,24 @@ pub(super) fn condition(
             "CAST({column} AS json) IN (TRY(json_parse({marker})), CAST({marker} AS json))"
         );
     }
-    // A document has no text, and a cast alone would fail on the first.
-    let text = format!("TRY_CAST({column} AS varchar)");
+    let text = any_text(column);
     let number = value.parse().ok().filter(|number: &f64| number.is_finite());
     let drawn_another_way = if let Some(written) = written_time(value) {
         // A fraction of zeros is not drawn.
         let written = bind(BindValue::Text(written));
         format!(" OR regexp_replace({text}, '\\.0+( |$)', '$1') = {written}")
     } else if let Some(number) = number {
-        // The text of such a number has an exponent on Trino, and a point on both.
+        // The text of such a number has a point or an exponent, and Trino ends
+        // that of a `real` at seven digits. `format` writes all of them.
         let number = bind(BindValue::Float(number));
         format!(
-            " OR (typeof({column}) IN ('double', 'real') AND TRY_CAST({text} AS double) = {number})"
+            " OR (typeof({column}) IN ('double', 'real') \
+             AND TRY_CAST(format('%s', {column}) AS double) = {number})"
         )
     } else {
         String::new()
     };
-    // The blanks that fill a `char` are not drawn either.
-    format!(
-        "({text} = {marker} OR (typeof({column}) LIKE 'char(%' AND rtrim({text}) = {marker})\
-         {drawn_another_way})"
-    )
+    format!("({}{drawn_another_way})", is_drawn_as(column, &marker))
 }
 
 /// What the server writes for a time that the page draws with a `T`, or with its
@@ -107,7 +105,8 @@ mod tests {
             ("1e+21", "1e21"),
         ] {
             let expected = format!(
-                " OR (typeof(c) IN ('double', 'real') AND TRY_CAST(TEXT AS double) =  ({number}) )"
+                " OR (typeof(c) IN ('double', 'real') \
+                 AND TRY_CAST(format('%s', c) AS double) =  ({number}) )"
             );
             assert_eq!(asked_too(value), expected);
         }

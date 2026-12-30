@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 
 use crate::EngineError;
 use crate::dialect::{bind, quote};
+use crate::drill::condition::condition;
 use crate::executor::{self, Execution, Fetched, Format, Sink};
 use crate::limits::QueryLimiter;
 use crate::source::{ProjectSource, SourceKind, Sources};
@@ -389,24 +390,21 @@ fn found(column: &Column, text: &str, kind: SourceKind, binds: &mut Vec<BindValu
 /// Whether `column` holds `value` and nothing else.
 fn equal(column: &Column, value: &str, kind: SourceKind, binds: &mut Vec<BindValue>) -> String {
     let name = quote(&column.name, kind);
-    let marker = bind(BindValue::Text(value.to_owned()), kind, binds);
+    let mut marker = || bind(BindValue::Text(value.to_owned()), kind, binds);
     match kind {
         // SQLite gives the bound text the column's own affinity, so a number
         // column compares it as the number, and ClickHouse reads a value
         // as the type of the column it is compared with.
         SourceKind::MySql | SourceKind::Sqlite | SourceKind::ClickHouse => {
-            format!("{name} = {marker}")
+            format!("{name} = {}", marker())
         }
         // A text value does not compare with a number or a date column
         // in PostgreSQL, so the bound text is cast to the column's own
         // type, which the server's catalog spelled. The column stays bare
         // on its side, so an index on it still serves the lookup.
-        SourceKind::Postgres => format!("{name} = CAST({marker} AS {})", column.data_type),
+        SourceKind::Postgres => format!("{name} = CAST({} AS {})", marker(), column.data_type),
         // Nor in these, whose tables have no index to serve one.
-        SourceKind::Trino | SourceKind::Presto => {
-            let text = trino::dialect::text_of(&name, &column.data_type);
-            format!("{text} = {marker}")
-        }
+        SourceKind::Trino | SourceKind::Presto => condition(&name, value, kind, binds),
     }
 }
 

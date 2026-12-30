@@ -93,13 +93,16 @@ fn a_search_reads_the_text_of_a_column_in_any_letter_case() {
 }
 
 #[test]
-fn a_filter_compares_the_text_of_a_column() {
+fn a_filter_finds_what_the_page_draws_as_the_value() {
     let filter = Some(Filter {
         column: "id",
         value: "7",
     });
     assert_eq!(
         page(&TableQuery { filter, ..QUERY }),
-        " WHERE CAST(\"id\" AS varchar) =  '7' "
+        " WHERE (TRY_CAST(\"id\" AS varchar) =  '7'  OR (typeof(\"id\") LIKE 'char(%' \
+         AND rtrim(TRY_CAST(\"id\" AS varchar)) =  '7' ) \
+         OR (typeof(\"id\") IN ('double', 'real') \
+         AND TRY_CAST(format('%s', \"id\") AS double) =  (7.0) ))"
     );
 }

@@ -15,7 +15,7 @@ mod clickhouse;
 mod trino;
 
 /// `column` is quoted already. Each marker written adds one value to `binds`.
-pub(super) fn condition(
+pub(crate) fn condition(
     column: &str,
     value: &str,
     kind: SourceKind,

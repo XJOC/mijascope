@@ -93,6 +93,19 @@ pub(crate) fn is_session_name(name: &str) -> bool {
     name.eq_ignore_ascii_case("current_user")
 }
 
+/// The text of a column of whatever type. A document has none, and a cast alone
+/// would fail on the first.
+pub(crate) fn any_text(column: &str) -> String {
+    format!("TRY_CAST({column} AS varchar)")
+}
+
+/// Whether the page draws the text of a column as `marker`: without the blanks
+/// that fill a `char`.
+pub(crate) fn is_drawn_as(column: &str, marker: &str) -> String {
+    let text = any_text(column);
+    format!("{text} = {marker} OR (typeof({column}) LIKE 'char(%' AND rtrim({text}) = {marker})")
+}
+
 /// The text of a column, as near to what the page draws as the server writes it.
 pub(crate) fn text_of(column: &str, data_type: &str) -> String {
     match data_type {

@@ -11,6 +11,7 @@ use bi_engine::EngineError;
 use bi_engine::drill::RowsBy;
 use bi_engine::executor::{Execution, Format, Query, Status, execute_by};
 use bi_engine::explorer::check_db_name;
+use bi_engine::guard::linked_filters;
 use bi_engine::limits::QueryLimiter;
 use bi_engine::source::{SourceKind, Sources};
 use bi_engine::template::{VarKind, Variable};
@@ -191,6 +192,38 @@ async fn a_text_of_any_kind_stays_the_value_it_is() {
         let sql = "SELECT count(*) FROM orders WHERE note = {{odd}}";
         let none = with_filter(sql, "odd", VarKind::Text, odd).await;
         assert_eq!(none, json!([[0]]), "{odd:?}");
+    }
+}
+
+/// These servers refuse the sign that ends a statement in every editor.
+#[tokio::test]
+async fn a_query_may_end_with_its_sign_and_a_comment() {
+    for sql in [
+        "SELECT 7;",
+        "SELECT 7 ; -- one; two\n",
+        "SELECT 7 /* a; */; /* b */",
+    ] {
+        assert_eq!(rows(&run(sql).await), json!([[7]]), "{sql}");
+    }
+}
+
+#[tokio::test]
+async fn the_list_of_a_linked_filter_is_of_the_value_chosen_before_it() {
+    let keys = |column: &str| {
+        format!("SELECT DISTINCT {column} FROM marks WHERE {column} IS NOT NULL ORDER BY {column}")
+    };
+    for (parent, value, ids) in [
+        ("word", "true", json!([[1]])),
+        ("price", "47.10", json!([[1]])),
+        // The blanks that fill the column are not in the value.
+        ("code", "ab", json!([[1]])),
+        ("code", "a b", json!([[5]])),
+        ("code", "a", json!([])),
+        ("day", "2024-05-06", json!([[1], [4]])),
+    ] {
+        let linked = linked_filters(&keys(parent), &keys("id"), "memory.shop", kind()).unwrap();
+        let found = with_filter(&linked.child_sql, "parent", VarKind::Text, value).await;
+        assert_eq!(found, ids, "{parent} is {value}");
     }
 }
 

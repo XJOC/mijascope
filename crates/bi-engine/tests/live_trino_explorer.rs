@@ -262,7 +262,11 @@ async fn a_filter_finds_the_rows_that_hold_the_value() {
         ),
         ("customers", "id", "3", vec![3]),
         ("marks", "code", "abc", vec![2]),
+        // The blanks that fill the column are not in the text.
+        ("marks", "code", "ab", vec![1]),
         ("marks", "day", "2024-05-06", vec![1, 4]),
+        ("marks", "d", "80", vec![5]),
+        ("marks", "moment", "2024-05-06T07:08:09.5", vec![1]),
     ] {
         let mut query = table(name);
         query.filter = Some(Filter { column, value });

@@ -7,6 +7,7 @@ use crate::EngineError::{self, SqlUnsupported};
 use crate::dialect::quote;
 use crate::postgres;
 use crate::source::SourceKind;
+use crate::trino::dialect::is_drawn_as;
 
 /// Column names for the caller's catalog and access checks, without SQL quoting.
 #[derive(Debug, PartialEq, Eq)]
@@ -73,15 +74,17 @@ impl Source {
             .label
             .as_ref()
             .map_or_else(String::new, |name| format!(", {}", quote(name, kind)));
-        let mut parent = quote(parent, kind);
-        if kind.is_trino() {
-            // A text is not compared with a number there.
-            parent = format!("CAST({parent} AS varchar)");
-        }
+        let parent = quote(parent, kind);
         let bind = "{{parent}}";
+        let is_chosen = if kind.is_trino() {
+            // A text is not compared with a number there.
+            format!("({})", is_drawn_as(&parent, bind))
+        } else {
+            format!("{parent} = {bind}")
+        };
         format!(
             "SELECT DISTINCT {key}{label} FROM {table} WHERE {key} IS NOT NULL \
-             AND {parent} = {bind} ORDER BY {key}"
+             AND {is_chosen} ORDER BY {key}"
         )
     }
 }

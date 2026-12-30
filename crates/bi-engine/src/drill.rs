@@ -9,7 +9,7 @@ use crate::dialect::quote;
 use crate::source::SourceKind;
 use crate::template::Rendered;
 
-mod condition;
+pub(crate) mod condition;
 
 /// The alias of the wrapped query. A name the wrapper owns, so it cannot
 /// collide with one in the rows source, whose own aliases stay inside.

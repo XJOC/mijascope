@@ -110,7 +110,9 @@ fn trino_compares_the_text_of_the_parent_and_keeps_names_in_small_letters() {
     assert_eq!(
         out.sql,
         "SELECT DISTINCT \"city_id\" FROM \"branches\" WHERE \"city_id\" IS NOT NULL \
-         AND CAST(\"region_id\" AS varchar) =  'west'' OR 1=1 -- {{parent}}'  \
+         AND (TRY_CAST(\"region_id\" AS varchar) =  'west'' OR 1=1 -- {{parent}}'  \
+         OR (typeof(\"region_id\") LIKE 'char(%' \
+         AND rtrim(TRY_CAST(\"region_id\" AS varchar)) =  'west'' OR 1=1 -- {{parent}}' )) \
          ORDER BY \"city_id\""
     );
     assert_eq!(check_for(&out.sql, db, Trino), Ok(()));
