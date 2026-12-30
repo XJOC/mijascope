@@ -28,7 +28,7 @@ Sales by channel · Sample data · [Phone&nbsp;view](docs/assets/mobile-light.pn
 
 </div>
 
-## Lighter than Metabase
+## Faster to start, lighter to run
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/memory-en-dark.svg" />

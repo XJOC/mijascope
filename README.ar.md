@@ -28,7 +28,7 @@
 
 </div>
 
-## أخف من Metabase
+## أسرع تشغيلًا وأخف على الخادم
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/memory-ar-dark.svg" />
