@@ -79,7 +79,8 @@ const DATABASES = {
 
   cockroach: { ...pgBase, label: 'CockroachDB', image: 'cockroachdb/cockroach:v26.4.3', port: 26257, admin: ['owner', ROOT],
     env: { COCKROACH_DATABASE: 'shop', COCKROACH_USER: 'owner', COCKROACH_PASSWORD: ROOT },
-    command: ['start-single-node', '--accept-sql-without-tls'] },
+    command: ['start-single-node', '--accept-sql-without-tls'],
+    browserFix: [{ why: 'as the admin: ALTER ROLE reader SET allow_unsafe_internals = true', sql: ['ALTER ROLE reader SET allow_unsafe_internals = true'] }] },
   questdb: { ...pgBase, label: 'QuestDB', image: 'questdb/questdb:10.4.0', port: 8812, db: 'qdb', admin: ['admin', ROOT], column: 'ordered_at', money: 'm',
     env: { QDB_PG_USER: 'admin', QDB_PG_PASSWORD: ROOT, QDB_PG_READONLY_USER_ENABLED: 'true', QDB_PG_READONLY_USER: 'reader', QDB_PG_READONLY_PASSWORD: READ },
     create: ['CREATE TABLE IF NOT EXISTS orders (id INT, ordered_at TIMESTAMP, amount DECIMAL(10,2), city VARCHAR, paid BOOLEAN) TIMESTAMP(ordered_at) PARTITION BY MONTH WAL'],
@@ -99,7 +100,9 @@ const DATABASES = {
     create: ['CREATE TABLE IF NOT EXISTS orders (id INT NOT NULL, ordered_on DATE NOT NULL, amount DECIMAL(10,2) NOT NULL, city VARCHAR(40), paid BOOLEAN)'],
     accounts: ['CREATE ROLE reader', 'GRANT USAGE ON DATABASE materialize TO reader', 'GRANT USAGE ON SCHEMA materialize.public TO reader', 'GRANT USAGE ON CLUSTER quickstart TO reader', 'GRANT SELECT ON TABLE orders TO reader'],
     accountNote: 'role without a password: the image checks no passwords' },
-  cedardb: { ...pgBase, label: 'CedarDB', image: 'cedardb/cedardb:v2026-12-21', port: 5432, admin: ['admin', ROOT],
+  cedardb: { ...pgBase, label: 'CedarDB', image: 'cedardb/cedardb:v2026-12-21', port: 5432, admin: ['admin', ROOT], reader: ['admin', ROOT], accounts: [],
+    accountNote: 'the superuser: the Community edition refuses GRANT without a licence',
+    tries: [`CREATE USER reader WITH PASSWORD '${READ}'`, 'GRANT SELECT ON orders TO reader'],
     env: { CEDAR_USER: 'admin', CEDAR_PASSWORD: ROOT, CEDAR_DB: 'shop' } },
   'greptime-pg': { ...greptime, kind: 'postgres', port: 4003, schema: 'shop' },
   timescale: { ...pgBase, label: 'TimescaleDB', image: 'timescale/timescaledb:2.32.3-pg18', port: 5432, admin: ['postgres', ROOT],
@@ -142,7 +145,8 @@ function run([user, password], statement) {
   return docker(args, statement);
 }
 const admin = statement => run(db.admin, statement);
-const why = error => short(error.stderr || error.stdout || error.message);
+// Materialize greets every connection with a NOTICE before its error.
+const why = error => { const text = String(error.stderr || error.stdout || error.message); return short(text.slice(Math.max(0, text.indexOf('ERROR')))); };
 const count = () => Number(admin(`SELECT COUNT(*) FROM ${db.table}`).split('\n').pop());
 
 async function retried(statement, seconds) {
@@ -175,6 +179,9 @@ let version = 'unknown';
 try { version = short(admin('SELECT version()'), 200); } catch (error) { version = why(error); }
 out(`INFO ${db.label} image ${db.image}; SELECT version(): ${version}`);
 out(`INFO account: ${db.accountNote ?? 'read-only user with SELECT grants'}`);
+for (const statement of db.tries ?? []) {
+  try { admin(statement); out(`INFO accepted: ${statement.replace(READ, '***')}`); } catch (error) { out(`INFO refused: ${statement.replace(READ, '***')} -> ${short(why(error), 200)}`); }
+}
 // The account a reader is told to make, tried with the database's own client.
 try {
   out(`INFO the reader account counts ${run(db.reader, `SELECT COUNT(*) FROM ${db.table}`)} rows with the database's own client`);
@@ -189,7 +196,6 @@ try {
 
 // ---- the statements MijaScope sends, tried one at a time with the client ----
 function probes() {
-  const client = db.client === 'mysql' || db.kind === 'mysql';
   const list = db.kind === 'mysql'
     ? [
       `SET sql_mode=(SELECT CONCAT(@@sql_mode, ',NO_ENGINE_SUBSTITUTION')),NAMES 'utf8mb4'; SELECT CONCAT('sql_mode=[', @@SESSION.sql_mode, ']')`,
@@ -206,20 +212,28 @@ function probes() {
       `SELECT c.relname::text, a.attname::text, rc.relname::text, ra.attname::text FROM pg_catalog.pg_constraint k JOIN pg_catalog.pg_class c ON c.oid = k.conrelid JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace JOIN pg_catalog.pg_class rc ON rc.oid = k.confrelid JOIN pg_catalog.pg_namespace rn ON rn.oid = rc.relnamespace CROSS JOIN LATERAL unnest(k.conkey, k.confkey) WITH ORDINALITY AS u(num, refnum, ord) JOIN pg_catalog.pg_attribute a ON a.attrelid = k.conrelid AND a.attnum = u.num JOIN pg_catalog.pg_attribute ra ON ra.attrelid = k.confrelid AND ra.attnum = u.refnum WHERE k.contype = 'f' AND n.nspname = '${db.schema}' AND rn.nspname = '${db.schema}' ORDER BY c.relname, k.conname, u.ord LIMIT 5001`,
     ];
   for (const statement of list) {
-    const args = client && db.kind === 'mysql'
-      ? ['exec', '-i', 'cli', 'timeout', '60', 'mariadb', '--skip-ssl', '--default-character-set=utf8mb4', '--column-type-info', '-h127.0.0.1', `-P${port}`, `-u${db.admin[0]}`, ...(db.admin[1] ? [`-p${db.admin[1]}`] : []), '-N', '-B', db.schema]
-      : null;
+    // GreptimeDB is filled over MySQL, so its PostgreSQL port needs a client of its own.
+    const other = db.kind === 'postgres' && db.client === 'mysql';
     try {
-      const said = args ? docker(args, statement) : run(db.admin, statement);
-      // With --column-type-info each column is described; keep name, type and flags.
-      const columns = [...said.matchAll(/Field +\d+: +`([^`]*)`[\s\S]*?Type: +(\S+)[\s\S]*?Flags: *([^\n]*)/g)].map(m => `${m[1]}:${m[2]}${/UNSIGNED/.test(m[3]) ? ' unsigned' : ''}${/BINARY/.test(m[3]) ? ' binary' : ''}`);
-      out(`PROBE ok  ${short(statement, 110)} -> ${columns.length ? columns.join(', ') : short(said, 200)}`);
-    } catch (error) { out(`PROBE ERR ${short(statement, 110)} -> ${short(why(error).replace(/^-+ .* -+ /, ''), 260)}`); }
+      const said = other
+        ? docker(['run', '--rm', '-i', '--network', 'host', '-e', `PGPASSWORD=${db.admin[1]}`, 'postgres:18', 'psql', '-h', '127.0.0.1', '-p', String(port), '-U', db.admin[0], '-d', db.db, '-v', 'ON_ERROR_STOP=1', '-At'], statement)
+        : run(db.admin, statement);
+      out(`PROBE ok  ${short(statement, 110)} -> ${short(said, 200)}`);
+    } catch (error) { out(`PROBE ERR ${short(statement, 110)} -> ${short(why(error).replace(/-------------- .* -------------- /, ''), 260)}`); }
   }
 }
 
 // ---- the relay that records what the database says ----
 const heard = [];
+const shapes = new Set();
+// A column definition: six length-prefixed strings, then charset, length, type and flags.
+function shape(body, statement) {
+  let at = 0;
+  const strings = Array.from({ length: 6 }, () => { const length = body[at]; const text = body.toString('utf8', at + 1, at + 1 + length); at += 1 + length; return text; });
+  const [charset, type, flags] = [body.readUInt16LE(at + 1), body[at + 7], body.readUInt16LE(at + 8)];
+  const name = { 1: 'TINY', 3: 'LONG', 8: 'LONGLONG', 15: 'VARCHAR', 246: 'DECIMAL', 252: 'BLOB', 253: 'VAR_STRING', 254: 'STRING' }[type] ?? `type ${type}`;
+  shapes.add(`${/FROM information_schema\.(\w+)/.exec(statement)?.[1]}.${strings[4]} ${name}${flags & 32 ? ' UNSIGNED' : ''}${charset === 63 && type >= 249 ? ' binary' : ''}`);
+}
 const hear = text => { heard.push(short(text, 500)); if (heard.length > 60) heard.shift(); };
 function packets(onPacket) {
   let held = Buffer.alloc(0);
@@ -246,6 +260,7 @@ function relayMysql(client, server) {
         body.writeUInt16LE(body.readUInt16LE(at) & ~0x0800, at);
       }
     }
+    if (body.length > 4 && body.toString('latin1', 0, 4) === '\u0003def' && /information_schema/.test(last)) shape(body, last);
     if (body[0] === 0xff) {
       const state = body[3] === 0x23 ? body.toString('utf8', 4, 9) : '';
       hear(`${short(last, 260)} -> ERROR ${body.readUInt16LE(1)} ${state}: ${body.toString('utf8', state ? 9 : 3)}`);
@@ -338,6 +353,7 @@ async function diagnose(replay) {
   try {
     relay ??= await must('POST', '/admin/projects', projectBody('relay', true));
     heard.length = 0;
+    shapes.clear();
     await sleep(1100);
     const since = new Date().toISOString();
     const again = await replay(relay.id);
@@ -345,7 +361,7 @@ async function diagnose(replay) {
     const log = spawnSync('docker', ['logs', '--since', since, 'app'], { encoding: 'utf8' });
     const warnings = `${log.stdout}${log.stderr}`.replace(/\u001b\[[0-9;]*m/g, '').split('\n').filter(l => /WARN|ERROR|refused|could not/.test(l)).map(l => short(l.replace(/^\S+\s+/, ''), 240));
     const said = [...new Set(heard)].slice(-4);
-    return `${said.length ? `; the database said: ${said.join(' || ')}` : '; the database sent no error'}${warnings.length ? `; MijaScope log: ${[...new Set(warnings)].slice(-3).join(' | ')}` : ''}${again.ok ? ' (the same request through the relay, without TLS, succeeded)' : ''}`;
+    return `${said.length ? `; the database said: ${said.join(' || ')}` : `; the database sent no error${shapes.size ? `; column types it sent: ${[...shapes].join(', ')}` : ''}`}${warnings.length ? `; MijaScope log: ${[...new Set(warnings)].slice(-3).join(' | ')}` : ''}${again.ok ? ' (the same request through the relay, without TLS, succeeded)' : ''}`;
   } catch (error) {
     return `; no diagnosis: ${short(error.message)}`;
   }
@@ -423,7 +439,9 @@ if (connected) {
     try { for (const statement of fix.sql) admin(statement); } catch (error) { out(`INFO correction "${fix.why}" was refused: ${why(error)}`); continue; }
     // A save closes the pool, so the next request opens a new session.
     project = await must('PUT', `/admin/projects/${project.id}`, projectBody('shop', false));
-    await step(STEP[2], async () => `after correction: ${fix.why}; ${await browse()}`);
+    await step(STEP[2], async () => {
+      try { return `after correction: ${fix.why}; ${await browse()}`; } catch (error) { throw new Error(`still after the correction "${fix.why}": ${error.message}`); }
+    });
   }
 
   // ---- 3: plain SQL ----
@@ -568,15 +586,31 @@ if (connected && db.kind === 'mysql') {
       return `ready question "${label}" clicked and saved, 12 right months; its SQL: ${short(saved.sql_query, 300)}`;
     } catch (error) {
       await page.screenshot({ path: `results/${id}-builder.png` });
-      throw new Error(`${short(error.message, 300)}; the screen says: ${short(await page.locator('body').innerText(), 500)}`);
+      throw new Error(`${verdict[STEP[2]] === 'FAIL' ? 'the builder starts from the table list, which fails as in step 2; ' : ''}${short(error.message, 120)}; the screen says: ${short(await page.locator('body').innerText(), 500)}`);
     }
   });
 }
 await browser?.close();
 
+// Were a write ever to pass MijaScope's own check, does the session it opens stop it?
+if (connected) {
+  const readOnly = db.kind === 'mysql' ? 'SET SESSION TRANSACTION READ ONLY' : 'SET default_transaction_read_only = on';
+  const write = oneRow(997, db.column);
+  try {
+    const before = count();
+    try { admin(`${readOnly}; ${write}`); } catch (error) { out(`INFO the database itself refuses a write after "${readOnly}": ${short(why(error), 200)}`); }
+    await sleep(1500);
+    for (const statement of db.afterInsert ?? []) admin(statement);
+    if (count() !== before) {
+      out(`INFO after "${readOnly}" the database STILL WRITES: only MijaScope's SQL check and the account's grants stand`);
+      try { admin(`DELETE FROM ${db.table} WHERE ${KEY} = 997`); } catch (error) { out(`INFO could not remove that row: ${short(why(error), 200)}`); }
+    }
+  } catch (error) { out(`INFO the session read-only check did not run: ${short(why(error), 200)}`); }
+}
+
 if (verdict[STEP[1]] === 'FAIL' || verdict[STEP[2]] === 'FAIL') probes();
-if (verdict[STEP[1]] === 'FAIL' && db.kind === 'postgres') {
-  const seen = spawnSync('bash', ['-c', `echo | timeout 20 openssl s_client -starttls postgres -connect 127.0.0.1:${port} 2>/dev/null | openssl x509 -noout -text | grep -E 'Version:|Signature Algorithm|Subject:' | head -3`], { encoding: 'utf8' });
+if (db.kind === 'postgres' && (verdict[STEP[1]] === 'FAIL' || db.corrections?.some(c => c.params))) {
+  const seen = spawnSync('bash', ['-c', `echo | timeout 20 openssl s_client -starttls postgres -connect 127.0.0.1:${port} 2>/dev/null | openssl x509 -noout -text | grep -E 'Version:|Signature Algorithm|Issuer:|Subject:|X509v3' | head -8`], { encoding: 'utf8' });
   out(`INFO the server's TLS certificate: ${short(seen.stdout) || 'none offered'}`);
 }
 
