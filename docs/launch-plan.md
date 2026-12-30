@@ -4,23 +4,25 @@
 
 ## الرسالة
 
-> **Dashboards in 18 MB.** A light, open-source alternative to Metabase.
+> **Your company's numbers, without the wait.** Connect your database, build a dashboard, and share it with your whole team. MijaScope is free and open source, and a $5-a-month server is enough to run it.
 
-> **لوحات بياناتك في 18 ميجا.** بديل خفيف مفتوح المصدر عن Metabase، بواجهة عربية كاملة.
+> **أرقام شركتك بلا انتظار.** اربط قاعدة بياناتك، وابنِ لوحتك، وشاركها مع من تشاء من فريقك. مِجهَر مجاني ومفتوح المصدر، ويكفي لتشغيله خادم بخمسة دولارات في الشهر.
+
+غيّرناها في ٣٠ ديسمبر بملاحظة المالك: كانت «لوحات بياناتك في 18 ميجا»، ولا يفهمها من لم يجرّب أداة مثل Metabase. نبدأ بما يكسبه القارئ، ثم نقول إنه مجاني وخفيف، ونذكر Metabase بعد ذلك لمن يعرفه.
 
 نثبتها بثلاثة أشياء، ولا ننشر رقمًا من خارج صفحتي المقارنة: [مع Metabase](metabase-comparison.ar.md)، و[مع أربع أدوات](dashboard-tools-compared.ar.md):
 
-1. يعمل على خادم بذاكرة 1 GB، حيث نفدت ذاكرة Metabase.
-2. حجم التنزيل وأول تشغيل والذاكرة، مقيسة على أجهزة نظيفة وبطريقة يستطيع أي شخص تكرارها.
+1. يعمل على خادم بذاكرة 1 GB، حيث نفدت ذاكرة Metabase. ويؤجَّر خادم كهذا بنحو خمسة دولارات في الشهر.
+2. أول تشغيل والذاكرة وحجم التنزيل، مقيسة على أجهزة نظيفة وبطريقة يستطيع أي شخص تكرارها.
 3. واجهة عربية مصمّمة من اليمين إلى اليسار.
 
-لا نقول إن لوحاتنا أو استعلاماتنا أسرع من Metabase، لأننا لم نقس ذلك. ونذكر ما يتفوّق فيه Metabase قبل أن يسألنا أحد.
+لا نقول إن لوحاتنا أو استعلاماتنا أسرع من Metabase قبل أن نقيسها. ونذكر ما يتفوّق فيه Metabase قبل أن يسألنا أحد. وفي قوائم GitHub نكتب وصفًا لا شعارًا، لأن مشرفيها يرفضون ما يشبه الإعلان.
 
 ## الترتيب
 
 | | الخطوة | متى |
 | --- | --- | --- |
-| ١ | رسالة واحدة في الموقع وصفحتي المشروع، وصفحة عربية تقرؤها محركات البحث | ٢٩ ديسمبر |
+| ١ | رسالة واحدة في الموقع وصفحتي المشروع، وصفحة عربية تقرؤها محركات البحث | ٢٩ ديسمبر، وتغيّرت الرسالة في ٣٠ ديسمبر |
 | ٢ | أول دخول ناجح لمن يفتح مِجهَر بعنوان خادمه بلا HTTPS | ٢٩ ديسمبر، في [٢٫٢٠٫١](releases/v2.20.1.md) |
 | ٣ | صفحة «مِجهَر أم Metabase؟» في الموقع بلغتين، لمن يبحث عن بديل خفيف أو عن تشغيل Metabase على خادم صغير. لا يجد اليوم إلا شكاوى وصفحات استضافة | ٢٩ ديسمبر |
 | ٤ | [قياس خمس أدوات لوحات](dashboard-tools-compared.md) على الخوادم نفسها، بسكربت يستطيع أي شخص تشغيله. بهذا عرّف ripgrep نفسه، ولم نجد مقارنة منشورة تقيس هذه الأدوات. الإنجليزية أولًا | ٣٠ ديسمبر، في [الموقع](https://mijascope.pages.dev/compare/) |
@@ -60,7 +62,9 @@
 | awesome-mlops وawesome-rust-apps | أُرسل [الأول](https://github.com/kelvins/awesome-mlops/pull/407) و[الثاني](https://github.com/jaywcjlove/awesome-rust-apps/pull/130) في ٣٠ ديسمبر |
 | نشرات صينية: OpenGithubs وruanyf وHelloGitHub | أُرسلت [الأولى](https://github.com/OpenGithubs/weekly/pull/564) و[الثانية](https://github.com/ruanyf/weekly/issues/16520) و[الثالثة](https://github.com/521xueweihan/HelloGitHub/issues/5545) في ٣٠ ديسمبر. نعطي قرّاءها رابط GitHub، لأن عنوان موقعنا يتعثر كثيرًا في الصين |
 | [awesome-postgres](https://github.com/dhamaniasad/awesome-postgres) | يشترط أداة معروفة ومستعملة، فنؤجله |
-| [OpenAlternative](https://openalternative.co/submit) | يظهر في بحث من يريد بديلًا عن Metabase. يحتاج إلى دخول المالك بحسابه، ولا تظهر شروطه قبل الدخول |
+| [LibHunt](https://www.libhunt.com/r/mijhar) | قُبل في ٣٠ ديسمبر، ويظهر فيه MijaScope بجانب Metabase |
+| [DevHunt](https://devhunt.org) | في الطابور المجاني منذ ٣٠ ديسمبر، وأمامه أكثر من ١٣ ألف أداة. الدور السريع بمال، فلا ننتظر منه شيئًا |
+| [OpenAlternative](https://openalternative.co/submit) | يشترط ٢٥٠ نجمة لمشروع عمره أقل من ستة أشهر، ونطاقًا يخص المنتج. نؤجله |
 | [awesome-selfhosted](https://github.com/awesome-selfhosted/awesome-selfhosted-data) | يقبل مشروعًا مضت أربعة أشهر على أول إصدار له. ويكتب طلبه شخص بنفسه، فلا نجهّز نصه بالذكاء الاصطناعي. موعدنا من ٨ أبريل ٢٠٢٧ بيد المالك |
 | [awesome-sqlite](https://github.com/planetopendata/awesome-sqlite) | يقبل الجديد بلا شروط. نرسل إليه بعد إصدار يبني الأسئلة على SQLite |
 | [awesome-data-engineering](https://github.com/igorbarinov/awesome-data-engineering) | يشترط مشروعًا مضى عليه ٣٠ يومًا، وله إصدارات بسجل تغييرات. موعدنا من ٦ يناير ٢٠٢٧ |
@@ -76,9 +80,17 @@
 | الجهة | الحال |
 | --- | --- |
 | DoltHub | [عرضت](https://github.com/dolthub/docs-2/pull/310) في ٣٠ ديسمبر أن تكتب عنا مقالًا في مدونتها ثم تربطه من توثيقها، ودعت المالك إلى Discord ليعرّف بنفسه. أرسلنا لوحة على تاريخ قاعدة Dolt بصورتها واستعلاماتها وسكربتها، ولها [صفحة في موقعنا](https://mijascope.pages.dev/dolt/) |
-| Percona | مقال جاهز لمدونة مجتمعهم: كم تأخذ أداة اللوحات من ذاكرة خادم MySQL. يحتاج إلى موافقة المالك على رخصة النص CC BY 4.0 وقواعد السلوك |
-| توثيق MariaDB | صفحة جاهزة بعد تجربة الإصدار المنشور. ترسل بلا توقيع حين يوافق المالك على رخصتها BSD، وقد دمج مشرفهم أربع أدوات مشابهة في ٢٨ ديسمبر |
-| توثيق YugabyteDB | صفحة جاهزة بعد تجربة الإصدار المنشور. يشترط أن يوقّع المالك اتفاقية المساهمين |
+| Percona | [أُرسل](https://github.com/percona/community/pull/1404) في ٣٠ ديسمبر إلى مدونة مجتمعهم مقال: كم تأخذ أداة اللوحات من ذاكرة خادم MySQL |
+| توثيق MariaDB | [أُرسلت](https://github.com/mariadb-corporation/mariadb-docs/pull/1935) صفحتنا في ٣٠ ديسمبر بعد تجربة الإصدار المنشور. وقد دمج مشرفهم أربع أدوات مشابهة في ٢٨ ديسمبر |
+| توثيق YugabyteDB | [أُرسلت](https://github.com/yugabyte/yugabyte-db/pull/42117) صفحتنا في ٣٠ ديسمبر بعد تجربة الإصدار المنشور. لا تُراجع قبل توقيع اتفاقية المساهمين |
+
+وجرّبنا الإصدار ٢٫٢٠٫٢ في ٣٠ ديسمبر على ١٧ قاعدة أخرى تتكلم لغة MySQL أو PostgreSQL، [في تشغيل واحد](https://github.com/XJOC/mijhar/actions/runs/52687448851):
+
+- نجحت الخطوات كلها على OceanBase وVitess وTimescaleDB وParadeDB وCitus.
+- نجح بعضها على TiDB وMatrixOne وApache Doris وCockroachDB وCedarDB.
+- لم يتصل بـStarRocks وDatabend وGreptimeDB وQuestDB وCrateDB وRisingWave وMaterialize.
+
+لا نكتب إلى أصحاب قاعدة قبل أن تنجح الخطوات كلها عليها. وتوثيق CrateDB يمنع الطلبات المكتوبة بالذكاء الاصطناعي، فلا نرسل إليه.
 
 ## حساب X
 
@@ -95,6 +107,7 @@
 - نقرأ قواعد كل مجتمع قبل المشاركة، ولا نطلب تصويتًا، ونفصح عن صلتنا بالمشروع.
 - يمنع [Hacker News](https://news.ycombinator.com/newsguidelines.html) النص المولّد والنشر الآلي. يكتب المالك منشوره بنفسه، ونجهّز له الحقائق وإجابات الأسئلة المتوقعة.
 - لا نطلب بيانات أي فريق أو مفاتيحه عند المساعدة في النقل.
+- [dev.to](https://dev.to/devteam/guidelines-for-ai-assisted-articles-on-dev-17n6) لا يقبل أن يروّج مقال كُتب بمساعدة الذكاء الاصطناعي لمنتج كاتبه، ولا تعليقات مكتوبة به. ننشر فيه درسًا يفيد القارئ، بلا إعلان.
 - نفصح عن استعمال الذكاء الاصطناعي حيث يُطلب ذلك. [r/opensource](https://helpnetsecurity.com/2026/10/26/reddit-r-opensource-ai-ban) مغلق لنا، فهو يمنع منذ أكتوبر أي مشروع استعمله، ويشترط عمر سنة.
 - مجتمع selfhosted في Lemmy [يقبل هذه المشاريع](https://lemmy.world/post/49151085) بوسم `[AIP]` وبيان المراحل التي استُعمل فيها الذكاء الاصطناعي، من [حساب عمره ٣٠ يومًا](https://lemmy.world/post/48725669).
 - لم نقرأ قواعد r/selfhosted بعد، فلا ننشر فيه قبل قراءتها.
