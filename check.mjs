@@ -65,6 +65,16 @@ try {
   await page.getByText('the connection works').waitFor();
   check('MijaScope connects with the limited account', true);
 
+  // Which card, if any, does this release refuse? One draft of one card each.
+  const whole = JSON.parse(readFileSync('glpi.json', 'utf8'));
+  for (const question of whole.questions) {
+    const alone = {
+      ...whole, dashboard: { ...whole.dashboard, folder_id: 1 }, questions: [{ ...question, folder_id: 1, project_id: 1 }],
+      placements: [{ ...whole.placements.find((p) => p.question_ref === question.ref), position: 0 }],
+    };
+    const answer = await context.request.post(`${ORIGIN}/api/v1/admin/drafts/preview`, { data: alone, headers: { origin: ORIGIN } });
+    check(`the draft preview accepts the card "${question.ref}"`, answer.ok(), `${answer.status()}`);
+  }
   await page.goto(ORIGIN);
   await page.getByRole('button', { name: 'New', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Import a dashboard draft' }).click();

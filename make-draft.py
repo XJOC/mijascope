@@ -37,24 +37,40 @@ def week_of(column):
 
 
 # The weekly chart shows at most 26 weeks of the period and stops before the running
-# week, unless the chosen period lies inside that week.
+# week, unless the chosen period lies inside that week. The bounds are worked out in
+# steps: written as one expression they nest too deeply for MijaScope to accept.
 END = "CAST(COALESCE(NULL [[, {{end}}]], CURDATE()) AS DATE)"
 START = "CAST(COALESCE(NULL [[, {{start}}]], '1970-01-02') AS DATE)"
 MONDAY = week_of("CURDATE()")
-CHART_NEXT = f"IF({END} >= CURDATE() AND {START} < {MONDAY}, {MONDAY}, DATE_ADD({END}, INTERVAL 1 DAY))"
-LAST_WEEK = week_of(f"DATE_SUB({CHART_NEXT}, INTERVAL 1 DAY)")
-CHART_FIRST = f"GREATEST({START}, DATE_SUB({LAST_WEEK}, INTERVAL 25 WEEK))"
-IN_CHART = "t.{column} >= " + CHART_FIRST + " AND t.{column} < " + CHART_NEXT
-TREND = f"""WITH RECURSIVE weeks AS (
-  SELECT {week_of(CHART_FIRST)} AS week_start
+
+
+def per_week(column, cards):
+    return (f"SELECT {week_of('t.' + column)} AS week_start, COUNT(*) AS n FROM glpi_tickets AS t "
+            f"JOIN shown AS s ON t.{column} >= s.first_day AND t.{column} < s.next_day WHERE {cards} GROUP BY 1")
+
+
+TREND = f"""WITH RECURSIVE chosen AS (
+  SELECT {START} AS start_day, {END} AS end_day
+),
+upto AS (
+  SELECT start_day, IF(end_day >= CURDATE() AND start_day < {MONDAY}, {MONDAY}, DATE_ADD(end_day, INTERVAL 1 DAY)) AS next_day FROM chosen
+),
+latest AS (
+  SELECT start_day, next_day, DATE_SUB(next_day, INTERVAL 1 DAY) AS last_day FROM upto
+),
+shown AS (
+  SELECT GREATEST(start_day, DATE_SUB({week_of('last_day')}, INTERVAL 25 WEEK)) AS first_day, next_day FROM latest
+),
+weeks AS (
+  SELECT {week_of('first_day')} AS week_start, next_day FROM shown
   UNION ALL
-  SELECT DATE_ADD(week_start, INTERVAL 7 DAY) FROM weeks WHERE DATE_ADD(week_start, INTERVAL 7 DAY) < {CHART_NEXT}
+  SELECT DATE_ADD(week_start, INTERVAL 7 DAY), next_day FROM weeks WHERE DATE_ADD(week_start, INTERVAL 7 DAY) < next_day
 ),
 opened AS (
-  SELECT {week_of('t.date')} AS week_start, COUNT(*) AS n FROM glpi_tickets AS t WHERE {OPENED} AND {IN_CHART.format(column='date')} GROUP BY 1
+  {per_week('date', OPENED)}
 ),
 solved AS (
-  SELECT {week_of('t.solvedate')} AS week_start, COUNT(*) AS n FROM glpi_tickets AS t WHERE {SOLVED} AND {IN_CHART.format(column='solvedate')} GROUP BY 1
+  {per_week('solvedate', SOLVED)}
 )
 SELECT CAST(w.week_start AS CHAR) AS `Week`, COALESCE(o.n, 0) AS `Opened`, COALESCE(s.n, 0) AS `Solved`
 FROM weeks AS w
