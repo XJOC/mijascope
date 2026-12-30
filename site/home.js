@@ -81,18 +81,8 @@ function selectCity(index) {
 }
 
 async function copyCommand() {
-  const code = $("code");
-  try {
-    await navigator.clipboard.writeText(code.textContent);
-    $("#notice").textContent = t("Command copied.", "نُسخ الأمر.");
-  } catch {
-    const range = document.createRange();
-    range.selectNodeContents(code);
-    const selection = getSelection();
-    selection.removeAllRanges();
-    selection.addRange(range);
-    $("#notice").textContent = t("Copy the selected command manually.", "انسخ الأمر المحدّد يدويًا.");
-  }
+  $("#notice").textContent = await copy($("code")) ? t("Command copied.", "نُسخ الأمر.")
+    : t("Copy the selected command manually.", "انسخ الأمر المحدّد يدويًا.");
 }
 
 // The film is an animated picture that plays once. A new address starts it from the beginning.

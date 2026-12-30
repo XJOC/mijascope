@@ -190,7 +190,10 @@ td { white-space: nowrap; }
 td strong { display: block; font-size: var(--copy); }
 td span { display: inline-block; font-size: .875rem; }
 :is(th, td):last-child { padding-inline-end: 0; }
-pre { max-width: 60rem; white-space: pre-wrap; margin: var(--l) 0; padding: var(--l) var(--xl); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+/* The code scrolls instead of wrapping, because the indentation of YAML carries its meaning. */
+pre { flex: 1; min-width: 0; margin: 0; overflow-x: auto; }
+.article .command { flex-direction: row; max-width: 60rem; margin-block: var(--l); background: var(--panel); }
+.article .command button { min-width: 5.5rem; min-height: 44px; padding: var(--xs) var(--l); }
 .missing { display: grid; gap: var(--space); padding-block: var(--space); }
 .missing p { margin-block-start: var(--m); }
 .missing .button { width: fit-content; margin-block-start: var(--xl); }
@@ -221,6 +224,8 @@ footer .brand { margin-inline-end: auto; }
   .measured ul { grid-template-columns: 1fr; margin-block: var(--xl); }
   .ready ul { grid-template-columns: 1fr; }
   .command { padding: var(--l); }
+  .article .command { flex-direction: column; }
+  pre { width: 100%; }
   th, td { padding-inline-end: var(--s); font-size: var(--small); }
   footer.row { gap: var(--s) var(--l); }
   footer .brand { width: 100%; }

@@ -74,7 +74,10 @@ function block(text) {
     // The question of the title keeps a line of its own.
     return `<h${level}>${level === 1 ? inline(title).replace(/([?؟]) /, '$1<br>') : inline(title)}</h${level}>`;
   }
-  if (text.startsWith('```')) return `<pre dir="ltr"><code>${plain(lines.slice(1, -1).join('\n'))}</code></pre>`;
+  if (text.startsWith('```')) {
+    // A wide command scrolls inside its box, and the keyboard has to reach it to scroll.
+    return `<div class="command"><pre dir="ltr" tabindex="0"><code>${plain(lines.slice(1, -1).join('\n'))}</code></pre></div>`;
+  }
   if (lines.every(line => line.startsWith('- '))) {
     return `<ul>${lines.map(line => `<li>${inline(line.slice(2))}</li>`).join('')}</ul>`;
   }

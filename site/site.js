@@ -26,6 +26,35 @@ function theme(mode) {
   root.dispatchEvent(new Event("palette"));
 }
 
+// Where the browser refuses the clipboard, the text is left selected for the reader to copy.
+async function copy(code) {
+  try {
+    await navigator.clipboard.writeText(code.textContent);
+    return true;
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(code);
+    const selection = getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    return false;
+  }
+}
+
+// The commands of an article are there to be run.
+for (const code of document.querySelectorAll(".article pre code")) {
+  const button = document.createElement("button");
+  const name = t("Copy", "نسخ");
+  button.className = "button";
+  button.textContent = name;
+  button.setAttribute("aria-live", "polite");
+  button.onclick = async () => {
+    button.textContent = await copy(code) ? t("Copied", "نُسخ") : t("Selected", "حُدّد");
+    setTimeout(() => { button.textContent = name; }, 2000);
+  };
+  code.closest(".command").append(button);
+}
+
 function menu(open) {
   $("#menu").setAttribute("aria-expanded", String(open));
 }
