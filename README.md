@@ -28,14 +28,14 @@ Sales by channel · Sample data · [Phone&nbsp;view](docs/assets/mobile-light.pn
 
 </div>
 
-## Faster to start, lighter to run
+## Faster and lighter than Metabase
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/memory-en-dark.svg" />
   <img src="docs/assets/memory-en-light.svg" width="560" alt="Memory at rest, before connecting any data: MijaScope 17 MB, Grafana 794 MB, Superset 1,023 MB, Metabase 1,932 MB, Redash 3,068 MB" />
 </picture>
 
-On a server with 1 GB of memory, the [$5-a-month](docs/metabase-comparison.md#on-a-server-with-1-or-2-gb-of-memory) kind, MijaScope was ready in under half a second. Metabase and Redash did not start there in any of five runs. The download is 18 MB, against 867 MB for Metabase.
+The same dashboard, on a first visit over a 10 Mbit/s connection, was ready after [2.1 seconds in MijaScope and 3.7 in Metabase](docs/metabase-comparison.md#what-we-measured). On a server with 1 GB of memory, the [$5-a-month](docs/metabase-comparison.md#on-a-server-with-1-or-2-gb-of-memory) kind, MijaScope started in under half a second. Metabase and Redash did not start there in any of five runs.
 
 [How we measured the five tools, and what each one does better](docs/dashboard-tools-compared.md) · [More on Metabase](docs/metabase-comparison.md)
 

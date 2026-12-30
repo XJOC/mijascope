@@ -28,14 +28,14 @@
 
 </div>
 
-## أسرع تشغيلًا وأخف على الخادم
+## أسرع من Metabase وأخف
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/memory-ar-dark.svg" />
   <img src="docs/assets/memory-ar-light.svg" width="560" alt="الذاكرة عند الخمول، قبل وصل أي قاعدة: مِجهَر 17 ميجابايت، وGrafana 794، وSuperset 1,023، وMetabase 1,932، وRedash 3,068" />
 </picture>
 
-على خادم بذاكرة 1 جيجابايت، ويؤجَّر [بنحو خمسة دولارات في الشهر](docs/metabase-comparison.ar.md#على-خادم-بذاكرة-1-أو-2-جيجابايت)، كان مِجهَر جاهزًا خلال أقل من نصف ثانية. ولم يعمل عليه Metabase وRedash في أي من خمس جولات. وحجم تنزيل مِجهَر 18 ميجابايت، وMetabase 867.
+فتحنا اللوحة نفسها أول مرة على اتصال بسرعة 10 ميجابت، فجهزت بعد [2.1 ثانية في مِجهَر و3.7 في Metabase](docs/metabase-comparison.ar.md#ماذا-قسنا). وعلى خادم بذاكرة 1 جيجابايت، ويؤجَّر [بنحو خمسة دولارات في الشهر](docs/metabase-comparison.ar.md#على-خادم-بذاكرة-1-أو-2-جيجابايت)، كان مِجهَر جاهزًا خلال أقل من نصف ثانية. ولم يعمل عليه Metabase وRedash في أي من خمس جولات.
 
 [كيف قسنا الأدوات الخمس، وما تتفوّق فيه كل أداة](docs/dashboard-tools-compared.ar.md) · [التفصيل عن Metabase](docs/metabase-comparison.ar.md)
 
