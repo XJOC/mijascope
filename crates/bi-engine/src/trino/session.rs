@@ -15,6 +15,7 @@ use tokio::time::{Instant, sleep, timeout, timeout_at};
 use crate::EngineError;
 use crate::http::{self, Address};
 use crate::source::SourceKind;
+use crate::template::{comment_end, quoted_end};
 use crate::trino::dialect::place;
 
 /// Where a query is sent to.
@@ -149,6 +150,22 @@ impl Inner {
     }
 }
 
+/// A query without the `;` after it, which these servers do not take. The guard
+/// lets nothing but comments stand behind one.
+fn without_end(sql: &str) -> &str {
+    let mut at = 0;
+    while let Some(byte) = sql.as_bytes().get(at) {
+        if *byte == b';' {
+            break;
+        }
+        // Both kinds cut a text at the same places.
+        let kind = SourceKind::Trino;
+        let end = quoted_end(sql, at, kind).or_else(|| comment_end(sql, at, kind));
+        at = end.unwrap_or(at + 1);
+    }
+    sql.get(..at).unwrap_or(sql).trim_end()
+}
+
 /// Only a request with a streamed body cannot be copied.
 fn copy(request: &Request) -> Result<Request, EngineError> {
     request.try_clone().ok_or(EngineError::Unavailable)
@@ -172,9 +189,7 @@ impl Session {
     /// Sends a query and waits for the first document.
     pub(super) async fn start(&self, sql: &str) -> Result<Response, EngineError> {
         let mut request = copy(&self.client.0.request)?;
-        // These servers take no statement end.
-        let sql = sql.trim_end_matches(|c: char| c.is_whitespace() || c == ';');
-        *request.body_mut() = Some(sql.to_owned().into());
+        *request.body_mut() = Some(without_end(sql).to_owned().into());
         self.client.0.send(&request).await
     }
 
@@ -288,6 +303,23 @@ mod tests {
             ("reader", "hive.مبيعات"),
         ] {
             assert!(open(8080, user, None, db_name).is_none(), "{db_name}");
+        }
+    }
+
+    #[test]
+    fn a_query_is_sent_without_the_sign_that_ends_it() {
+        for (sql, sent) in [
+            ("SELECT 1", "SELECT 1"),
+            ("SELECT 1 ;\n", "SELECT 1"),
+            ("SELECT 1; -- one;", "SELECT 1"),
+            ("SELECT 1 /* a; */ ; /* b */", "SELECT 1 /* a; */"),
+            (
+                "SELECT ';'';' AS \"a;\"\"b\" -- c;\nFROM t;",
+                "SELECT ';'';' AS \"a;\"\"b\" -- c;\nFROM t",
+            ),
+            ("SELECT 'م;ب' -- د", "SELECT 'م;ب' -- د"),
+        ] {
+            assert_eq!(without_end(sql), sent);
         }
     }
 
