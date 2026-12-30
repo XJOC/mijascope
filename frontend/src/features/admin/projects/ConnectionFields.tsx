@@ -39,7 +39,7 @@ export function textInput(
       spellCheck={false}
       value={form[key]}
       onChange={(event) => change({ [key]: event.target.value })}
-      className={`${inputClass} ${ltr ? 'tabular-nums rtl:text-end' : ''}`}
+      className={`${inputClass} disabled:cursor-not-allowed disabled:bg-panel-2 ${ltr ? 'tabular-nums rtl:text-end' : ''}`}
     />
   );
 }
@@ -54,11 +54,18 @@ interface ConnectionFieldsProps extends Binding {
   adding: boolean;
 }
 
+/** What to say before saving, where it deletes the password that is stored. */
+function passwordLoss({ method, kind, port }: ProjectForm): MessageKey | undefined {
+  if (method === 'env') return 'projects.method_env_drops';
+  return takesPassword(kind, port) ? undefined : 'projects.password_port_drops';
+}
+
 /** How the project reaches its database: a choice of method, then only the fields that method needs. */
 export function ConnectionFields({ form, change, errors, hasPassword, passwordNeeded, adding }: ConnectionFieldsProps) {
   const binding = { form, change };
   const onScreen = form.method === 'screen';
   const { urlHint, dbName } = KINDS[form.kind];
+  const lost = hasPassword && passwordLoss(form);
   return (
     <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 border-t border-grid p-0 pt-3.5">
       <legend className="sr-only">{t('projects.connection')}</legend>
@@ -97,7 +104,7 @@ export function ConnectionFields({ form, change, errors, hasPassword, passwordNe
           </>
         )}
       </div>
-      {!onScreen && hasPassword && <p className="text-label text-warn">{t('projects.method_env_drops')}</p>}
+      {lost && <p className="text-label text-warn">{t(lost)}</p>}
     </fieldset>
   );
 }

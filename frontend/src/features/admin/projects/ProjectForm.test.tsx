@@ -156,6 +156,15 @@ test('leaving the screen method warns that the saved password goes with it', () 
   expect(render({ ...saved, method: 'env' }, true)).toContain(t('projects.method_env_drops'));
 });
 
+test('a port that takes no password warns that the saved one is deleted', () => {
+  const lake = { ...saved, kind: 'trino', db_name: 'hive.sales' } as const;
+  const warning = t('projects.password_port_drops');
+  expect(render({ ...lake, port: '8080' }, true)).toContain(warning);
+  expect(render({ ...lake, port: '8080' }, false)).not.toContain(warning);
+  expect(render({ ...lake, port: '8443' }, true)).not.toContain(warning);
+  expect(render(saved, true)).not.toContain(warning);
+});
+
 test('secret key failures tell the admin what to do', () => {
   const missing = renderToStaticMarkup(<ProjectRequestError error={new ApiError(503, 'secret_key_missing')} />);
   const mismatch = renderToStaticMarkup(<ProjectRequestError error={new ApiError(503, 'secret_key_mismatch')} />);
