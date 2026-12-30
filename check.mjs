@@ -290,9 +290,10 @@ for (const theme of ['light', 'dark']) {
 }
 
 // ---- a large helpdesk: half a million tickets ----
-sql(`SET SESSION cte_max_recursion_depth = 5000;
+const deeper = CLIENT === 'mysql' ? 'SET SESSION cte_max_recursion_depth = 5000;' : '';
+sql(`${deeper}
 CREATE TABLE seq (n INT PRIMARY KEY);
-INSERT INTO seq WITH RECURSIVE s AS (SELECT 1 AS n UNION ALL SELECT n + 1 FROM s WHERE n < 1140) SELECT n FROM s;`.replace(CLIENT === 'mariadb' ? 'SET SESSION cte_max_recursion_depth = 5000;' : '\u0000', ''));
+INSERT INTO seq WITH RECURSIVE s AS (SELECT 1 AS n UNION ALL SELECT n + 1 FROM s WHERE n < 1140) SELECT n FROM s;`);
 sql(`INSERT INTO glpi_tickets (id, entities_id, name, content, date, solvedate, closedate, status, priority, itilcategories_id, time_to_resolve, is_deleted)
 SELECT t.id + s.n * 1000, t.entities_id, t.name, t.content, t.date - INTERVAL (s.n * 37 % 1800) DAY,
   IF(s.n % 40 = 0, t.solvedate, COALESCE(t.solvedate, t.date + INTERVAL 1 DAY)) - INTERVAL (s.n * 37 % 1800) DAY,
