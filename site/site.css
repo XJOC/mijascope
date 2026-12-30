@@ -61,8 +61,7 @@ nav a svg, .link svg { width: 1rem; height: 1rem; }
 .github { direction: ltr; font-family: Plex, sans-serif; margin-inline: var(--s); }
 .hero { display: grid; grid-template-columns: 48% 52%; align-items: center; }
 .intro { position: relative; z-index: 1; padding-block: clamp(48px, 5.8vw, 88px); overflow-wrap: anywhere; }
-h1 { font: 600 clamp(3rem, 5.95vw, 5.25rem)/1.035 Plex, sans-serif; letter-spacing: -.04em; }
-h1 span { display: block; }
+h1 { font: 600 clamp(2.75rem, 4.9vw, 4.375rem)/1.06 Plex, sans-serif; letter-spacing: -.04em; text-wrap: balance; }
 h1:lang(ar) { font: 800 clamp(3.5rem, 6.7vw, 6rem)/1.14 var(--font); }
 .lead { margin-block-start: var(--xl); font-size: clamp(1.125rem, 1.5vw, 1.3125rem); max-width: 42ch; line-height: 1.55; text-wrap: pretty; }
 .lead:lang(ar) { text-wrap: balance; font-size: clamp(1.25rem, 1.75vw, 1.5rem); line-height: 1.6; max-width: 31rem; }
@@ -71,6 +70,7 @@ h1:lang(ar) { font: 800 clamp(3.5rem, 6.7vw, 6rem)/1.14 var(--font); }
 .button:hover { background: var(--hover); border-color: var(--muted); }
 .primary { background: var(--accent); color: var(--on); border-color: var(--accent); }
 .primary:hover { background: var(--link); border-color: var(--link); }
+.fits { margin-block-start: var(--xl); max-width: 42ch; text-wrap: balance; }
 .scene { position: relative; width: calc(111% + min(14vw, (100vw - 100% / .52) / 2)); margin-inline-start: -11%; }
 .optics { position: relative; aspect-ratio: 14 / 9; }
 #terrain { display: block; width: 100%; height: 100%; }
@@ -182,7 +182,8 @@ footer .brand { margin-inline-end: auto; }
   .tools { margin-inline-start: auto; gap: 0; }
   .hero { display: flex; flex-direction: column; }
   .intro { padding-block: 40px var(--s); width: 100%; max-width: 610px; }
-  h1, h1:lang(ar) { font-size: clamp(2.625rem, 12vw, 4.75rem); }
+  h1 { font-size: clamp(2.375rem, 10.6vw, 4.375rem); }
+  h1:lang(ar) { font-size: clamp(2.625rem, 12vw, 4.75rem); }
   .lead, .lead:lang(ar) { max-width: 46ch; margin-block-start: var(--l); }
   .actions { margin-block-start: var(--xl); }
   .scene { width: min(100vw, 740px); margin-inline-start: 0; margin-block-start: max(0px, 4.5rem - 11vw); }

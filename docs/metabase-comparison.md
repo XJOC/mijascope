@@ -28,6 +28,8 @@ MijaScope v2.20.0 and Metabase v0.66.3.5, the newest releases when we measured o
 
 On 1 GB, Metabase stopped before it was ready in all five runs, and its log says that Java ran out of heap space. We then let Java use 750 MB, as an experienced administrator would. The container passed the memory limit and was stopped, again in all five runs. With 2 GB it started every time, so plan for at least that if you stay with Metabase.
 
+A rented server with 1 processor and 1 GB costs [$5 a month at Akamai](https://www.akamai.com/cloud/pricing/cpu) and [$6 at DigitalOcean](https://www.digitalocean.com/pricing/droplets), as read on December 30, 2026, before tax.
+
 ## Where Metabase does more
 
 - **Databases.** Metabase maintains drivers for [18 databases](https://www.metabase.com/docs/latest/databases/connecting#connecting-to-supported-databases), among them BigQuery, Snowflake, SQL Server and MongoDB. MijaScope reads four.

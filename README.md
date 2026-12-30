@@ -4,10 +4,12 @@
 
 # MijaScope
 
-**Dashboards in 18 MB.**
+**Your company’s numbers, without the wait.**
 
-A light, open-source alternative to Metabase. Run it on your own server to read MySQL, MariaDB, PostgreSQL and SQLite without changing them.<br />
-[Try the live demo](https://mijascope.pages.dev/#demo) · [Build a SQLite dashboard](docs/try-store.md) · [Download for Linux](https://github.com/XJOC/mijhar/releases/latest)
+Connect your database, build a dashboard, and share it with your whole team. MijaScope is free and open source, and a $5-a-month server is enough to run it.<br />
+It reads MySQL, MariaDB, PostgreSQL and SQLite without changing them. [Coming from Metabase?](#moving-from-metabase)
+
+[Try it in your browser](https://mijascope.pages.dev/#demo) · [Build a SQLite dashboard](docs/try-store.md) · [Download for Linux](https://github.com/XJOC/mijhar/releases/latest)
 
 [![Release](https://img.shields.io/github/v/release/XJOC/mijhar?style=flat-square&color=4cb5d5)](https://github.com/XJOC/mijhar/releases)
 [![License](https://img.shields.io/badge/license-MIT-4cb5d5?style=flat-square)](LICENSE)
@@ -33,7 +35,7 @@ Sales by channel · Sample data · [Phone&nbsp;view](docs/assets/mobile-light.pn
   <img src="docs/assets/memory-en-light.svg" width="560" alt="Memory at rest, before connecting any data: MijaScope 17 MB, Grafana 794 MB, Superset 1,023 MB, Metabase 1,932 MB, Redash 3,068 MB" />
 </picture>
 
-MijaScope is an 18 MB download, against 867 MB for Metabase. On a server with 1 GB of memory it was ready in 0.2 seconds, and Metabase and Redash did not start in any of five runs.
+On a server with 1 GB of memory, the [$5-a-month](docs/metabase-comparison.md#on-a-server-with-1-or-2-gb-of-memory) kind, MijaScope was ready in 0.2 seconds. Metabase and Redash did not start there in any of five runs. The download is 18 MB, against 867 MB for Metabase.
 
 [How we measured the five tools, and what each one does better](docs/dashboard-tools-compared.md) · [More on Metabase](docs/metabase-comparison.md)
 

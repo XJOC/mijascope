@@ -36,6 +36,8 @@
 
 على خادم بذاكرة 1 جيجابايت توقف Metabase قبل أن يجهز في الجولات الخمس كلها، وكتب سجله أن ذاكرة Java نفدت. ثم سمحنا لـJava بذاكرة 750 ميجابايت كما يفعل مدير خبير، فتجاوزت الحاوية حد الذاكرة وأُوقفت في الجولات الخمس أيضًا. أما بذاكرة 2 جيجابايت فعمل في كل مرة، فلا تعطه أقل منها إن بقيت عليه.
 
+يكلّف استئجار خادم بمعالج واحد وذاكرة 1 جيجابايت [5 دولارات في الشهر عند Akamai](https://www.akamai.com/cloud/pricing/cpu) و[6 عند DigitalOcean](https://www.digitalocean.com/pricing/droplets) قبل الضريبة، كما قرأناه في 30 ديسمبر 2026.
+
 ## ما يتفوّق فيه Metabase
 
 - **القواعد.** يدعم Metabase رسميًا [18 قاعدة](https://www.metabase.com/docs/latest/databases/connecting#connecting-to-supported-databases)، منها BigQuery وSnowflake وSQL Server وMongoDB. ويقرأ مِجهَر أربعًا.

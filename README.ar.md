@@ -4,10 +4,12 @@
 
 # مِجهَر (MijaScope)
 
-**لوحات بياناتك في 18 ميجا.**
+**أرقام شركتك بلا انتظار.**
 
-بديل خفيف مفتوح المصدر عن Metabase، بواجهة عربية كاملة. شغّله على خادمك ليقرأ MySQL وMariaDB وPostgreSQL وSQLite دون أن يغيّرها.<br />
-[جرّب اللوحة في المتصفح](https://mijascope.pages.dev/ar/#demo) · [أنشئ لوحة من ملف SQLite](docs/try-store.ar.md) · [نزّل مِجهَر لنظام Linux](https://github.com/XJOC/mijhar/releases/latest)
+اربط قاعدة بياناتك، وابنِ لوحتك، وشاركها مع من تشاء من فريقك. مِجهَر مجاني ومفتوح المصدر بواجهة عربية كاملة، ويكفي لتشغيله خادم بخمسة دولارات في الشهر.<br />
+يقرأ MySQL وMariaDB وPostgreSQL وSQLite دون أن يغيّرها. [تستعمل Metabase؟](#النقل-من-metabase)
+
+[جرّبه في متصفحك](https://mijascope.pages.dev/ar/#demo) · [أنشئ لوحة من ملف SQLite](docs/try-store.ar.md) · [نزّل مِجهَر لنظام Linux](https://github.com/XJOC/mijhar/releases/latest)
 
 [![الإصدار](https://img.shields.io/github/v/release/XJOC/mijhar?style=flat-square&color=4cb5d5&label=الإصدار)](https://github.com/XJOC/mijhar/releases)
 [![الرخصة](https://img.shields.io/badge/الرخصة-MIT-4cb5d5?style=flat-square)](LICENSE)
@@ -33,7 +35,7 @@
   <img src="docs/assets/memory-ar-light.svg" width="560" alt="الذاكرة عند الخمول، قبل وصل أي قاعدة: مِجهَر 17 ميجابايت، وGrafana 794، وSuperset 1,023، وMetabase 1,932، وRedash 3,068" />
 </picture>
 
-حجم تنزيل مِجهَر 18 ميجابايت، وMetabase 867. وعلى خادم بذاكرة 1 جيجابايت كان مِجهَر جاهزًا في 0.2 ثانية، ولم يعمل Metabase وRedash في أي من خمس جولات.
+على خادم بذاكرة 1 جيجابايت، وهو [بخمسة دولارات في الشهر](docs/metabase-comparison.ar.md#على-خادم-بذاكرة-1-أو-2-جيجابايت)، كان مِجهَر جاهزًا في 0.2 ثانية. ولم يعمل عليه Metabase وRedash في أي من خمس جولات. وحجم تنزيل مِجهَر 18 ميجابايت، وMetabase 867.
 
 [كيف قسنا الأدوات الخمس، وما تتفوّق فيه كل أداة](docs/dashboard-tools-compared.ar.md) · [التفصيل عن Metabase](docs/metabase-comparison.ar.md)
 
