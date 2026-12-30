@@ -23,7 +23,7 @@ These steps are for LiteLLM running with Docker Compose, as in its own guide, wi
 
 ### 1. Create a reading account
 
-Save this as `reader.sql`. In the first line write your own password, with letters and digits only.
+Save this as `reader.sql` beside your `docker-compose.yml`, and run the commands on this page from that folder. In the first line write your own password, with letters and digits only.
 
 ```sql
 CREATE ROLE mijascope_reader LOGIN PASSWORD 'change-this-password';
@@ -49,7 +49,8 @@ GRANT SELECT (token, key_alias, key_name, team_id, deleted_at)
 Then run it once, with your own database user and name if they differ:
 
 ```sh
-docker compose exec -T db psql -U llmproxy -d litellm -v ON_ERROR_STOP=1 < reader.sql
+docker compose exec -T db \
+  psql -U llmproxy -d litellm -v ON_ERROR_STOP=1 < reader.sql
 ```
 
 Of LiteLLM's data it can read these columns only. Prompts, answers, e-mail addresses and provider credentials stay out of its reach. The `token` column holds LiteLLM's hash of each key, not the key itself.
@@ -86,6 +87,8 @@ docker compose up -d mijascope
 ```
 
 ### 3. Connect the database
+
+MijaScope opens in your browser's language, and these are its English names. After you create your account, you can change the language from your account menu.
 
 1. Open `http://localhost:8080`. Enter your name, email and password, and select **Create admin account**.
 2. Select **Add database**. Enter a **Name** and choose **PostgreSQL** as the **Database type**.

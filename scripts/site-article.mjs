@@ -89,6 +89,9 @@ function block(text) {
   throw new Error(`The site cannot show this yet: ${text}`);
 }
 
+// The heading of the section that counts its steps, so that the buttons of the page can lead there.
+const STEPS = /<h2>(?=(?:(?!<h2>)[^])*?<h3>1\. )/;
+
 /**
  * The opening, the first section up to its table, that table as bars, and the
  * rest. A page without a table has only its opening and the rest.
@@ -100,6 +103,6 @@ export function article(markdown) {
   const section = blocks.findIndex(text => text.startsWith('## '));
   const numbers = blocks.findIndex(text => text.startsWith('|'));
   const html = (from, to) => blocks.slice(from, to).map(block).join('\n    ');
-  if (numbers < 0) return { opening: html(0, section), rest: html(section) };
+  if (numbers < 0) return { opening: html(0, section), rest: html(section).replace(STEPS, '<h2 id="steps">') };
   return { opening: html(0, section), measured: html(section, numbers), bars: bars(blocks[numbers]), rest: html(numbers) };
 }

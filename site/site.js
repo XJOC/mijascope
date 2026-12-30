@@ -49,7 +49,7 @@ for (const code of document.querySelectorAll(".article pre code")) {
   button.textContent = name;
   button.setAttribute("aria-live", "polite");
   button.onclick = async () => {
-    button.textContent = await copy(code) ? t("Copied", "نُسخ") : t("Selected", "حُدّد");
+    button.textContent = await copy(code) ? t("Copied", "نُسخ") : t("Selected, now copy it", "حُدّد، فانسخه");
     setTimeout(() => { button.textContent = name; }, 2000);
   };
   code.closest(".command").append(button);

@@ -23,17 +23,23 @@ These steps are for GLPI running with Docker Compose, as in its own guide, with 
 
 ### 1. Create a reading account
 
-Save this as `reader.sql`, and write your own password in the first line. If your database is not called `glpi`, change that too.
+Save this as `reader.sql` beside your `docker-compose.yml`, and run the commands on this page from that folder. Write your own password in the first line. If your database is not called `glpi`, change that too.
 
 ```sql
 CREATE USER 'mijascope'@'%' IDENTIFIED BY 'change-this-password';
-GRANT SELECT (id, entities_id, name, `date`, solvedate, time_to_resolve, status, priority,
-    itilcategories_id, is_deleted) ON glpi.glpi_tickets TO 'mijascope'@'%';
-GRANT SELECT (tickets_id, users_id, type) ON glpi.glpi_tickets_users TO 'mijascope'@'%';
-GRANT SELECT (tickets_id, type) ON glpi.glpi_groups_tickets TO 'mijascope'@'%';
-GRANT SELECT (id, name, realname, firstname) ON glpi.glpi_users TO 'mijascope'@'%';
-GRANT SELECT (id, completename) ON glpi.glpi_itilcategories TO 'mijascope'@'%';
-GRANT SELECT (id, name, completename) ON glpi.glpi_entities TO 'mijascope'@'%';
+GRANT SELECT (id, entities_id, name, `date`, solvedate, time_to_resolve,
+    status, priority, itilcategories_id, is_deleted)
+  ON glpi.glpi_tickets TO 'mijascope'@'%';
+GRANT SELECT (tickets_id, users_id, type)
+  ON glpi.glpi_tickets_users TO 'mijascope'@'%';
+GRANT SELECT (tickets_id, type)
+  ON glpi.glpi_groups_tickets TO 'mijascope'@'%';
+GRANT SELECT (id, name, realname, firstname)
+  ON glpi.glpi_users TO 'mijascope'@'%';
+GRANT SELECT (id, completename)
+  ON glpi.glpi_itilcategories TO 'mijascope'@'%';
+GRANT SELECT (id, name, completename)
+  ON glpi.glpi_entities TO 'mijascope'@'%';
 ```
 
 You run it as the database's root user. GLPI's own example gives that user a random password and prints it once, in the log of the database:
@@ -45,7 +51,8 @@ docker compose logs db | grep "GENERATED ROOT PASSWORD"
 Write that password in place of `ROOT-PASSWORD`. With a MariaDB image, write `mariadb` in place of `mysql`:
 
 ```sh
-docker compose exec -T -e MYSQL_PWD='ROOT-PASSWORD' db mysql -u root glpi < reader.sql
+docker compose exec -T -e MYSQL_PWD='ROOT-PASSWORD' db \
+  mysql -u root glpi < reader.sql
 ```
 
 Of GLPI's data it can read these columns only. What people wrote in their tickets, e-mail addresses and passwords stay out of its reach.
@@ -56,10 +63,13 @@ In GLPI's own example the network is called `glpi_default`. If yours has another
 
 ```sh
 docker run -d --name mijascope --restart unless-stopped --network glpi_default \
-  -p 127.0.0.1:8080:8080 -v mijascope-data:/var/lib/mijhar ghcr.io/xjoc/mijhar:v2.20.2
+  -p 127.0.0.1:8080:8080 -v mijascope-data:/var/lib/mijhar \
+  ghcr.io/xjoc/mijhar:v2.20.2
 ```
 
 ### 3. Connect the database
+
+MijaScope opens in your browser's language, and these are its English names. After you create your account, you can change the language from your account menu.
 
 1. Open `http://localhost:8080`. Enter your name, email and password, and select **Create admin account**.
 2. Select **Add database**. Enter a **Name** and choose **MySQL or MariaDB** as the **Database type**.

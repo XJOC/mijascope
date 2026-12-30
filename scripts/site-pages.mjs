@@ -69,9 +69,14 @@ const shared = Object.fromEntries(Object.entries({
   measures: /<ul>\s*<li>\s*<h3[\s\S]*?<\/ul>/,
   footer: /<footer[\s\S]*<\/footer>/,
 }).map(([name, part]) => [name, part.exec(home)?.[0]]));
-const text = file => article(readFileSync(`docs/${file}.md`, 'utf8'));
+function withArticle(page, file) {
+  const parts = article(readFileSync(`docs/${file}.md`, 'utf8'));
+  // An article with its own steps does not send its reader away to those of the home page.
+  const own = parts.rest.includes('id="steps"') ? page.replaceAll('class="button" href="../#install"', 'class="button" href="#steps"') : page;
+  return fill(own, 'article', parts);
+}
 for (const [folder, document] of Object.entries(ARTICLES)) {
   const page = fill(readFileSync(`site/${folder}.html`, 'utf8'), 'home', shared);
-  write(`${folder}/`, fill(inside(folder, english(page)), 'article', text(document)));
-  write(`ar/${folder}/`, fill(inside(folder, arabic(page)), 'article', text(`${document}.ar`)));
+  write(`${folder}/`, withArticle(inside(folder, english(page)), document));
+  write(`ar/${folder}/`, withArticle(inside(folder, arabic(page)), `${document}.ar`));
 }

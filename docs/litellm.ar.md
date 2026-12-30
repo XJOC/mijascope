@@ -23,7 +23,7 @@
 
 ### 1. أنشئ حسابًا للقراءة فقط
 
-احفظ هذا النص في ملف باسم `reader.sql`، واكتب كلمة مرورك في السطر الأول بحروف إنجليزية وأرقام فقط.
+احفظ هذا النص في ملف باسم `reader.sql` بجانب ملف `docker-compose.yml`، ونفّذ أوامر هذه الصفحة من المجلد نفسه. واكتب كلمة مرورك في السطر الأول بحروف إنجليزية وأرقام فقط.
 
 ```sql
 CREATE ROLE mijascope_reader LOGIN PASSWORD 'change-this-password';
@@ -49,7 +49,8 @@ GRANT SELECT (token, key_alias, key_name, team_id, deleted_at)
 ثم نفّذ هذا الأمر مرة واحدة، وغيّر مستخدم القاعدة واسمها إن كانا مختلفين عندك:
 
 ```sh
-docker compose exec -T db psql -U llmproxy -d litellm -v ON_ERROR_STOP=1 < reader.sql
+docker compose exec -T db \
+  psql -U llmproxy -d litellm -v ON_ERROR_STOP=1 < reader.sql
 ```
 
 يقرأ هذا الحساب الأعمدة المكتوبة فقط، فلا يصل إلى نصوص الأسئلة والإجابات ولا البريد الإلكتروني ولا مفاتيح مزودي النماذج. وعمود `token` فيه بصمة كل مفتاح كما يحفظها LiteLLM، لا المفتاح نفسه.
@@ -86,6 +87,8 @@ docker compose up -d mijascope
 ```
 
 ### 3. اربط القاعدة
+
+يظهر مِجهَر بلغة متصفحك. إن ظهر لك بالإنجليزية فأنشئ الحساب بزر **Create admin account**، ثم اختر العربية من قائمة حسابك.
 
 1. افتح `http://localhost:8080`. أدخل اسمك وبريدك وكلمة مرورك، واضغط **إنشاء حساب المدير**.
 2. اضغط **أضف قاعدة بيانات**. اكتب **الاسم**، واختر **PostgreSQL** في **نوع القاعدة**.

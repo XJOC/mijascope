@@ -23,17 +23,23 @@
 
 ### 1. أنشئ حسابًا للقراءة فقط
 
-احفظ هذا النص في ملف باسم `reader.sql`، واكتب كلمة مرورك في السطر الأول. وإن كان لقاعدتك اسم غير `glpi` فغيّره أيضًا.
+احفظ هذا النص في ملف باسم `reader.sql` بجانب ملف `docker-compose.yml`، ونفّذ أوامر هذه الصفحة من المجلد نفسه. واكتب كلمة مرورك في السطر الأول. وإن كان لقاعدتك اسم غير `glpi` فغيّره أيضًا.
 
 ```sql
 CREATE USER 'mijascope'@'%' IDENTIFIED BY 'change-this-password';
-GRANT SELECT (id, entities_id, name, `date`, solvedate, time_to_resolve, status, priority,
-    itilcategories_id, is_deleted) ON glpi.glpi_tickets TO 'mijascope'@'%';
-GRANT SELECT (tickets_id, users_id, type) ON glpi.glpi_tickets_users TO 'mijascope'@'%';
-GRANT SELECT (tickets_id, type) ON glpi.glpi_groups_tickets TO 'mijascope'@'%';
-GRANT SELECT (id, name, realname, firstname) ON glpi.glpi_users TO 'mijascope'@'%';
-GRANT SELECT (id, completename) ON glpi.glpi_itilcategories TO 'mijascope'@'%';
-GRANT SELECT (id, name, completename) ON glpi.glpi_entities TO 'mijascope'@'%';
+GRANT SELECT (id, entities_id, name, `date`, solvedate, time_to_resolve,
+    status, priority, itilcategories_id, is_deleted)
+  ON glpi.glpi_tickets TO 'mijascope'@'%';
+GRANT SELECT (tickets_id, users_id, type)
+  ON glpi.glpi_tickets_users TO 'mijascope'@'%';
+GRANT SELECT (tickets_id, type)
+  ON glpi.glpi_groups_tickets TO 'mijascope'@'%';
+GRANT SELECT (id, name, realname, firstname)
+  ON glpi.glpi_users TO 'mijascope'@'%';
+GRANT SELECT (id, completename)
+  ON glpi.glpi_itilcategories TO 'mijascope'@'%';
+GRANT SELECT (id, name, completename)
+  ON glpi.glpi_entities TO 'mijascope'@'%';
 ```
 
 تنفّذ هذا النص بحساب root في القاعدة. يعطيه مثال GLPI كلمة مرور عشوائية، ويكتبها مرة واحدة في سجل القاعدة:
@@ -45,7 +51,8 @@ docker compose logs db | grep "GENERATED ROOT PASSWORD"
 ضع كلمة المرور تلك مكان `ROOT-PASSWORD`. وإن كانت صورة القاعدة MariaDB فاكتب `mariadb` بدل `mysql`:
 
 ```sh
-docker compose exec -T -e MYSQL_PWD='ROOT-PASSWORD' db mysql -u root glpi < reader.sql
+docker compose exec -T -e MYSQL_PWD='ROOT-PASSWORD' db \
+  mysql -u root glpi < reader.sql
 ```
 
 يقرأ هذا الحساب الأعمدة المكتوبة فقط، فلا يصل إلى ما كتبه الناس داخل تذاكرهم ولا إلى البريد الإلكتروني وكلمات المرور.
@@ -56,10 +63,13 @@ docker compose exec -T -e MYSQL_PWD='ROOT-PASSWORD' db mysql -u root glpi < read
 
 ```sh
 docker run -d --name mijascope --restart unless-stopped --network glpi_default \
-  -p 127.0.0.1:8080:8080 -v mijascope-data:/var/lib/mijhar ghcr.io/xjoc/mijhar:v2.20.2
+  -p 127.0.0.1:8080:8080 -v mijascope-data:/var/lib/mijhar \
+  ghcr.io/xjoc/mijhar:v2.20.2
 ```
 
 ### 3. اربط القاعدة
+
+يظهر مِجهَر بلغة متصفحك. إن ظهر لك بالإنجليزية فأنشئ الحساب بزر **Create admin account**، ثم اختر العربية من قائمة حسابك.
 
 1. افتح `http://localhost:8080`. أدخل اسمك وبريدك وكلمة مرورك، واضغط **إنشاء حساب المدير**.
 2. اضغط **أضف قاعدة بيانات**. اكتب **الاسم**، واختر **MySQL أو MariaDB** في **نوع القاعدة**.
