@@ -125,7 +125,7 @@ section[id] { scroll-margin-block-start: var(--l); }
 h2:lang(en) { letter-spacing: -.035em; }
 h2:lang(ar) { line-height: 1.45; }
 .install h2 { margin-block-end: 32px; }
-.install h3 { font-size: 1.375rem; line-height: 1.4; }
+.install h3 { font-size: 1.625rem; line-height: 1.4; }
 .views { display: flex; align-items: stretch; flex-wrap: wrap; gap: var(--s) var(--xl); }
 .views button { min-height: 48px; border-block-end: 2px solid transparent; color: var(--body); font-weight: 500; font-size: var(--copy); }
 .views button[aria-pressed="true"] { color: var(--accent); border-color: currentColor; }
@@ -141,7 +141,8 @@ p:not(.lead) { font-size: var(--copy); }
 #full:hover #preview { border-color: var(--link); }
 #race { margin-block-start: 32px; }
 #race img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius); }
-#race figcaption { margin-block: var(--s) 0; }
+#race figcaption { justify-content: start; align-items: start; flex-wrap: nowrap; margin-block: var(--l) 0; }
+#replay { flex: none; }
 .resources { margin-block-start: var(--l); }
 .install { background: var(--panel); padding-block: var(--space); border-block: 1px solid var(--seam); }
 .ways { display: grid; grid-template-columns: 3fr 2fr; gap: var(--gap); overflow-wrap: anywhere; }
@@ -151,6 +152,9 @@ p:not(.lead) { font-size: var(--copy); }
 .ways .resources { margin: 0; }
 .command { display: flex; flex-direction: column; align-items: start; gap: var(--l); width: 100%; padding: var(--xl); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); }
 code { font: 400 var(--label)/1.8 var(--mono); overflow-wrap: anywhere; }
+/* The command wraps between its parts, never inside a name. */
+code span { display: inline-block; max-width: 100%; }
+.command code { font-size: .9375rem; }
 .command button { flex: none; max-width: 100%; }
 #notice { color: var(--link); }
 /* Empty, it stays in the page so that its first message is read out, and takes no room. */

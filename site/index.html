@@ -133,11 +133,11 @@
       <figure id="race">
         <picture>
           <source media="(max-width: 600px)" srcset="previews/race-phone-still.webp" width="840" height="1112">
-          <img src="previews/race-still.webp" width="1680" height="554" loading="lazy" alt="The same dashboard opening in both. MijaScope shows all its charts after 2.18 seconds, Metabase after 3.99." data-ar-alt="اللوحة نفسها تُفتح في الأداتين: ظهرت رسوم مِجهَر كلها بعد 2.18 ثانية، ورسوم Metabase بعد 3.99.">
+          <img src="previews/race-still.webp" width="1680" height="554" loading="lazy" alt="The same dashboard opened in both. All eight cards are ready after 2.18 seconds in MijaScope and 3.99 in Metabase." data-ar-alt="اللوحة نفسها في الأداتين: اكتملت بطاقاتها الثماني بعد 2.18 ثانية في مِجهَر، وبعد 3.99 ثانية في Metabase.">
         </picture>
         <figcaption>
-          <p data-ar="زيارة مسجّلة واحدة لكل أداة بسرعتها الحقيقية. والرقمان أعلاه وسيط 75&nbsp;زيارة.">One recorded visit to each, at real speed. The figures above are medians of 75&nbsp;visits.</p>
-          <button class="link" id="replay"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7Z"/></svg><span data-ar="شغّل المقطع">Play</span></button>
+          <button class="button" id="replay"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7Z"/></svg><span data-ar="شغّل المقطع">Play</span></button>
+          <p data-ar="زيارة مسجّلة واحدة لكل أداة بسرعتها الحقيقية. يتوقف العدّاد حين تكتمل البطاقات الثماني، ومنها ما يقع أسفل حدّ الصورة. أما الرقمان أعلاه فوسيط 75&nbsp;زيارة لكل أداة.">One recorded visit to each, at real speed. Each clock stops when all eight cards are ready, including those below the edge. The figures above are medians of 75&nbsp;visits.</p>
         </figcaption>
       </figure>
       <ul>
@@ -179,9 +179,9 @@
         <div class="ways">
           <div>
             <h3 data-ar="على جهازك أو خادمك">On your computer or server</h3>
-            <p data-ar="شغّل Docker ثم نفّذ الأمر التالي مع MySQL أو MariaDB. يحتفظ التطبيق وصورة Docker بالاسم mijhar.">Start Docker, then run this command for MySQL or MariaDB. The app and Docker image still use the name mijhar.</p>
+            <p data-ar="تناسبك هذه الطريقة إن كانت قاعدة بياناتك على جهازك أو في شبكتك. شغّل Docker ثم نفّذ الأمر التالي مع MySQL أو MariaDB. يحتفظ التطبيق وصورة Docker بالاسم mijhar.">This way suits a database on your computer or network. Start Docker, then run this command for MySQL or MariaDB. The app and Docker image still use the name mijhar.</p>
             <div class="command">
-              <code dir="ltr">docker run -d --name mijhar --restart unless-stopped -p 127.0.0.1:8080:8080 -v mijhar-data:/var/lib/mijhar ghcr.io/xjoc/mijhar:latest</code>
+              <code dir="ltr"><span>docker run -d</span> <span>--name mijhar</span> <span>--restart unless-stopped</span> <span>-p 127.0.0.1:8080:8080</span> <span>-v <span>mijhar-data:/var/lib/mijhar</span></span> <span>ghcr.io/xjoc/mijhar:latest</span></code>
               <button class="button" id="copy">
                 <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H3v13h2"/></svg>
                 <span data-ar="نسخ الأمر">Copy command</span>
@@ -191,16 +191,16 @@
             <p><span data-ar="افتح ">Open </span><a href="http://localhost:8080/" dir="ltr">http://localhost:8080</a><span data-ar=" وأنشئ حساب المدير. إذا كنت تستخدم PostgreSQL أو SQLite فاتّبع دليل التثبيت أولًا."> and create the admin account. For PostgreSQL or SQLite, follow the install guide first.</span></p>
             <p data-ar="تثبّته على خادم؟ يشرح الدليل كيف تفتحه لأجهزة شبكتك، وكيف تضيف HTTPS إن كان على الإنترنت.">Installing on a server? The guide shows how to open it to your network, and how to add HTTPS on the internet.</p>
             <div class="resources row">
-              <a class="link" href="https://github.com/XJOC/mijhar/blob/main/docs/deploy/install.md" data-ar-href="https://github.com/XJOC/mijhar/blob/main/README.ar.md#البدء-السريع"><span data-ar="دليل التثبيت">Install guide</span><svg aria-hidden="true"><use href="#external"/></svg></a>
+              <a class="link" href="https://github.com/XJOC/mijhar/blob/main/docs/deploy/install.md" data-ar-href="https://github.com/XJOC/mijhar/blob/main/README.ar.md#على-جهازك"><span data-ar="دليل التثبيت">Install guide</span><svg aria-hidden="true"><use href="#external"/></svg></a>
               <a class="link" href="https://github.com/XJOC/mijhar/releases/latest"><span data-ar="تنزيل إصدار Linux">Download for Linux</span><svg aria-hidden="true"><use href="#external"/></svg></a>
             </div>
           </div>
           <div>
             <h3 data-ar="على الإنترنت مجانًا">Online, for free</h3>
-            <p data-ar="بلا خادم ولا أوامر: تستضيف شركة Railway مِجهَر مجانًا، ولا تطلب بطاقة. ويناسب قاعدة متاحة على الإنترنت.">No server and no commands: the hosting company Railway runs MijaScope for free and asks for no card. It suits a database that is reachable from the internet.</p>
+            <p data-ar="بلا خادم ولا أوامر: تستضيف شركة Railway مِجهَر مجانًا، ولا تطلب بطاقة بنكية. وتناسبك هذه الطريقة إن كان الوصول إلى قاعدة بياناتك ممكنًا عبر الإنترنت.">No server and no commands: the hosting company Railway runs MijaScope for free and asks for no card. This way suits a database that is reachable from the internet.</p>
             <a class="button primary" href="https://railway.com/deploy/lTDRkt"><span data-ar="شغّله على Railway">Run it on Railway</span><svg aria-hidden="true"><use href="#external"/></svg></a>
-            <p data-ar="سجّل دخولك هناك بحساب GitHub، فمن دونه تحدّ Railway من القواعد التي يصل إليها مِجهَر. ثم افتح العنوان الجديد وأنشئ حساب المدير فورًا، لأن أول زائر يصبح المدير.">Sign in there with GitHub: without it, Railway limits which databases MijaScope can reach. Then open the new address and create the admin account right away, because the first visitor becomes the admin.</p>
-            <p data-ar="حين تنتهي تجربة Railway بعد 30&nbsp;يومًا، اختر خطتها المجانية ليستمر عمله. وعليها ينام مِجهَر حين لا يستعمله أحد ويصحو خلال ثانية أو ثانيتين، ولهذا تحتاج الرسائل المجدولة إلى الخطة المدفوعة.">When Railway’s 30-day trial ends, choose its free plan to keep going. There MijaScope sleeps when nobody is using it and wakes in a second or two, so scheduled emails need the paid plan.</p>
+            <p data-ar="سجّل دخولك هناك بحساب GitHub، فمن دونه تقيّد Railway القواعد التي يستطيع مِجهَر الاتصال بها. اضغط Deploy، ثم افتح العنوان الجديد وأنشئ حساب المدير فورًا، لأن أول زائر يصبح المدير.">Sign in there with GitHub: without it, Railway limits which databases MijaScope can reach. Press Deploy, then open the new address and create the admin account right away, because the first visitor becomes the admin.</p>
+            <p data-ar="بعد 30&nbsp;يومًا تنتهي تجربة Railway ويتوقف مِجهَر. اختر الخطة المجانية هناك وأعد نشره خلال 30&nbsp;يومًا أخرى، وإلا حذفت Railway لوحاتك وإعداداتك. وفي الخطة المجانية ينام مِجهَر حين لا يستعمله أحد ويصحو خلال ثانية أو ثانيتين، ولهذا تحتاج الرسائل المجدولة إلى الخطة المدفوعة.">After 30&nbsp;days Railway’s trial ends and MijaScope stops. Choose the free plan there and deploy again within 30&nbsp;more days, or Railway deletes your dashboards and settings. On the free plan MijaScope sleeps when nobody is using it and wakes in a second or two, so scheduled emails need the paid plan.</p>
             <a class="link" href="https://github.com/XJOC/mijhar/blob/main/docs/deploy/install.md#14-on-railway-online-and-free" data-ar-href="https://github.com/XJOC/mijhar/blob/main/README.ar.md#على-الإنترنت-بلا-مقابل"><span data-ar="الخطوات والحدود">Steps and limits</span><svg aria-hidden="true"><use href="#external"/></svg></a>
           </div>
         </div>

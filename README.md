@@ -32,10 +32,10 @@ Sales by channel · Sample data · [Phone&nbsp;view](docs/assets/mobile-light.pn
 
 <picture>
   <source media="(prefers-reduced-motion: no-preference)" type="image/webp" srcset="docs/assets/race.webp" />
-  <img src="docs/assets/race-still.webp" width="900" alt="The same dashboard opening in both. MijaScope shows all its charts after 2.18 seconds, Metabase after 3.99" />
+  <img src="docs/assets/race-still.webp" width="900" alt="The same dashboard opened in both. All eight cards are ready after 2.18 seconds in MijaScope and 3.99 in Metabase" />
 </picture>
 
-One recorded visit to each, at real speed. Over 75 first visits on a 10 Mbit/s connection, the median was [2.1 seconds in MijaScope and 3.7 in Metabase](docs/metabase-comparison.md#what-we-measured). On later visits the gap is smaller.
+One recorded visit to each, at real speed. Each clock stops when all eight cards are ready, including those below the edge. Over 75 first visits on a 10 Mbit/s connection, the median was [2.1 seconds in MijaScope and 3.7 in Metabase](docs/metabase-comparison.md#what-we-measured). On later visits the gap is smaller.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/memory-en-dark.svg" />
@@ -73,9 +73,9 @@ No server and no commands: the hosting company Railway runs MijaScope for free a
 
 1. Press the button and sign in with GitHub. Without it, Railway limits which databases MijaScope can reach.
 2. Choose **Deploy**. When the service is online, open its address and create the admin account right away, because the first visitor becomes the admin.
-3. Add your database, and go on from step 2 [below](#on-your-computer).
+3. Add your database, and go on from step 2 [below](#on-your-computer). For PostgreSQL, first add a variable named `SALES_DB_URL` in the service’s **Variables** tab, with the connection URL as its value, and deploy the change.
 
-When Railway’s 30-day trial ends, choose its free plan to keep going. There MijaScope sleeps when nobody is using it and wakes in a second or two, so scheduled emails need the paid plan. [PostgreSQL, backups and limits on Railway](docs/deploy/install.md#14-on-railway-online-and-free)
+After 30 days Railway’s trial ends and MijaScope stops. Choose the free plan there and deploy again within 30 more days, or Railway deletes your dashboards and settings. On the free plan MijaScope sleeps when nobody is using it and wakes in a second or two, so scheduled emails need the paid plan. [Backups and other limits on Railway](docs/deploy/install.md#14-on-railway-online-and-free)
 
 ### On your computer
 

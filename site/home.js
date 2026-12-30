@@ -101,7 +101,7 @@ function playRace() {
   const again = ".webp?" + ++plays;
   $("#race source").srcset = home + "previews/race-phone" + again;
   $("#race img").src = home + "previews/race" + again;
-  $("#replay span").textContent = t("Play again", "أعد المقطع");
+  $("#replay span").textContent = t("Play again", "أعد تشغيل المقطع");
 }
 
 cities.forEach(([city, value], index) => {
@@ -125,7 +125,7 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     if (!entries.some(entry => entry.isIntersecting)) return;
     observer.disconnect();
     playRace();
-  }, { threshold: .75 }).observe($("#race img"));
+  }, { threshold: .6 }).observe($("#race img"));
 }
 
 // Shared links in the README and older posts still use the original fragment.
