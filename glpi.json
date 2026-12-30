@@ -1,0 +1,418 @@
+{
+  "version": 1,
+  "grid": 24,
+  "engine": "mysql",
+  "dashboard": {
+    "ref": "glpi",
+    "title": "GLPI helpdesk",
+    "description": "Tickets outside the trash. Cards with \"now\" show the state at this moment and ignore the dates. The others count the last 90 days, or the dates you choose. On time means solved no later than the ticket's time to resolve; tickets without one are left out. A ticket with several technicians counts once for each of them. Entity includes its child entities.",
+    "filters": [
+      {
+        "name": "start",
+        "label": "Start date",
+        "kind": "date",
+        "multiple": false,
+        "allowed_values": []
+      },
+      {
+        "name": "end",
+        "label": "End date",
+        "kind": "date",
+        "multiple": false,
+        "allowed_values": []
+      },
+      {
+        "name": "entity",
+        "label": "Entity (name or full name)",
+        "kind": "text",
+        "multiple": false,
+        "allowed_values": []
+      }
+    ]
+  },
+  "questions": [
+    {
+      "ref": "open",
+      "title": "Open tickets now",
+      "chart_type": "kpi",
+      "sql_query": "SELECT COUNT(*) AS `Open tickets` FROM glpi_tickets AS t WHERE t.is_deleted = 0 [[AND t.entities_id IN (SELECT c.id FROM glpi_entities AS p JOIN glpi_entities AS c ON c.id = p.id OR LEFT(c.completename, CHAR_LENGTH(p.completename) + 3) = CONCAT(p.completename, ' > ') WHERE p.name = {{entity}} OR p.completename = {{entity}})]] AND t.status IN (1, 10, 2, 3, 4)",
+      "builder": null,
+      "rows_sql": null,
+      "visual_config": {
+        "x": null,
+        "y": [],
+        "money": []
+      },
+      "filters": [
+        {
+          "name": "entity",
+          "label": "Entity (name or full name)",
+          "kind": "text",
+          "multiple": false,
+          "allowed_values": []
+        }
+      ]
+    },
+    {
+      "ref": "opened",
+      "title": "Tickets opened (90 days or chosen dates)",
+      "chart_type": "kpi",
+      "sql_query": "SELECT COUNT(*) AS `Opened` FROM glpi_tickets AS t WHERE t.is_deleted = 0 [[AND t.entities_id IN (SELECT c.id FROM glpi_entities AS p JOIN glpi_entities AS c ON c.id = p.id OR LEFT(c.completename, CHAR_LENGTH(p.completename) + 3) = CONCAT(p.completename, ' > ') WHERE p.name = {{entity}} OR p.completename = {{entity}})]] AND t.date >= CAST(COALESCE(NULL [[, {{start}}]], DATE_SUB(CAST(COALESCE(NULL [[, {{end}}]], CURDATE()) AS DATE), INTERVAL 89 DAY)) AS DATE) AND t.date < DATE_ADD(CAST(COALESCE(NULL [[, {{end}}]], CURDATE()) AS DATE), INTERVAL 1 DAY)",
+      "builder": null,
+      "rows_sql": null,
+      "visual_config": {
+        "x": null,
+        "y": [],
+        "money": []
+      },
+      "filters": [
+        {
+          "name": "start",
+          "label": "Start date",
+          "kind": "date",
+          "multiple": false,
+          "allowed_values": []
+        },
+        {
+          "name": "end",
+          "label": "End date",
+          "kind": "date",
+          "multiple": false,
+          "allowed_values": []
+        },
+        {
+          "name": "entity",
+          "label": "Entity (name or full name)",
+          "kind": "text",
+          "multiple": false,
+          "allowed_values": []
+        }
+      ]
+    },
+    {
+      "ref": "solved",
+      "title": "Tickets solved (90 days or chosen dates)",
+      "chart_type": "kpi",
+      "sql_query": "SELECT COUNT(*) AS `Solved` FROM glpi_tickets AS t WHERE t.is_deleted = 0 [[AND t.entities_id IN (SELECT c.id FROM glpi_entities AS p JOIN glpi_entities AS c ON c.id = p.id OR LEFT(c.completename, CHAR_LENGTH(p.completename) + 3) = CONCAT(p.completename, ' > ') WHERE p.name = {{entity}} OR p.completename = {{entity}})]] AND t.status IN (5, 6) AND t.solvedate >= CAST(COALESCE(NULL [[, {{start}}]], DATE_SUB(CAST(COALESCE(NULL [[, {{end}}]], CURDATE()) AS DATE), INTERVAL 89 DAY)) AS DATE) AND t.solvedate < DATE_ADD(CAST(COALESCE(NULL [[, {{end}}]], CURDATE()) AS DATE), INTERVAL 1 DAY)",
+      "builder": null,
+      "rows_sql": null,
+      "visual_config": {
+        "x": null,
+        "y": [],
+        "money": []
+      },
+      "filters": [
+        {
+          "name": "start",
+          "label": "Start date",
+          "kind": "date",
+          "multiple": false,
+          "allowed_values": []
+        },
+        {
+          "name": "end",
+          "label": "End date",
+          "kind": "date",
+          "multiple": false,
+          "allowed_values": []
+        },
+        {
+          "name": "entity",
+          "label": "Entity (name or full name)",
+          "kind": "text",
+          "multiple": false,
+          "allowed_values": []
+        }
+      ]
+    },
+    {
+      "ref": "on_time",
+      "title": "Solved on time, % (90 days or chosen dates)",
+      "chart_type": "kpi",
+      "sql_query": "SELECT ROUND(100 * SUM(t.solvedate <= t.time_to_resolve) / NULLIF(COUNT(*), 0), 1) AS `On time %` FROM glpi_tickets AS t WHERE t.is_deleted = 0 [[AND t.entities_id IN (SELECT c.id FROM glpi_entities AS p JOIN glpi_entities AS c ON c.id = p.id OR LEFT(c.completename, CHAR_LENGTH(p.completename) + 3) = CONCAT(p.completename, ' > ') WHERE p.name = {{entity}} OR p.completename = {{entity}})]] AND t.status IN (5, 6) AND t.solvedate >= CAST(COALESCE(NULL [[, {{start}}]], DATE_SUB(CAST(COALESCE(NULL [[, {{end}}]], CURDATE()) AS DATE), INTERVAL 89 DAY)) AS DATE) AND t.solvedate < DATE_ADD(CAST(COALESCE(NULL [[, {{end}}]], CURDATE()) AS DATE), INTERVAL 1 DAY) AND t.time_to_resolve IS NOT NULL",
+      "builder": null,
+      "rows_sql": null,
+      "visual_config": {
+        "x": null,
+        "y": [],
+        "money": []
+      },
+      "filters": [
+        {
+          "name": "start",
+          "label": "Start date",
+          "kind": "date",
+          "multiple": false,
+          "allowed_values": []
+        },
+        {
+          "name": "end",
+          "label": "End date",
+          "kind": "date",
+          "multiple": false,
+          "allowed_values": []
+        },
+        {
+          "name": "entity",
+          "label": "Entity (name or full name)",
+          "kind": "text",
+          "multiple": false,
+          "allowed_values": []
+        }
+      ]
+    },
+    {
+      "ref": "trend",
+      "title": "Tickets opened and solved per week (90 days or chosen dates)",
+      "chart_type": "line",
+      "sql_query": "WITH RECURSIVE weeks AS (\n  SELECT DATE_SUB(CAST(COALESCE(NULL [[, {{start}}]], DATE_SUB(CAST(COALESCE(NULL [[, {{end}}]], CURDATE()) AS DATE), INTERVAL 89 DAY)) AS DATE), INTERVAL WEEKDAY(CAST(COALESCE(NULL [[, {{start}}]], DATE_SUB(CAST(COALESCE(NULL [[, {{end}}]], CURDATE()) AS DATE), INTERVAL 89 DAY)) AS DATE)) DAY) AS week_start\n  UNION ALL\n  SELECT DATE_ADD(week_start, INTERVAL 7 DAY) FROM weeks WHERE DATE_ADD(week_start, INTERVAL 7 DAY) < DATE_ADD(CAST(COALESCE(NULL [[, {{end}}]], CURDATE()) AS DATE), INTERVAL 1 DAY)\n),\nopened AS (\n  SELECT DATE_SUB(DATE(t.date), INTERVAL WEEKDAY(t.date) DAY) AS week_start, COUNT(*) AS n FROM glpi_tickets AS t WHERE t.is_deleted = 0 [[AND t.entities_id IN (SELECT c.id FROM glpi_entities AS p JOIN glpi_entities AS c ON c.id = p.id OR LEFT(c.completename, CHAR_LENGTH(p.completename) + 3) = CONCAT(p.completename, ' > ') WHERE p.name = {{entity}} OR p.completename = {{entity}})]] AND t.date >= CAST(COALESCE(NULL [[, {{start}}]], DATE_SUB(CAST(COALESCE(NULL [[, {{end}}]], CURDATE()) AS DATE), INTERVAL 89 DAY)) AS DATE) AND t.date < DATE_ADD(CAST(COALESCE(NULL [[, {{end}}]], CURDATE()) AS DATE), INTERVAL 1 DAY) GROUP BY 1\n),\nsolved AS (\n  SELECT DATE_SUB(DATE(t.solvedate), INTERVAL WEEKDAY(t.solvedate) DAY) AS week_start, COUNT(*) AS n FROM glpi_tickets AS t WHERE t.is_deleted = 0 [[AND t.entities_id IN (SELECT c.id FROM glpi_entities AS p JOIN glpi_entities AS c ON c.id = p.id OR LEFT(c.completename, CHAR_LENGTH(p.completename) + 3) = CONCAT(p.completename, ' > ') WHERE p.name = {{entity}} OR p.completename = {{entity}})]] AND t.status IN (5, 6) AND t.solvedate >= CAST(COALESCE(NULL [[, {{start}}]], DATE_SUB(CAST(COALESCE(NULL [[, {{end}}]], CURDATE()) AS DATE), INTERVAL 89 DAY)) AS DATE) AND t.solvedate < DATE_ADD(CAST(COALESCE(NULL [[, {{end}}]], CURDATE()) AS DATE), INTERVAL 1 DAY) GROUP BY 1\n)\nSELECT CAST(w.week_start AS CHAR) AS `Week`, COALESCE(o.n, 0) AS `Opened`, COALESCE(s.n, 0) AS `Solved`\nFROM weeks AS w\nLEFT JOIN opened AS o ON o.week_start = w.week_start\nLEFT JOIN solved AS s ON s.week_start = w.week_start\nORDER BY w.week_start",
+      "builder": null,
+      "rows_sql": null,
+      "visual_config": {
+        "x": "Week",
+        "y": [
+          "Opened",
+          "Solved"
+        ],
+        "money": []
+      },
+      "filters": [
+        {
+          "name": "start",
+          "label": "Start date",
+          "kind": "date",
+          "multiple": false,
+          "allowed_values": []
+        },
+        {
+          "name": "end",
+          "label": "End date",
+          "kind": "date",
+          "multiple": false,
+          "allowed_values": []
+        },
+        {
+          "name": "entity",
+          "label": "Entity (name or full name)",
+          "kind": "text",
+          "multiple": false,
+          "allowed_values": []
+        }
+      ]
+    },
+    {
+      "ref": "status",
+      "title": "Open tickets by status now",
+      "chart_type": "hbar",
+      "sql_query": "SELECT CASE t.status WHEN 1 THEN 'New' WHEN 10 THEN 'Approval' WHEN 2 THEN 'Processing (assigned)' WHEN 3 THEN 'Processing (planned)' ELSE 'Pending' END AS `Status`, COUNT(*) AS `Open tickets` FROM glpi_tickets AS t WHERE t.is_deleted = 0 [[AND t.entities_id IN (SELECT c.id FROM glpi_entities AS p JOIN glpi_entities AS c ON c.id = p.id OR LEFT(c.completename, CHAR_LENGTH(p.completename) + 3) = CONCAT(p.completename, ' > ') WHERE p.name = {{entity}} OR p.completename = {{entity}})]] AND t.status IN (1, 10, 2, 3, 4) GROUP BY t.status ORDER BY FIELD(t.status, 1, 10, 2, 3, 4)",
+      "builder": null,
+      "rows_sql": null,
+      "visual_config": {
+        "x": "Status",
+        "y": [
+          "Open tickets"
+        ],
+        "money": []
+      },
+      "filters": [
+        {
+          "name": "entity",
+          "label": "Entity (name or full name)",
+          "kind": "text",
+          "multiple": false,
+          "allowed_values": []
+        }
+      ]
+    },
+    {
+      "ref": "priority",
+      "title": "Open tickets by priority now",
+      "chart_type": "hbar",
+      "sql_query": "SELECT CASE t.priority WHEN 6 THEN 'Major' WHEN 5 THEN 'Very high' WHEN 4 THEN 'High' WHEN 3 THEN 'Medium' WHEN 2 THEN 'Low' WHEN 1 THEN 'Very low' ELSE 'No priority' END AS `Priority`, COUNT(*) AS `Open tickets` FROM glpi_tickets AS t WHERE t.is_deleted = 0 [[AND t.entities_id IN (SELECT c.id FROM glpi_entities AS p JOIN glpi_entities AS c ON c.id = p.id OR LEFT(c.completename, CHAR_LENGTH(p.completename) + 3) = CONCAT(p.completename, ' > ') WHERE p.name = {{entity}} OR p.completename = {{entity}})]] AND t.status IN (1, 10, 2, 3, 4) GROUP BY t.priority ORDER BY t.priority DESC",
+      "builder": null,
+      "rows_sql": null,
+      "visual_config": {
+        "x": "Priority",
+        "y": [
+          "Open tickets"
+        ],
+        "money": []
+      },
+      "filters": [
+        {
+          "name": "entity",
+          "label": "Entity (name or full name)",
+          "kind": "text",
+          "multiple": false,
+          "allowed_values": []
+        }
+      ]
+    },
+    {
+      "ref": "technician",
+      "title": "Open tickets by technician now (top 10)",
+      "chart_type": "hbar",
+      "sql_query": "SELECT CASE WHEN u.id IS NULL THEN IF(EXISTS (SELECT 1 FROM glpi_groups_tickets AS g WHERE g.tickets_id = t.id AND g.type = 2), 'Group only, no technician', 'Unassigned') ELSE COALESCE(NULLIF(TRIM(CONCAT_WS(' ', u.realname, u.firstname)), ''), u.name) END AS `Technician`, COUNT(DISTINCT t.id) AS `Open tickets` FROM glpi_tickets AS t LEFT JOIN glpi_tickets_users AS a ON a.tickets_id = t.id AND a.type = 2 LEFT JOIN glpi_users AS u ON u.id = a.users_id WHERE t.is_deleted = 0 [[AND t.entities_id IN (SELECT c.id FROM glpi_entities AS p JOIN glpi_entities AS c ON c.id = p.id OR LEFT(c.completename, CHAR_LENGTH(p.completename) + 3) = CONCAT(p.completename, ' > ') WHERE p.name = {{entity}} OR p.completename = {{entity}})]] AND t.status IN (1, 10, 2, 3, 4) GROUP BY u.id, `Technician` ORDER BY `Open tickets` DESC, `Technician` LIMIT 10",
+      "builder": null,
+      "rows_sql": null,
+      "visual_config": {
+        "x": "Technician",
+        "y": [
+          "Open tickets"
+        ],
+        "money": []
+      },
+      "filters": [
+        {
+          "name": "entity",
+          "label": "Entity (name or full name)",
+          "kind": "text",
+          "multiple": false,
+          "allowed_values": []
+        }
+      ]
+    },
+    {
+      "ref": "category",
+      "title": "Tickets opened by category (top 10, 90 days or chosen dates)",
+      "chart_type": "hbar",
+      "sql_query": "SELECT COALESCE(c.completename, 'No category') AS `Category`, COUNT(*) AS `Tickets` FROM glpi_tickets AS t LEFT JOIN glpi_itilcategories AS c ON c.id = t.itilcategories_id WHERE t.is_deleted = 0 [[AND t.entities_id IN (SELECT c.id FROM glpi_entities AS p JOIN glpi_entities AS c ON c.id = p.id OR LEFT(c.completename, CHAR_LENGTH(p.completename) + 3) = CONCAT(p.completename, ' > ') WHERE p.name = {{entity}} OR p.completename = {{entity}})]] AND t.date >= CAST(COALESCE(NULL [[, {{start}}]], DATE_SUB(CAST(COALESCE(NULL [[, {{end}}]], CURDATE()) AS DATE), INTERVAL 89 DAY)) AS DATE) AND t.date < DATE_ADD(CAST(COALESCE(NULL [[, {{end}}]], CURDATE()) AS DATE), INTERVAL 1 DAY) GROUP BY t.itilcategories_id, c.completename ORDER BY `Tickets` DESC, `Category` LIMIT 10",
+      "builder": null,
+      "rows_sql": null,
+      "visual_config": {
+        "x": "Category",
+        "y": [
+          "Tickets"
+        ],
+        "money": []
+      },
+      "filters": [
+        {
+          "name": "start",
+          "label": "Start date",
+          "kind": "date",
+          "multiple": false,
+          "allowed_values": []
+        },
+        {
+          "name": "end",
+          "label": "End date",
+          "kind": "date",
+          "multiple": false,
+          "allowed_values": []
+        },
+        {
+          "name": "entity",
+          "label": "Entity (name or full name)",
+          "kind": "text",
+          "multiple": false,
+          "allowed_values": []
+        }
+      ]
+    },
+    {
+      "ref": "late",
+      "title": "Late open tickets now, most overdue first (pending left out, up to 50)",
+      "chart_type": "table",
+      "sql_query": "SELECT t.id AS `Number`, COALESCE(NULLIF(t.name, ''), 'No title') AS `Title`, COALESCE(c.completename, 'No category') AS `Category`, COALESCE((SELECT GROUP_CONCAT(COALESCE(NULLIF(TRIM(CONCAT_WS(' ', u.realname, u.firstname)), ''), u.name) ORDER BY u.realname, u.firstname SEPARATOR ', ') FROM glpi_tickets_users AS a JOIN glpi_users AS u ON u.id = a.users_id WHERE a.tickets_id = t.id AND a.type = 2), IF(EXISTS (SELECT 1 FROM glpi_groups_tickets AS g WHERE g.tickets_id = t.id AND g.type = 2), 'Group only, no technician', 'Unassigned')) AS `Technician`, TIMESTAMPDIFF(DAY, t.time_to_resolve, NOW()) AS `Days late` FROM glpi_tickets AS t LEFT JOIN glpi_itilcategories AS c ON c.id = t.itilcategories_id WHERE t.is_deleted = 0 [[AND t.entities_id IN (SELECT c.id FROM glpi_entities AS p JOIN glpi_entities AS c ON c.id = p.id OR LEFT(c.completename, CHAR_LENGTH(p.completename) + 3) = CONCAT(p.completename, ' > ') WHERE p.name = {{entity}} OR p.completename = {{entity}})]] AND t.status IN (1, 10, 2, 3) AND t.time_to_resolve < NOW() ORDER BY t.time_to_resolve, t.id LIMIT 50",
+      "builder": null,
+      "rows_sql": null,
+      "visual_config": {
+        "x": null,
+        "y": [],
+        "money": []
+      },
+      "filters": [
+        {
+          "name": "entity",
+          "label": "Entity (name or full name)",
+          "kind": "text",
+          "multiple": false,
+          "allowed_values": []
+        }
+      ]
+    }
+  ],
+  "placements": [
+    {
+      "dashboard_ref": "glpi",
+      "question_ref": "open",
+      "tab_id": null,
+      "position": 0,
+      "width": 6,
+      "height": 1
+    },
+    {
+      "dashboard_ref": "glpi",
+      "question_ref": "opened",
+      "tab_id": null,
+      "position": 1,
+      "width": 6,
+      "height": 1
+    },
+    {
+      "dashboard_ref": "glpi",
+      "question_ref": "solved",
+      "tab_id": null,
+      "position": 2,
+      "width": 6,
+      "height": 1
+    },
+    {
+      "dashboard_ref": "glpi",
+      "question_ref": "on_time",
+      "tab_id": null,
+      "position": 3,
+      "width": 6,
+      "height": 1
+    },
+    {
+      "dashboard_ref": "glpi",
+      "question_ref": "trend",
+      "tab_id": null,
+      "position": 4,
+      "width": 16,
+      "height": 2
+    },
+    {
+      "dashboard_ref": "glpi",
+      "question_ref": "status",
+      "tab_id": null,
+      "position": 5,
+      "width": 8,
+      "height": 2
+    },
+    {
+      "dashboard_ref": "glpi",
+      "question_ref": "priority",
+      "tab_id": null,
+      "position": 6,
+      "width": 8,
+      "height": 2
+    },
+    {
+      "dashboard_ref": "glpi",
+      "question_ref": "technician",
+      "tab_id": null,
+      "position": 7,
+      "width": 8,
+      "height": 2
+    },
+    {
+      "dashboard_ref": "glpi",
+      "question_ref": "category",
+      "tab_id": null,
+      "position": 8,
+      "width": 8,
+      "height": 2
+    },
+    {
+      "dashboard_ref": "glpi",
+      "question_ref": "late",
+      "tab_id": null,
+      "position": 9,
+      "width": 24,
+      "height": 3
+    }
+  ]
+}

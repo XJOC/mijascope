@@ -1,0 +1,320 @@
+// Takes a running GLPI (docker compose project "glpi"), creates the reading
+// account from reader.sql, starts the published MijaScope, imports glpi.json
+// through the screens and checks every card against its own queries and GLPI's.
+import { execFileSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { mkdirSync, readFileSync } from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { chromium } from 'playwright';
+
+const ORIGIN = 'http://127.0.0.1:8080';
+const IMAGE = 'ghcr.io/xjoc/mijhar:v2.20.2';
+const CLIENT = process.env.DB_CLIENT;
+const ROOT = process.env.DB_ROOT;
+const READER = `Read-${randomBytes(12).toString('hex')}-1a`;
+const ADMIN = { name: 'Test Admin', email: 'admin@example.com', password: `Try-${randomBytes(12).toString('hex')}-1a` };
+
+let failed = 0;
+const say = (line) => console.log(line);
+const check = (what, ok, seen = '') => { say(`${ok ? 'ok  ' : 'FAIL'} ${what}${seen === '' ? '' : ` (${seen})`}`); if (!ok) failed += 1; };
+const docker = (args, input) => execFileSync('docker', args, { input, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], maxBuffer: 64e6 }).trim();
+const compose = (args, input) => docker(['compose', ...args], input);
+const sql = (query, user = 'root', password = ROOT) =>
+  compose(['exec', '-T', '-e', `MYSQL_PWD=${password}`, 'db', CLIENT, `-u${user}`, '-h127.0.0.1', '--default-character-set=utf8mb4', '-N', '-B', 'glpi'], query);
+const table = (query) => { const out = sql(query); return out === '' ? [] : out.split('\n').map((line) => line.split('\t')); };
+const one = (query) => table(query)[0][0];
+const php = (script, ...args) => compose(['exec', '-T', '-u', 'www-data', 'glpi', 'php', `/tmp/glpi-check/${script}`, ...args]).split('\n').at(-1);
+
+mkdirSync('out', { recursive: true });
+say(`database ${one('SELECT VERSION()')}, time zone ${one('SELECT @@global.time_zone')} / ${one('SELECT @@system_time_zone')}`);
+sql(readFileSync('reader.sql', 'utf8').replace('change-this-password', READER));
+docker(['run', '-d', '--name', 'mijascope', '--network', 'glpi_default', '-p', '127.0.0.1:8080:8080', '-v', 'mijascope-data:/var/lib/mijhar', IMAGE]);
+const healthy = async () => {
+  for (let i = 0; i < 200; i += 1) {
+    if ((await fetch(`${ORIGIN}/api/v1/health`).catch(() => null))?.ok) return;
+    await sleep(200);
+  }
+  throw new Error(docker(['logs', 'mijascope']));
+};
+await healthy();
+
+// ---- what a person does on the screens ----
+const browser = await chromium.launch();
+const context = await browser.newContext({ viewport: { width: 1600, height: 900 }, locale: 'en-US' });
+const page = await context.newPage();
+page.setDefaultTimeout(30_000);
+const shot = (name, full = false) => page.screenshot({ path: `out/${name}.png`, fullPage: full });
+let dashboardId;
+try {
+  await page.goto(ORIGIN);
+  await page.locator('input[name=name]').fill(ADMIN.name);
+  await page.locator('input[name=email]').fill(ADMIN.email);
+  await page.locator('input[name=password]').fill(ADMIN.password);
+  await page.getByRole('button', { name: 'Create admin account' }).click();
+  await page.waitForURL((url) => !/setup|login/.test(url.pathname));
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('link', { name: 'Add database' }).first().click();
+  await page.getByLabel('Name', { exact: true }).fill('GLPI');
+  await page.getByLabel('Host', { exact: true }).fill('db');
+  await page.getByLabel('Port', { exact: true }).fill('3306');
+  await page.getByLabel('User', { exact: true }).fill('mijascope');
+  await page.getByLabel('Password', { exact: true }).fill(READER);
+  await page.getByLabel('Database name', { exact: true }).fill('glpi');
+  await shot('step-database');
+  await page.getByRole('button', { name: 'Add database' }).click();
+  await page.getByText('the connection works').waitFor();
+  check('MijaScope connects with the limited account', true);
+
+  await page.goto(ORIGIN);
+  await page.getByRole('button', { name: 'New', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Import a dashboard draft' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.locator('input[type=file]').setInputFiles('glpi.json');
+  const folder = dialog.getByLabel('Folder');
+  const folders = await folder.locator('option').allTextContents();
+  say(`folders offered: ${folders.join(' | ')}`);
+  await folder.selectOption({ index: 1 });
+  const database = dialog.getByLabel('Database', { exact: true });
+  say(`databases offered: ${(await database.locator('option').allTextContents()).join(' | ')}`);
+  await database.selectOption({ index: 1 });
+  await shot('step-import');
+  await dialog.getByRole('button', { name: 'Preview draft' }).click();
+  await page.getByText('Review dashboard and questions').waitFor();
+  for (const summary of await page.locator('dialog summary, [role=dialog] summary').all()) await summary.click();
+  await shot('step-review');
+  await page.getByRole('button', { name: 'Approve and save' }).click();
+  await page.waitForURL(/\/dashboards\/\d+/);
+  dashboardId = Number(page.url().match(/dashboards\/(\d+)/)[1]);
+  check('the draft imports through the screens', true, `dashboard ${dashboardId}`);
+} catch (error) {
+  await shot('failed-step', true);
+  say(await page.innerText('body'));
+  throw error;
+}
+
+const api = async (method, path, data) => {
+  const answer = await context.request.fetch(`${ORIGIN}/api/v1${path}`, { method, data, headers: { origin: ORIGIN } });
+  const text = await answer.text();
+  if (!answer.ok()) throw new Error(`${method} ${path}: ${answer.status()} ${text}`);
+  return JSON.parse(text);
+};
+const draft = JSON.parse(readFileSync('glpi.json', 'utf8'));
+const widgets = (await api('GET', `/dashboards/${dashboardId}`)).widgets;
+const cards = new Map(draft.questions.map((q) => [q.ref, widgets.find((w) => w.title === q.title).id]));
+const run = async (values) => {
+  const filters = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, [value]]));
+  const results = {};
+  for (const question of draft.questions) {
+    const wanted = Object.fromEntries(Object.entries(filters).filter(([key]) => question.filters.some((f) => f.name === key)));
+    const started = Date.now();
+    try {
+      const answer = await api('POST', `/widgets/${cards.get(question.ref)}/run`, { filters: wanted });
+      results[question.ref] = { rows: answer.rows, truncated: answer.truncated, ms: Date.now() - started };
+    } catch (error) {
+      results[question.ref] = { error: error.message, ms: Date.now() - started };
+    }
+  }
+  return results;
+};
+
+const day = (ago) => new Date(Date.now() - ago * 86400e3).toISOString().slice(0, 10);
+const plus = (date, days) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86400e3).toISOString().slice(0, 10);
+const monday = (date) => plus(date, -((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7));
+const SCENARIOS = {
+  'no filters': {},
+  'start and end': { start: day(150), end: day(60) },
+  'start only': { start: day(30) },
+  'end only': { end: day(100) },
+  'entity': { entity: 'North Branch' },
+  'entity by full name': { entity: 'Root entity > North Branch > Warehouse' },
+  'all three': { start: day(120), end: day(10), entity: 'North Branch' },
+  'unknown entity': { entity: 'No such entity' },
+};
+
+// ---- an empty helpdesk: nothing may break ----
+for (const [name, values] of [['no filters', {}], ['all three', SCENARIOS['all three']]]) {
+  const results = await run(values);
+  const errors = Object.entries(results).filter(([, r]) => r.error);
+  check(`empty GLPI, ${name}: no card shows an error`, errors.length === 0, errors.map(([ref, r]) => `${ref}: ${r.error}`).join(' | '));
+  say(`empty GLPI, ${name}: ${Object.entries(results).map(([ref, r]) => `${ref}=${JSON.stringify(r.rows?.length > 3 ? `${r.rows.length} rows` : r.rows)}`).join(' ')}`);
+}
+await page.goto(`${ORIGIN}/dashboards/${dashboardId}`, { waitUntil: 'networkidle' });
+await sleep(3000);
+await shot('empty-install', true);
+
+// ---- six months of work, made by GLPI ----
+say(`seeded by GLPI: ${php('seed.php')}`);
+say(`states: ${table('SELECT CONCAT(status, IF(is_deleted, "d", "")), COUNT(*) FROM glpi_tickets GROUP BY 1 ORDER BY 1').map((r) => r.join(':')).join(' ')}`);
+say(`GLPI's own columns: ${table(`SELECT SUM(waiting_duration > 0), SUM(solve_delay_stat > 0), SUM(time_to_resolve IS NOT NULL),
+  SUM(solvedate < date), SUM(solvedate > NOW() OR date > NOW()), SUM(status IN (5,6) AND solvedate IS NULL),
+  SUM(solvedate IS NOT NULL AND solve_delay_stat <> GREATEST(0, TIMESTAMPDIFF(SECOND, date, solvedate) - waiting_duration))
+  FROM glpi_tickets`)[0].join(' ')} (waited, with solve delay, with deadline, solved before opened, in the future, solved without date, delay not matching)`);
+docker(['restart', 'mijascope']);
+await healthy();
+
+// ---- the same figures, asked from the database in another way ----
+const STATUS = { 1: 'New', 10: 'Approval', 2: 'Processing (assigned)', 3: 'Processing (planned)', 4: 'Pending' };
+const PRIORITY = { 6: 'Major', 5: 'Very high', 4: 'High', 3: 'Medium', 2: 'Low', 1: 'Very low' };
+const users = new Map(table('SELECT id, COALESCE(NULLIF(TRIM(CONCAT(IFNULL(realname,""), " ", IFNULL(firstname,""))), ""), name) FROM glpi_users'));
+const categories = new Map(table('SELECT id, completename FROM glpi_itilcategories'));
+const entities = table('SELECT id, name, completename FROM glpi_entities');
+const period = (values) => {
+  const end = values.end ?? day(0);
+  return { first: values.start ?? plus(end, -89), end };
+};
+const sorted = (pairs, limit) => pairs.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, limit);
+function expected(values) {
+  const { first, end } = period(values);
+  let where = 'is_deleted <> 1';
+  if (values.entity) {
+    const roots = entities.filter(([, name, full]) => name === values.entity || full === values.entity).map(([, , full]) => full);
+    const ids = entities.filter(([, , full]) => roots.some((r) => full === r || full.startsWith(`${r} > `))).map(([id]) => id);
+    where += ` AND entities_id IN (${ids.join(',') || 'NULL'})`;
+  }
+  const open = `${where} AND status NOT IN (5, 6)`;
+  const opened = `${where} AND DATE(date) BETWEEN '${first}' AND '${end}'`;
+  const solved = `${where} AND status BETWEEN 5 AND 6 AND DATE(solvedate) BETWEEN '${first}' AND '${end}'`;
+  const perDay = (column, filter) => table(`SELECT DATE(${column}), COUNT(*) FROM glpi_tickets WHERE ${filter} GROUP BY 1`);
+  const weeks = new Map();
+  for (let week = monday(first); week <= end; week = plus(week, 7)) weeks.set(week, [0, 0]);
+  [perDay('date', opened), perDay('solvedate', solved)].forEach((rows, i) => rows.forEach(([d, n]) => { weeks.get(monday(d))[i] += Number(n); }));
+  const assigned = table('SELECT tickets_id, users_id FROM glpi_tickets_users WHERE type = 2');
+  const grouped = new Set(table('SELECT tickets_id FROM glpi_groups_tickets WHERE type = 2').map(([id]) => id));
+  const techs = new Map();
+  for (const [id] of table(`SELECT id FROM glpi_tickets WHERE ${open}`)) {
+    const who = assigned.filter(([ticket]) => ticket === id).map(([, user]) => users.get(user));
+    for (const name of who.length ? who : [grouped.has(id) ? 'Group only, no technician' : 'Unassigned']) techs.set(name, (techs.get(name) ?? 0) + 1);
+  }
+  const rate = one(`SELECT IFNULL(ROUND(100 * AVG(IF(time_to_resolve >= solvedate, 1, 0)), 1), 'NULL') FROM glpi_tickets WHERE ${solved} AND time_to_resolve IS NOT NULL`);
+  return {
+    open: [[Number(one(`SELECT COUNT(*) FROM glpi_tickets WHERE ${open}`))]],
+    opened: [[Number(one(`SELECT COUNT(*) FROM glpi_tickets WHERE ${opened}`))]],
+    solved: [[Number(one(`SELECT COUNT(*) FROM glpi_tickets WHERE ${solved}`))]],
+    on_time: [[rate === 'NULL' ? null : Number(rate)]],
+    trend: [...weeks].map(([week, [o, s]]) => [week, o, s]),
+    status: [1, 10, 2, 3, 4].map((s) => [STATUS[s], Number(one(`SELECT COUNT(*) FROM glpi_tickets WHERE ${where} AND status = ${s}`))]).filter(([, n]) => n),
+    priority: [6, 5, 4, 3, 2, 1].map((p) => [PRIORITY[p], Number(one(`SELECT COUNT(*) FROM glpi_tickets WHERE ${open} AND priority = ${p}`))]).filter(([, n]) => n),
+    technician: sorted([...techs], 10),
+    category: sorted(table(`SELECT itilcategories_id, COUNT(*) FROM glpi_tickets WHERE ${opened} GROUP BY 1`).map(([id, n]) => [categories.get(id) ?? 'No category', Number(n)]), 10),
+    late: table(`SELECT id, FLOOR(TIMESTAMPDIFF(SECOND, time_to_resolve, NOW()) / 86400) FROM glpi_tickets
+      WHERE ${where} AND status NOT IN (4, 5, 6) AND solvedate IS NULL AND time_to_resolve < NOW() ORDER BY time_to_resolve, id LIMIT 50`)
+      .map(([id, days]) => [Number(id), Number(days)]),
+  };
+}
+const number = (cell) => (typeof cell === 'string' && /^-?\d+(\.\d+)?$/.test(cell) ? Number(cell) : cell);
+const shape = (ref, rows) => rows.map((row) => (ref === 'late' ? [row[0], row.at(-1)] : row).map(number));
+const short = (value) => { const text = JSON.stringify(value); return text.length > 420 ? `${text.slice(0, 420)}... (${value.length} rows)` : text; };
+const nonzero = (object) => Object.fromEntries(Object.entries(object).filter(([, n]) => n));
+
+for (const [name, values] of Object.entries(SCENARIOS)) {
+  say(`\n== ${name} ${JSON.stringify(values)}`);
+  const results = await run(values);
+  const want = expected(values);
+  for (const [ref, wanted] of Object.entries(want)) {
+    const got = results[ref].error ? results[ref].error : shape(ref, results[ref].rows);
+    check(`${name}: ${ref} equals the separate query`, JSON.stringify(got) === JSON.stringify(wanted),
+      JSON.stringify(got) === JSON.stringify(wanted) ? short(wanted) : `MijaScope ${short(got)} query ${short(wanted)}`);
+  }
+  if (values.entity?.includes('>')) continue;
+  if (values.entity === 'No such entity') continue;
+  const { first, end } = period(values);
+  const glpi = JSON.parse(php('figures.php', first, plus(end, 1), values.entity ?? ''));
+  const cell = (ref) => number(results[ref].rows[0][0]);
+  const map = (ref) => Object.fromEntries(results[ref].rows.map((r) => [r[0], number(r[1])]));
+  const same = (what, ours, theirs) => check(`${name}: ${what} equals GLPI ${glpi.version}`, JSON.stringify(ours) === JSON.stringify(theirs),
+    JSON.stringify(ours) === JSON.stringify(theirs) ? short(theirs) : `MijaScope ${short(ours)} GLPI ${short(theirs)}`);
+  const keys = (object) => Object.fromEntries(Object.entries(object).sort(([a], [b]) => a.localeCompare(b)));
+  same('open tickets (search)', cell('open'), glpi.open);
+  same('open tickets ("Not solved" card)', cell('open'), glpi.open_card);
+  same('late tickets (search "Time to resolve exceeded")', results.late.rows.map((r) => number(r[0])).sort((a, b) => a - b),
+    glpi.late.sort((a, b) => a - b).slice(0, 50));
+  same('late tickets ("Late tickets" card)', glpi.late.length, glpi.late_card);
+  same('opened', cell('opened'), glpi.opened);
+  same('solved', cell('solved'), glpi.solved);
+  same('solved on time %', cell('on_time'), glpi.solved_due ? Math.round(1000 * (glpi.solved_due - glpi.solved_late) / glpi.solved_due) / 10 : null);
+  same('by status', keys(map('status')), keys(nonzero(glpi.status)));
+  same('by priority', keys(map('priority')), keys(nonzero(glpi.priority)));
+  const people = map('technician');
+  delete people.Unassigned;
+  delete people['Group only, no technician'];
+  same('by technician', keys(people), keys(nonzero(glpi.technician)));
+  same('by category', keys(Object.fromEntries(Object.entries(map('category')).filter(([k]) => k !== 'No category'))),
+    keys(Object.fromEntries(results.category.rows.filter((r) => r[0] !== 'No category').map((r) => [r[0], glpi.category[r[0]]]))));
+  same('per week', results.trend.rows.map((r) => [r[0], number(r[1]), number(r[2])]), Object.entries(glpi.weeks).map(([w, [o, s]]) => [w, o, s]));
+}
+const base = await run({});
+say(`\nfigures with no filters: ${JSON.stringify(Object.fromEntries(Object.entries(base).map(([ref, r]) => [ref, r.rows?.slice(0, 12)])))}`);
+
+// ---- the account cannot read what the cards do not use ----
+for (const query of ['SELECT password FROM glpi_users LIMIT 1', 'SELECT * FROM glpi_users LIMIT 1', 'SELECT personal_token, api_token FROM glpi_users LIMIT 1',
+  'SELECT content FROM glpi_tickets LIMIT 1', 'SELECT content FROM glpi_itilfollowups LIMIT 1', 'SELECT alternative_email FROM glpi_tickets_users LIMIT 1',
+  'UPDATE glpi_tickets SET status = 6']) {
+  let refused = '';
+  try { sql(query, 'mijascope', READER); } catch (error) { refused = String(error.stderr).trim().split('\n').at(-1); }
+  check(`refused: ${query}`, refused !== '', refused);
+}
+
+// ---- filtering by hand ----
+await page.goto(`${ORIGIN}/dashboards/${dashboardId}`, { waitUntil: 'networkidle' });
+try {
+  await page.getByLabel('Entity (name or full name)').fill('North Branch');
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.waitForLoadState('networkidle');
+  await sleep(2000);
+  const shown = await page.locator('section[data-card]').filter({ hasText: 'Open tickets now' }).innerText();
+  check('typing an entity and pressing Apply changes the card', shown.includes(String(expected({ entity: 'North Branch' }).open[0][0])), shown.replace(/\n/g, ' '));
+  say(`address after filtering: ${page.url().replace(ORIGIN, '')}`);
+  await shot('filtered', true);
+} catch (error) {
+  check('the filter can be typed on the dashboard', false, error.message.split('\n')[0]);
+  await shot('filtered', true);
+}
+
+// ---- pictures ----
+for (const theme of ['light', 'dark']) {
+  for (const [kind, options] of [['', { viewport: { width: 1600, height: 900 }, deviceScaleFactor: 2 }],
+    ['phone-', { viewport: { width: 390, height: 760 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }]]) {
+    const view = await browser.newContext({ ...options, locale: 'en-US', colorScheme: theme, storageState: await context.storageState() });
+    const tab = await view.newPage();
+    await tab.goto(`${ORIGIN}/dashboards/${dashboardId}`, { waitUntil: 'networkidle' });
+    await sleep(3500);
+    await tab.screenshot({ path: `out/glpi-${kind}${theme}.png` });
+    const alerts = await tab.locator('section[data-card] [role=alert]').count();
+    check(`${kind || 'desktop '}${theme}: no card shows an error`, alerts === 0, alerts);
+    // The page scrolls inside itself, so a tall window shows all of it.
+    await tab.setViewportSize({ width: options.viewport.width, height: kind ? 3600 : 1700 });
+    await sleep(2500);
+    await tab.screenshot({ path: `out/full-${kind}${theme}.png`, scale: 'css' });
+    await view.close();
+  }
+}
+
+// ---- a large helpdesk: half a million tickets ----
+sql(`SET SESSION cte_max_recursion_depth = 5000;
+CREATE TABLE seq (n INT PRIMARY KEY);
+INSERT INTO seq WITH RECURSIVE s AS (SELECT 1 AS n UNION ALL SELECT n + 1 FROM s WHERE n < 1140) SELECT n FROM s;`.replace(CLIENT === 'mariadb' ? 'SET SESSION cte_max_recursion_depth = 5000;' : '\u0000', ''));
+sql(`INSERT INTO glpi_tickets (id, entities_id, name, content, date, solvedate, closedate, status, priority, itilcategories_id, time_to_resolve, is_deleted)
+SELECT t.id + s.n * 1000, t.entities_id, t.name, t.content, t.date - INTERVAL (s.n * 37 % 1800) DAY,
+  IF(s.n % 40 = 0, t.solvedate, COALESCE(t.solvedate, t.date + INTERVAL 1 DAY)) - INTERVAL (s.n * 37 % 1800) DAY,
+  NULL, IF(s.n % 40 = 0, t.status, 6), t.priority, t.itilcategories_id, t.time_to_resolve - INTERVAL (s.n * 37 % 1800) DAY, t.is_deleted
+FROM glpi_tickets AS t CROSS JOIN seq AS s WHERE t.id < 1000;
+INSERT INTO glpi_tickets_users (tickets_id, users_id, type) SELECT a.tickets_id + s.n * 1000, a.users_id, a.type FROM glpi_tickets_users AS a CROSS JOIN seq AS s WHERE a.tickets_id < 1000;
+INSERT INTO glpi_groups_tickets (tickets_id, groups_id, type) SELECT g.tickets_id + s.n * 1000, g.groups_id, g.type FROM glpi_groups_tickets AS g CROSS JOIN seq AS s WHERE g.tickets_id < 1000;
+DROP TABLE seq;
+ANALYZE TABLE glpi_tickets, glpi_tickets_users, glpi_groups_tickets;`);
+say(`\nlarge: ${table('SELECT (SELECT COUNT(*) FROM glpi_tickets), (SELECT COUNT(*) FROM glpi_tickets_users), (SELECT COUNT(*) FROM glpi_groups_tickets), (SELECT COUNT(*) FROM glpi_tickets WHERE status < 5)')[0].join(' ')} (tickets, people links, group links, open)`);
+docker(['restart', 'mijascope']);
+await healthy();
+for (const [name, values] of [['no filters', {}], ['entity', { entity: 'North Branch' }], ['all three', SCENARIOS['all three']], ['two years', { start: day(730) }]]) {
+  const results = await run(values);
+  say(`large, ${name}: ${Object.entries(results).map(([ref, r]) => `${ref} ${r.error ? `ERROR ${r.error}` : `${r.ms} ms`}`).join(', ')}`);
+  const slow = Object.entries(results).filter(([, r]) => r.error || r.ms > 2000);
+  check(`large, ${name}: every card under 2 seconds`, slow.length === 0, slow.map(([ref, r]) => `${ref} ${r.ms} ms`).join(', '));
+}
+await page.goto(`${ORIGIN}/dashboards/${dashboardId}`, { waitUntil: 'networkidle' });
+await sleep(4000);
+await shot('large', true);
+say(docker(['stats', '--no-stream', '--format', 'MijaScope memory {{.MemUsage}}', 'mijascope']));
+await browser.close();
+say(failed ? `${failed} checks failed` : 'all checks passed');
+process.exitCode = failed ? 1 : 0;

@@ -1,0 +1,80 @@
+# The GLPI dashboard, proven on the official GLPI image with its own data.
+name: ready dashboard for GLPI
+
+on:
+  push:
+    branches: [qa/ready-glpi]
+
+permissions:
+  contents: read
+
+jobs:
+  glpi:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { glpi: "12.0.3", db: "mysql:8.4", client: mysql }
+          - { glpi: "11.0.14", db: "mariadb:11.8", client: mariadb }
+    name: GLPI ${{ matrix.glpi }} on ${{ matrix.db }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      GLPI_VERSION: ${{ matrix.glpi }}
+      DB_IMAGE: ${{ matrix.db }}
+      DB_CLIENT: ${{ matrix.client }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock playwright@1.66.1 && npx playwright install --with-deps chromium
+      - name: Start GLPI as its own compose example does
+        run: |
+          root="Root-$(openssl rand -hex 12)"; word="Glpi-$(openssl rand -hex 12)"
+          echo "::add-mask::$root"; echo "::add-mask::$word"
+          echo "DB_ROOT=$root" >> "$GITHUB_ENV"
+          cat > compose.yaml <<YAML
+          name: glpi
+          services:
+            glpi:
+              image: glpi/glpi:${GLPI_VERSION}
+              volumes: [glpi_data:/var/glpi]
+              depends_on: [db]
+              environment:
+                GLPI_DB_HOST: db
+                GLPI_DB_PORT: "3306"
+                GLPI_DB_NAME: glpi
+                GLPI_DB_USER: glpi
+                GLPI_DB_PASSWORD: "$word"
+                GLPI_CRONTAB_ENABLED: "0"
+              ports: ["127.0.0.1:8081:80"]
+            db:
+              image: ${DB_IMAGE}
+              volumes: [db_data:/var/lib/mysql]
+              environment:
+                MYSQL_ROOT_PASSWORD: "$root"
+                MYSQL_DATABASE: glpi
+                MYSQL_USER: glpi
+                MYSQL_PASSWORD: "$word"
+          volumes:
+            glpi_data:
+            db_data:
+          YAML
+          docker compose up -d
+          for i in $(seq 150); do
+            docker compose logs glpi | grep -q "installation completed successfully" && break
+            sleep 2
+          done
+          docker compose logs glpi | grep -q "installation completed successfully" || { docker compose logs; exit 1; }
+          docker compose exec -T glpi mkdir -p /tmp/glpi-check
+          for f in glpi-boot.php seed.php figures.php; do docker compose cp "$f" glpi:/tmp/glpi-check/"$f"; done
+      - name: MijaScope, the reading account, the import and the checks
+        run: node check.mjs | tee report.txt; exit "${PIPESTATUS[0]}"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: glpi-${{ matrix.glpi }}
+          path: |
+            out
+            report.txt
