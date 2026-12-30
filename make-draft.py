@@ -28,7 +28,7 @@ SOLVED = f"{LIVE} AND t.status IN (5, 6) AND t.solvedate >= {FIRST} AND t.solved
 PERSON = "COALESCE(NULLIF(TRIM(CONCAT_WS(' ', u.realname, u.firstname)), ''), u.name)"
 GROUP_ONLY = (
     "IF(EXISTS (SELECT 1 FROM glpi_groups_tickets AS g WHERE g.tickets_id = t.id AND g.type = 2), "
-    "'Group only, no technician', 'Unassigned')"
+    "'Group only', 'Unassigned')"
 )
 
 

@@ -183,7 +183,7 @@ function expected(values) {
   const techs = new Map();
   for (const [id, late] of table(`SELECT id, IFNULL(status <> 4 AND time_to_resolve < NOW(), 0) FROM glpi_tickets WHERE ${open}`)) {
     const who = assigned.filter(([ticket]) => ticket === id).map(([, user]) => users.get(user));
-    for (const name of who.length ? who : [grouped.has(id) ? 'Group only, no technician' : 'Unassigned']) {
+    for (const name of who.length ? who : [grouped.has(id) ? 'Group only' : 'Unassigned']) {
       const [count, overdue] = techs.get(name) ?? [0, 0];
       techs.set(name, [count + 1, overdue + Number(late)]);
     }
@@ -240,7 +240,7 @@ for (const [name, values] of Object.entries(SCENARIOS)) {
   same('solved on time %', cell('on_time'), glpi.solved_due ? Math.round(1000 * (glpi.solved_due - glpi.solved_late) / glpi.solved_due) / 10 : null);
   same('by status', keys(map('status')), keys(nonzero(glpi.status)));
   same('by priority', keys(map('priority')), keys(nonzero(glpi.priority)));
-  const people = Object.fromEntries(results.technician.rows.filter((r) => !['Unassigned', 'Group only, no technician'].includes(r[0]))
+  const people = Object.fromEntries(results.technician.rows.filter((r) => !['Unassigned', 'Group only'].includes(r[0]))
     .map((r) => [r[0], [number(r[1]), number(r[2])]]));
   same('by technician (open, late)', keys(people), keys(Object.fromEntries(Object.entries(glpi.technician).filter(([, [n]]) => n))));
   const named = results.category.rows.filter((r) => !['No category', 'Other categories'].includes(r[0]));
