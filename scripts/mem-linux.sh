@@ -3,8 +3,8 @@
 # (Linux, glibc, the runtime image's environment), with the full query-path
 # load against a throwaway database container on a private network.
 #
-# MEM_KIND is the database that is asked: mysql (the default), or clickhouse,
-# which the server reads over HTTP and not through `sqlx`.
+# MEM_KIND is the database that is asked: mysql (the default), or clickhouse or
+# trino, which the server reads over HTTP and not through `sqlx`.
 #
 # The `memcheck` stage is the runtime stage plus curl, ps and sqlite3; the
 # binary and its environment are the same ones the image ships.
@@ -29,6 +29,7 @@ MALLOC_CASES="${MALLOC_CASES:-arena2}"
 TRIM_THRESHOLD="${TRIM_THRESHOLD:-131072}"
 MYSQL_IMAGE="${MYSQL_IMAGE:-mysql:8.4}"
 CLICKHOUSE_IMAGE="${CLICKHOUSE_IMAGE:-clickhouse/clickhouse-server:26.12}"
+TRINO_IMAGE="${TRINO_IMAGE:-trinodb/trino:484}"
 export MEM_KIND="${MEM_KIND:-mysql}"
 net="$MEM_PROJECT-net"
 db="$MEM_PROJECT-$MEM_KIND"
@@ -42,9 +43,9 @@ if [ "$IMAGE" = "${MEM_RELEASE_IMAGE:-}" ]; then
 fi
 
 case "$MEM_KIND" in
-mysql | clickhouse) ;;
+mysql | clickhouse | trino) ;;
 *)
-  echo "mem-linux: unknown MEM_KIND $MEM_KIND (mysql, clickhouse)" >&2
+  echo "mem-linux: unknown MEM_KIND $MEM_KIND (mysql, clickhouse, trino)" >&2
   exit 2
   ;;
 esac
@@ -115,6 +116,21 @@ seed_clickhouse() {
     echo "CREATE USER reader IDENTIFIED BY '${reader_password}';"
     echo "GRANT SELECT ON memdb.* TO reader;"
   } | docker exec -i "$db" clickhouse-client --multiquery
+}
+
+# It asks for no password, and an address without TLS cannot carry one. Java
+# would take most of the machine's memory if the container had no limit.
+start_trino() {
+  export MEM_DB_URL="http://reader@${db}:8080"
+  docker run -d --name "$db" --network "$net" --memory 4g "$TRINO_IMAGE" >/dev/null
+}
+
+ping_trino() {
+  docker exec "$db" /usr/lib/trino/bin/health-check
+}
+
+seed_trino() {
+  docker exec "$db" trino --user owner --execute "$(cat scripts/mem-seed.trino.sql)"
 }
 
 docker network create "$net" >/dev/null

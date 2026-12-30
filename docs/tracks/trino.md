@@ -27,15 +27,15 @@
 
 ## الملفات
 
-**المحرك:** `crates/bi-engine/src/trino/` (جديد)، و`crates/bi-engine/src/http.rs` و`crates/bi-engine/src/http/` (جديدان، للمشترك)، و`crates/bi-engine/src/clickhouse/` (ما ينتقل منه)، و`crates/bi-engine/src/` (`lib.rs` و`source.rs` و`dialect.rs` و`error.rs` و`explorer.rs` و`explorer/` و`drill.rs` و`drill/` و`template.rs` و`template/` و`guard.rs` و`guard/` و`limits.rs` و`moment.rs` و`executor.rs` و`log_probe.rs`)، و`crates/bi-engine/Cargo.toml` (خاصية `live-trino`)، و`crates/bi-engine/tests/` (اختبارات Trino الحية و`trino_support/`، و`pressing.rs`، وما يعدّ الأنواع من الاختبارات).
+**المحرك:** `crates/bi-engine/src/trino/` (جديد)، و`crates/bi-engine/src/http.rs` و`crates/bi-engine/src/http/` (جديدان، للمشترك)، و`crates/bi-engine/src/clickhouse/` (ما ينتقل منه)، و`crates/bi-engine/src/` (`lib.rs` و`source.rs` و`source/` و`dialect.rs` و`error.rs` و`explorer.rs` و`explorer/` و`drill.rs` و`drill/` و`template.rs` و`template/` و`guard.rs` و`guard/` و`limits.rs` و`moment.rs` و`executor.rs` و`log_probe.rs`)، و`crates/bi-engine/Cargo.toml` (خاصية `live-trino`)، و`crates/bi-engine/tests/` (اختبارات Trino الحية و`trino_support/`، و`pressing.rs`، وما يعدّ الأنواع من الاختبارات).
 
 **الحفظ والمنشئ في الخادم:** `crates/bi-store/src/builder/`، و`crates/bi-store/src/repos/projects.rs` (مسح كلمة المرور)، و`crates/bi-store/tests/`، و`crates/bi-store/examples/dialects.rs`.
 
-**المسارات:** `crates/bi-server/src/error.rs`، و`crates/bi-server/src/query/`، و`crates/bi-server/src/routes/` (`admin/projects.rs` وما تحته، و`build.rs` و`build/` و`build_tests/`، و`admin/assistant/proposal.rs`، و`admin/fields/`، و`catalog/`، و`explorer/`، و`export/words.rs`، واختبارات ما يعدّ الأنواع)، و`crates/bi-server/src/reports/email/html.rs`، و`crates/bi-server/tests/builder_live/`، و`tools/metabase-import/src/` (`store.rs` و`classify.rs`: فرع النوعين يُرفض).
+**المسارات:** `crates/bi-server/src/error.rs`، و`crates/bi-server/src/query/`، و`crates/bi-server/src/routes/` (`admin/projects.rs` وما تحته و`admin/project_address_tests.rs`، و`build.rs` و`build/` و`build_tests/`، و`admin/assistant/proposal.rs`، و`admin/fields/`، و`catalog/`، و`explorer/`، و`export/words.rs`، واختبارات ما يعدّ الأنواع)، و`crates/bi-server/src/reports/email/html.rs`، و`crates/bi-server/tests/builder_live/`، و`tools/metabase-import/src/` (`store.rs` و`classify.rs`: فرع النوعين يُرفض).
 
-**الواجهة:** `frontend/src/api/types.ts`، و`frontend/src/features/admin/projects/`، و`frontend/src/features/builder/`، و`frontend/src/features/editor/` (`linkedFilters.ts` واختبارات المجلد)، و`frontend/src/features/questions/draftSources.ts`، و`frontend/src/features/workspace/data/`، و`frontend/src/i18n/*.json`، و`site/demo/`.
+**الواجهة:** `frontend/src/api/types.ts`، و`frontend/src/features/admin/projects/` و`frontend/src/features/admin/validate.ts`، و`frontend/src/features/builder/`، و`frontend/src/features/editor/` (`linkedFilters.ts` واختبارات المجلد)، و`frontend/src/features/questions/draftSources.ts`، و`frontend/src/features/workspace/data/`، و`frontend/src/i18n/*.json`، و`site/demo/`.
 
-**الفحوص:** `justfile`، و`scripts/test-db.sh`، و`scripts/test-db.compose.yml`، و`scripts/test-db.trino.sql`، و`scripts/mem-linux.sh` و`mem-load.sh` و`mem-check.sh` لقياس الذاكرة، و`.github/workflows/check.yml`.
+**الفحوص:** `justfile`، و`scripts/test-db.sh`، و`scripts/test-db.compose.yml`، و`scripts/test-db.trino.sql`، و`scripts/mem-linux.sh` و`mem-load.sh` و`mem-check.sh` و`mem-seed.trino.sql` لقياس الذاكرة، و`.github/workflows/check.yml`.
 
 **الوثائق:** `PROJECT_PLAN.md`، و`SECURITY.md` (القيم في النص)، و`README.md` و`README.ar.md`، و`DESIGN.md`، و`docs/deploy/install.md`، و`docs/progress.md`، وهذا الملف، و`docs/reports/trino.md`.
 

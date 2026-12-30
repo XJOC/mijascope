@@ -131,7 +131,8 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y just
 
       - run: just mem-linux
-      # The databases that are read over HTTP have a reader of their own.
+      # The databases that are read over HTTP have readers of their own.
       - run: MEM_KIND=clickhouse just mem-linux
+      - run: MEM_KIND=trino just mem-linux
       # Here because the server is already built in this job.
       - run: just upgrade-linux
