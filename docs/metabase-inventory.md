@@ -1,8 +1,10 @@
 # جرد ميزات Metabase وموقف مجهر منها
 
-٢٤ ديسمبر ٢٠٢٦، توثيق Metabase «latest» (يعلن الإصدار 65، وآخر منشور 66.3)، 130 صفًا: مكتملة 28، مكتملة ضمن نطاق محدد 34، جزئية 21، غير منفذة 40، غير مستهدفة 7.
+٢٤ ديسمبر ٢٠٢٦، توثيق Metabase «latest» (يعلن الإصدار 65، وآخر منشور 66.3)، 130 صفًا: مكتملة 27، مكتملة ضمن نطاق محدد 35، جزئية 23، غير منفذة 39، غير مستهدفة 6. روجعت الأعداد في ٣٠ ديسمبر.
 
-**كيف تقرأ الجرد.** عمود الدفع: «مجانية» تعني أن صفحة الأسعار أو التوثيق تضعها في الإصدار المفتوح. «مجانية*» استنتاج: صفحة الميزة لا تسمها مدفوعة وصفحة الأسعار لا تذكرها ضمن المدفوع. «مدفوعة» تعني Pro أو Enterprise. صفحة الأسعار: https://www.metabase.com/pricing/ . حكم مجهر من قراءة شيفرة الإصدار 2، وحُدّثت صفوف مزايا 2.20 التسع من شيفرتها.12.0 ووثائقه، دون تشغيل التطبيق أو الاختبارات. ما وُسم «غير منفذة» استند إلى بحث نصي ذُكرت كلماته. صفحات Metabase قُرئت بأداة تلخّص المحتوى، فما فيها ملخص لا نص حرفي. الأعداد تصف هذا الجرد وحده وليست نسبة تغطية لكل Metabase. صُحّح في ٢٥ ديسمبر ٢٠٢٦ صف الخطوط والأعمدة من «مكتملة» إلى «جزئية».
+**وصف كل ميزة مجانية ناقصة، وما نبنيه منها، في [metabase-free](metabase-free/README.md).** هذا الجرد يقول ما الموجود، وذلك المجلد يقول كيف تعمل الميزة ومتى تكتمل.
+
+**كيف تقرأ الجرد.** عمود الدفع: «مجانية» تعني أن صفحة الأسعار أو التوثيق تضعها في الإصدار المفتوح. «مجانية*» استنتاج: صفحة الميزة لا تسمها مدفوعة وصفحة الأسعار لا تذكرها ضمن المدفوع. «مدفوعة» تعني Pro أو Enterprise. صفحة الأسعار: https://www.metabase.com/pricing/ . حكم مجهر من قراءة شيفرة الإصدار 2.12.0 ووثائقه، وحُدّثت صفوف مزايا 2.20 التسع من شيفرتها، وصُحّحت تسعة صفوف في ٣٠ ديسمبر ٢٠٢٦، دون تشغيل التطبيق أو الاختبارات. ما وُسم «غير منفذة» استند إلى بحث نصي ذُكرت كلماته. صفحات Metabase قُرئت بأداة تلخّص المحتوى، فما فيها ملخص لا نص حرفي. الأعداد تصف هذا الجرد وحده وليست نسبة تغطية لكل Metabase. صُحّح في ٢٥ ديسمبر ٢٠٢٦ صف الخطوط والأعمدة من «مكتملة» إلى «جزئية».
 
 لم يشمل الجرد: خدمات Metabase Cloud، وواجهته البرمجية، ودليل المطورين.
 
@@ -10,8 +12,8 @@
 
 | الميزة | المجانية أم المدفوعة | حالة مجهر | الدليل في مجهر | صفحة Metabase | ما ينقص بالضبط |
 | --- | --- | --- | --- | --- | --- |
-| منشئ الأسئلة المرئي واقتراح نوع الرسم (Query builder) | مجانية | مكتملة ضمن نطاق محدد | `frontend/src/features/builder/QuestionPanel.tsx` | https://www.metabase.com/docs/latest/questions/query-builder/editor.md | على كل قاعدة مدعومة من الإصدار القادم (في 2.20 لـMySQL وMariaDB وحدهما)؛ والقارئ لا يبدّل نوع الرسم |
-| الربط بين الجداول (Joins) | مجانية* | جزئية | `frontend/src/features/builder/JoinPanels.tsx` | https://www.metabase.com/docs/latest/questions/query-builder/join.md | داخلي وأيسر وأيمن. ينقص Full outer (غير مدعوم في MySQL أصلًا) وشروط ربط متعددة أو بعبارة مخصصة |
+| منشئ الأسئلة المرئي واقتراح نوع الرسم (Query builder) | مجانية | مكتملة ضمن نطاق محدد | `frontend/src/features/builder/QuestionPanel.tsx` | https://www.metabase.com/docs/latest/questions/query-builder/editor.md | على كل قاعدة مدعومة من الإصدار القادم (في 2.20 لـMySQL وMariaDB وحدهما)؛ والقارئ يبدّل بين الأعمدة والخط والمساحة والجدول، لا كل الأنواع |
+| الربط بين الجداول (Joins) | مجانية* | جزئية | `frontend/src/features/builder/JoinPanels.tsx` | https://www.metabase.com/docs/latest/questions/query-builder/join.md | داخلي وأيسر وأيمن، مع عدة شروط بست مقارنات. ينقص Full outer (غير مدعوم في MySQL أصلًا) وشرط بعبارة مخصصة |
 | التصفية في المنشئ وبعد التلخيص (Filter) | مجانية* | مكتملة | `frontend/src/features/builder/ConditionPanel.tsx` | https://www.metabase.com/docs/latest/questions/query-builder/filters.md | لا شيء جوهري؛ التصفية بعد التلخيص بزر المتابعة من النتيجة |
 | التلخيص والتجميع والمجموع التراكمي (Summarize, Cumulative) | مجانية | مكتملة | `crates/bi-store/src/builder/mod.rs` | https://www.metabase.com/docs/latest/questions/query-builder/summarizing-and-grouping.md | لا شيء |
 | تجميع الأرقام في فئات ومدرج تكراري (Binning, Histogram) | مجانية* | مكتملة ضمن نطاق محدد | `frontend/src/features/builder/BreakdownPanel.tsx` | https://www.metabase.com/docs/latest/questions/query-builder/summarizing-and-grouping.md | عرض فئة ثابت لتجميع واحد؛ لا تقسيم تلقائي ولا نوع رسم مدرج |
@@ -33,14 +35,14 @@
 
 | الميزة | المجانية أم المدفوعة | حالة مجهر | الدليل في مجهر | صفحة Metabase | ما ينقص بالضبط |
 | --- | --- | --- | --- | --- | --- |
-| الجدول (Table) | مجانية | مكتملة | `frontend/src/features/dashboards/MarkTable.tsx` | https://www.metabase.com/docs/latest/questions/visualizations/table.md | لا شيء |
+| الجدول (Table) | مجانية | مكتملة ضمن نطاق محدد | `frontend/src/features/dashboards/MarkTable.tsx` | https://www.metabase.com/docs/latest/questions/visualizations/table.md | لا تثبيت أعمدة ولا تلوين ولا أشرطة ولا لف نص ولا تحديد خلايا |
 | إخفاء أعمدة الجدول وتسميتها وعرضها وأسماء قيمها | مجانية* | جزئية | `frontend/src/features/editor/TableDisplay.tsx` | https://www.metabase.com/docs/latest/questions/visualizations/table.md | لا إعادة ترتيب بالسحب ولا تنسيق لكل عمود |
 | فرز القارئ للجدول داخل البطاقة | مجانية* | مكتملة ضمن نطاق محدد | `frontend/src/components/SortedTable.tsx` | https://www.metabase.com/docs/latest/questions/visualizations/table.md | ترتيب الصفوف المعروضة في المتصفح، ويقول ذلك إن قُصّت النتيجة. لا يشمل الجدول المحوري. (صفحة Metabase المقروءة لم تذكره صراحة) |
 | التنسيق الشرطي والخريطة الحرارية (Conditional formatting, Heatmap) | مجانية | غير منفذة | بحثت عن conditional format وcolor rule في `frontend/src` و`crates` ولم أجده | https://www.metabase.com/docs/latest/questions/visualizations/table.md | ألوان للخلايا أو الصفوف بقواعد أو تدرّج؛ تلوين الخلايا حسب القيمة |
 | تثبيت أعمدة وترقيم الصفوف والأشرطة المصغرة | مجانية* | غير منفذة | `frontend/src/components/DataTable.tsx` (رأس ثابت فقط)؛ بحثت عن freeze وsticky وrow index ولم أجده | https://www.metabase.com/docs/latest/questions/visualizations/table.md | تثبيت الأعمدة ورقم الصف وmini bar |
 | رقم مفرد وتقدم نحو هدف (Number, Progress) | مجانية | مكتملة | `frontend/src/features/dashboards/charts/KpiCard.tsx` | https://www.metabase.com/docs/latest/questions/visualizations/numbers.md | لا شيء |
 | تنسيق الأرقام والتواريخ والعملة (Formatting) | مجانية* | جزئية | `frontend/src/features/dashboards/charts/format.ts` | https://www.metabase.com/docs/latest/questions/visualizations/numbers.md | فاصل آلاف وعملة واحدة للمؤسسة من عشرين؛ لا خانات عشرية مختارة ولا نسبة ولا بادئة ولا إعداد على مستوى المؤسسة |
-| الاتجاه والمقارنة بالفترة السابقة (Trend) | مجانية | مكتملة ضمن نطاق محدد | `frontend/src/features/dashboards/charts/PeriodComparison.tsx` | https://www.metabase.com/docs/latest/questions/visualizations/trend.md | مقارنة واحدة لمجموع يومي على DATE في MySQL وMariaDB؛ Metabase يقبل حتى ثلاث |
+| الاتجاه والمقارنة بالفترة السابقة (Trend) | مجانية | مكتملة ضمن نطاق محدد | `frontend/src/features/dashboards/charts/PeriodComparison.tsx` | https://www.metabase.com/docs/latest/questions/visualizations/trend.md | مقارنة واحدة: آخر صف بما قبله لأي استعلام، أو فترتان لمجموع يومي في MySQL وMariaDB؛ Metabase يقبل حتى ثلاث |
 | العدّاد والألوان الشرطية للرقم (Gauge, Conditional colors) | مجانية | جزئية | `frontend/src/features/dashboards/charts/GaugeCard.tsx` | https://www.metabase.com/docs/latest/questions/visualizations/visualizing-results.md | الألوان النطاقية في العدّاد فقط؛ لا ألوان شرطية لبطاقة الرقم |
 | خطوط وأعمدة ومساحة وأعمدة أفقية (Line, Bar, Area, Row) | مجانية | مكتملة ضمن نطاق محدد | `frontend/src/features/dashboards/charts/splitData.ts` | https://www.metabase.com/docs/latest/questions/visualizations/line-bar-and-area-charts.md | سلسلة لكل قيمة في عمود ثانٍ للأعمدة والخطوط والمساحة، حتى خمس قيم والباقي «أخرى» حيث يُجمع. الأعمدة الأفقية بسلسلة لكل عمود رقم فقط |
 | رسم مركّب ومحور ثانٍ (Combo, split y-axis) | مجانية* | مكتملة ضمن نطاق محدد | `frontend/src/features/dashboards/charts/ComboChart.tsx` | https://www.metabase.com/docs/latest/questions/visualizations/line-bar-and-area-charts.md | حتى خمس سلاسل؛ لا لوحات منفصلة لكل سلسلة |
@@ -49,7 +51,7 @@
 | خط الاتجاه الإحصائي (Trend line) | مجانية* | غير منفذة | بحثت عن regression وtrendline في `frontend/src` و`crates` ولم أجده؛ `frontend/src/features/dashboards/charts/TrendLine.tsx` خط مصغر للقيم لا انحدار | https://www.metabase.com/docs/latest/questions/visualizations/line-bar-and-area-charts.md | خط الاتجاه على السلسلة الزمنية |
 | القيم على نقاط الرسم والتلميحات (Data labels, Tooltips) | مجانية* | جزئية | `frontend/src/features/dashboards/charts/plotFace.ts` | https://www.metabase.com/docs/latest/questions/visualizations/line-bar-and-area-charts.md | تُكتب على رسم السلسلة الواحدة حيث تتسع. في رسم بأكثر من سلسلة تبقى في التلميح والجدول |
 | ضبط المحاور والمقياس اللوغاريتمي وألوان السلاسل | مجانية* | غير منفذة | `frontend/src/features/dashboards/charts/chartConfig.ts`؛ بحثت عن logarithmic وlog scale وaxis title ولم أجده | https://www.metabase.com/docs/latest/questions/visualizations/line-bar-and-area-charts.md | لا مقياس لوغاريتمي ولا مدى يدوي ولا عناوين محاور؛ تغيير لون سلسلة بعينها |
-| دائري وحلقي (Pie / Donut) | مجانية | مكتملة ضمن نطاق محدد | `frontend/src/features/dashboards/charts/PieTotal.tsx` | https://www.metabase.com/docs/latest/questions/visualizations/pie-or-donut-chart.md | خمس شرائح ملونة والباقي «أخرى»؛ لا تعديل للشرائح ولا حد أدنى مختار |
+| دائري وحلقي (Pie / Donut) | مجانية | مكتملة ضمن نطاق محدد | `frontend/src/features/dashboards/charts/PieTotal.tsx` | https://www.metabase.com/docs/latest/questions/visualizations/pie-or-donut-chart.md | أول 12 شريحة وكل ما حصته 1% فأكثر، والباقي «أخرى»؛ لا تعديل للشرائح ولا حد أدنى مختار |
 | Sunburst وBox plot وTreemap | مجانية | غير منفذة | بحثت عن sunburst في `frontend/src` و`crates` ولم أجده | https://www.metabase.com/docs/latest/questions/visualizations/pie-or-donut-chart.md | الأنواع الثلاثة |
 | قمع وشلال وتدفق (Funnel, Waterfall, Sankey) | مجانية | مكتملة | `frontend/src/features/dashboards/charts/FunnelChart.tsx` | https://www.metabase.com/docs/latest/questions/visualizations/visualizing-results.md | لا شيء |
 | مبعثر وفقاعي (Scatter / Bubble) | مجانية | غير منفذة | بحثت عن scatter وbubble في `frontend/src` و`crates` ولم أجده | https://www.metabase.com/docs/latest/questions/visualizations/scatterplot-or-bubble-chart.md | النوعان كلاهما |
@@ -125,11 +127,11 @@
 | الميزة | المجانية أم المدفوعة | حالة مجهر | الدليل في مجهر | صفحة Metabase | ما ينقص بالضبط |
 | --- | --- | --- | --- | --- | --- |
 | الدخول بكلمة مرور أو Google مع إنشاء الحساب | مجانية | مكتملة | `crates/bi-server/src/auth/password.rs` | https://www.metabase.com/docs/latest/people-and-groups/google-sign-in.md | لا شيء |
-| تغيير الشخص كلمته أو استعادتها بالبريد | مجانية* | غير منفذة | `crates/bi-server/src/routes/admin/users.rs` (المدير وحده، وأمر CLI)؛ بحثت عن change password وreset وforgot ولم أجده | https://www.metabase.com/docs/latest/people-and-groups/account-settings.md | المدير وحده يغيرها أو أمر CLI؛ لا تغيير ذاتي ولا رابط استعادة |
+| تغيير الشخص كلمته أو استعادتها بالبريد | مجانية* | جزئية | `crates/bi-server/src/routes/me/password.rs` | https://www.metabase.com/docs/latest/people-and-groups/account-settings.md | يغيرها الشخص وهو داخل، أو المدير، أو أمر CLI؛ لا رابط استعادة بالبريد |
 | التحقق بخطوتين (2FA) | مدفوعة | غير منفذة | بحثت عن totp وtwo factor في `frontend/src` و`crates` ولم أجده | https://www.metabase.com/docs/latest/people-and-groups/two-factor-authentication.md | تطبيق مصادقة ورموز استرداد وإلزام |
 | الدخول عبر OIDC | مدفوعة | مكتملة | `crates/bi-server/src/auth/oidc.rs` | https://www.metabase.com/docs/latest/people-and-groups/authenticating-with-oidc.md (الوسم من صفحة الأسعار؛ لم أقرأ صفحة التوثيق) | لا شيء |
 | LDAP وSAML وJWT وSCIM | أساسها مجاني وزيادتها مدفوعة | غير منفذة | بحثت عن ldap في `frontend/src` و`crates` ولم أجده | https://www.metabase.com/docs/latest/people-and-groups/ldap.md | الدليل والمجموعات؛ الثلاثة |
-| إدارة الأشخاص وتعطيلهم ودعوتهم | مجانية | جزئية | `frontend/src/features/admin/users/UsersPage.tsx` | https://www.metabase.com/docs/latest/people-and-groups/managing.md | الإنشاء والتعطيل موجودان؛ لا دعوة بالبريد |
+| إدارة الأشخاص وتعطيلهم ودعوتهم | مجانية | جزئية | `frontend/src/features/admin/users/UsersPage.tsx` | https://www.metabase.com/docs/latest/people-and-groups/managing.md | الإنشاء والتعطيل موجودان؛ لا دعوة بالبريد ولا تعديل للاسم أو البريد |
 | المجموعات والأدوار (Groups) | مجانية | مكتملة ضمن نطاق محدد | `frontend/src/features/admin/roles/RolesPage.tsx` | https://www.metabase.com/docs/latest/people-and-groups/managing.md | دور واحد لكل شخص بقرار 2.32؛ Metabase يضع الشخص في عدة مجموعات |
 | تفويض الإدارة (Group managers, Application permissions) | مدفوعة | غير منفذة | `frontend/src/features/admin/roles/RolesPage.tsx`؛ بحثت عن group manager وأذونات إدارة ولم أجده | https://www.metabase.com/docs/latest/people-and-groups/managing.md | مدير أو لا شيء |
 | صلاحيات المجلدات وإنشاء الأسئلة وSQL لكل قاعدة | مجانية | مكتملة | `crates/bi-server/src/rbac.rs` | https://www.metabase.com/docs/latest/permissions/collections.md | لا شيء |
@@ -145,13 +147,13 @@
 | الميزة | المجانية أم المدفوعة | حالة مجهر | الدليل في مجهر | صفحة Metabase | ما ينقص بالضبط |
 | --- | --- | --- | --- | --- | --- |
 | MySQL وMariaDB وPostgreSQL وSQLite | مجانية | مكتملة | `crates/bi-engine/src/source.rs` | https://www.metabase.com/docs/latest/databases/connecting.md | لا شيء |
-| محركات أخرى (SQL Server, BigQuery, Snowflake, ClickHouse, MongoDB...) | مجانية | غير مستهدفة | `PROJECT_PLAN.md` (القسم 1) | https://www.metabase.com/docs/latest/databases/connecting.md | خارج النطاق حتى يطلبها عميل |
+| محركات أخرى (SQL Server, BigQuery, Snowflake, ClickHouse, MongoDB...) | مجانية | جزئية | `crates/bi-engine/src/clickhouse` | https://www.metabase.com/docs/latest/databases/connecting.md | ClickHouse في `main` من الإصدار القادم؛ بقيت 14 قاعدة من 19 في توثيق Metabase |
 | إضافة القاعدة من الواجهة واختبارها وحدودها | مجانية | مكتملة | `frontend/src/features/admin/projects/ConnectionTest.tsx` | https://www.metabase.com/docs/latest/databases/connecting.md | لا شيء |
 | اتصال مشفّر ونفق SSH (SSL, SSH tunnel) | لم تحدده المصادر | جزئية | `docs/deploy/install.md` | https://www.metabase.com/docs/latest/databases/ssl-certificates.md | التحقق من الشهادة عبر رابط في البيئة فقط لا من الشاشة؛ لا نفق SSH مدمجًا |
 | مزامنة البنية ومسح قيم الحقول (Sync and scan) | مجانية* | مكتملة ضمن نطاق محدد | `crates/bi-server/src/routes/explorer` | https://www.metabase.com/docs/latest/databases/sync-scan.md | قراءة البنية عند الطلب واقتراح قيم؛ لا جدول مزامنة ولا إحصاءات للحقول |
 | رفع ملف CSV (Uploads) | مجانية | غير مستهدفة | `PROJECT_PLAN.md` (لا كتابة على المصادر) | https://www.metabase.com/docs/latest/databases/uploads.md | ينشئ جداول في قاعدة المشروع |
 | المنطقة الزمنية للتقارير وأول أيام الأسبوع | مجانية* | جزئية | `crates/bi-server/src/dates` | https://www.metabase.com/docs/latest/configuring-metabase/timezones.md | إزاحة ثابتة للتقارير ومنطقتان لمقارنة الفترات؛ لا ضبط عام ولا أول يوم للأسبوع من الواجهة |
-| تخزين مؤقت للنتائج (Caching) | أساسها مجاني وزيادتها مدفوعة | مكتملة ضمن نطاق محدد | `crates/bi-server/src/query/cache.rs` | https://www.metabase.com/docs/latest/configuring-metabase/caching.md | 60 ثانية و8 ميجابايت ثابتة؛ لا سياسات |
+| تخزين مؤقت للنتائج (Caching) | أساسها مجاني وزيادتها مدفوعة | مكتملة ضمن نطاق محدد | `crates/bi-server/src/query/cache.rs` | https://www.metabase.com/docs/latest/configuring-metabase/caching.md | 60 ثانية و8 ميجابايت ثابتة. المجاني في Metabase سياسة عامة واحدة: مدة تتبع بطء الاستعلام، أو بلا حفظ |
 
 ## التنظيم والبحث
 
