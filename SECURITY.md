@@ -36,7 +36,7 @@ In scope: the `mijhar` server and its web interface, the release binaries, the D
 How Mijhar is meant to be safe, so you can tell a flaw from a design choice:
 
 - Each project reads its database through its own read-only database user. That user's grants are the real limit; the SQL guard is a first line of defence on top of them. A way past the guard is still worth reporting.
-- SQL is written by admins, and by someone whose role uses that database and builds in a folder, on that database alone. Anyone else never sends SQL text: filter values are always bound as parameters. A way to write or read SQL on a database a role does not use is in scope.
+- SQL is written by admins, and by someone whose role uses that database and builds in a folder, on that database alone. Anyone else never sends SQL text: filter values are bound as parameters. Trino, Starburst and Presto take no parameters, so there each value is written into the query as a quoted literal, and the guard judges the query with the values in it. A value that acts as SQL is in scope, and so is a way to write or read SQL on a database a role does not use.
 - Admins can change project connections and run any read query by design. A way for an admin to get something Mijhar keeps even from admins, such as a stored database password, is in scope.
 - Anyone who has a public dashboard link can see that dashboard. That is what the link is for.
 
