@@ -182,7 +182,7 @@
 | النسخ الاحتياطي وأوامر سطر الأوامر | مجانية | مكتملة ضمن نطاق محدد | `crates/bi-server/src/backup.rs` | https://www.metabase.com/docs/latest/installation-and-operation/backing-up-metabase-application-data.md | إنشاء مدير وكلمة مرور ونسخ ونقل |
 | نقل المحتوى والإعداد بملف (Serialization, Config file) | مدفوعة | جزئية | `frontend/src/features/dashboards/exportYaml.ts` | https://www.metabase.com/docs/latest/installation-and-operation/serialization.md | تصدير وصف اللوحة YAML واستيراد مسودة JSON ومتغيرات بيئة؛ لا دورة كاملة ولا تعريف أشخاص وقواعد بملف |
 | الإعداد الأول من المتصفح والتشغيل بملف واحد أو Docker | مجانية | مكتملة | `frontend/src/features/auth/SetupPage.tsx` | https://www.metabase.com/docs/latest/installation-and-operation/installing-metabase.md (لم أقرأها؛ المجانية من صفحة الأسعار) | لا شيء |
-| الكتابة على المصدر (Actions, Transforms, Data apps, Model persistence) | أساسها مجاني وزيادتها مدفوعة | غير مستهدفة | `PROJECT_PLAN.md` (ممنوع دائمًا) | https://www.metabase.com/docs/latest/data-modeling/data-actions.md | ممنوعة بالخطة |
+| الكتابة على المصدر (Actions, Transforms, Data apps, Model persistence) | أساسها مجاني وزيادتها مدفوعة | غير مستهدفة | `PROJECT_PLAN.md` (ممنوع دائمًا) | https://www.metabase.com/docs/latest/data-modeling/data-actions.md | ممنوعة بالخطة. قرار ٣٠ ديسمبر: ليست الآن، وإن أُضيفت فإضافة منفصلة ومعزولة |
 
 ## الذكاء الاصطناعي
 
