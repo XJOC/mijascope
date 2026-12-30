@@ -253,18 +253,62 @@ describe('a saved password is only kept for the address it was entered for', () 
 
 describe('a form whose kind changes', () => {
   const typed = asTyped(EMPTY_PROJECT);
-  const kinds: SourceKind[] = ['mysql', 'postgres', 'sqlite', 'clickhouse'];
+  const kinds: SourceKind[] = ['mysql', 'postgres', 'sqlite', 'clickhouse', 'trino', 'presto'];
 
   it('takes the port of the new kind until somebody writes one', () => {
-    expect(kinds.map((kind) => shownForm({ ...typed, kind }, []).port)).toEqual(['3306', '', '', '8123']);
+    expect(kinds.map((kind) => shownForm({ ...typed, kind }, []).port)).toEqual(['3306', '', '', '8123', '8080', '8080']);
     for (const port of ['8443', '']) expect(shownForm({ ...typed, kind: 'clickhouse', port }, []).port).toBe(port);
     const usual = asTyped({ ...EMPTY_PROJECT, kind: 'clickhouse', port: '8123' });
     expect(shownForm({ ...usual, kind: 'mysql' }, []).port).toBe('3306');
   });
 
   it('keeps the chosen method past the kinds that have no fields here', () => {
-    expect(kinds.map((kind) => shownForm({ ...typed, kind }, []).method)).toEqual(['screen', 'env', 'env', 'screen']);
+    expect(kinds.map((kind) => shownForm({ ...typed, kind }, []).method)).toEqual(['screen', 'env', 'env', 'screen', 'screen', 'screen']);
     expect(shownForm({ ...typed, method: 'env', kind: 'clickhouse' }, []).method).toBe('env');
+  });
+});
+
+describe.each(['trino', 'presto'] as const)('a form of %s', (kind) => {
+  const stored = { host: 'lake.example.com', port: '8443', user: 'reader' };
+  const lake = { ...screen, ...stored, kind, db_name: 'hive.sales' };
+  const password = (form: typeof lake, saved: typeof stored | null = null) => {
+    const result = parseProjectForm(shownForm(asTyped(form), []), saved);
+    return result.ok ? result.body.connection?.password : result.errors;
+  };
+
+  it('names its database by a catalog and a schema, in the letters a header holds', () => {
+    for (const db_name of ['hive.sales', ' hive.sales ', 'tpch.sf1.x', 'a-b."c"']) {
+      expect(parseProjectForm({ ...lake, db_name })).toMatchObject({ ok: true, body: { db_name: db_name.trim() } });
+    }
+    for (const db_name of ['sales', 'hive.', '.sales', 'hive.my sales', 'hive.مبيعات']) {
+      expect(parseProjectForm({ ...lake, db_name })).toMatchObject({ errors: { db_name: 'projects.db_name_invalid_trino' } });
+    }
+    expect(parseProjectForm({ ...lake, db_name: ' ' })).toMatchObject({ errors: { db_name: 'form.required' } });
+    expect(parseProjectForm({ ...lake, db_name: 'sales', method: 'env', env_url_key: 'LAKE_URL' })).toMatchObject({
+      errors: { db_name: 'projects.db_name_invalid_trino' },
+    });
+  });
+
+  it('asks as a user whose name a header holds', () => {
+    expect(parseProjectForm({ ...lake, user: 'report reader@corp' }).ok).toBe(true);
+    expect(parseProjectForm({ ...lake, user: 'قارئ' })).toMatchObject({ errors: { user: 'projects.user_invalid_trino' } });
+    expect(parseProjectForm({ ...lake, kind: 'mysql', user: 'قارئ' }).ok).toBe(true);
+  });
+
+  it('sends a password on an encrypted port alone, and keeps what was typed for it', () => {
+    const typed = asTyped({ ...lake, password: 'secret' });
+    expect(shownForm({ ...typed, port: '8080' }, []).password).toBe('');
+    expect(shownForm({ ...typed, port: '443' }, []).password).toBe('secret');
+    expect(password({ ...lake, password: 'secret' })).toBe('secret');
+    expect(password({ ...lake, port: '8080', password: 'secret' })).toBeNull();
+    expect(password(lake)).toBeNull();
+  });
+
+  it('asks again for a saved password at another encrypted address, and for none where it is not sent', () => {
+    expect(password(lake, stored)).toBeNull();
+    expect(password({ ...lake, port: '443' }, stored)).toEqual({ password: 'projects.password_new_address' });
+    expect(password({ ...lake, port: '8080' }, stored)).toBeNull();
+    expect(passwordRequired({ ...lake, port: '8080' }, stored)).toBe(false);
   });
 });
 

@@ -12,12 +12,13 @@ import { RowNote } from '../RowNote';
 import { RowsLoading } from '../RowsLoading';
 import { AddDatabaseLink, FirstDatabase } from './AddDatabase';
 import { projectAddress } from './address';
+import { needsPassword } from './kinds';
 
 /** What keeps a database from running. One that runs says nothing. */
-function projectNotes({ is_active, connection }: Project): MessageKey[] {
+function projectNotes({ kind, is_active, connection }: Project): MessageKey[] {
   const notes: MessageKey[] = [];
   if (!is_active) notes.push('projects.inactive');
-  if (connection !== null && !connection.has_password) notes.push('projects.no_password');
+  if (connection !== null && !connection.has_password && needsPassword(kind)) notes.push('projects.no_password');
   return notes;
 }
 

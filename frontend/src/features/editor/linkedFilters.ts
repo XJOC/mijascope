@@ -16,13 +16,18 @@ const LIST = new RegExp(
   'iu',
 );
 
+/** The marks that may stand around a name, by the one that opens it. */
+const MARKS: Record<SourceKind, string> = { mysql: '`', postgres: '"', sqlite: '`"[', clickhouse: '`"', trino: '"', presto: '"' };
+
+/** What the database takes a name for, or nothing where it would not read it. */
 function identifier(token: string, kind: SourceKind) {
-  if (token.startsWith('`')) return kind === 'postgres' ? '' : token.slice(1, -1).replaceAll('``', '`');
-  if (token.startsWith('[')) return kind === 'sqlite' ? token.slice(1, -1) : '';
-  const name = token.startsWith('"') ? token.slice(1, -1).replaceAll('""', '"') : token;
-  if (kind === 'postgres' && new TextEncoder().encode(name).length > 63) return '';
-  if (token.startsWith('"')) return kind === 'mysql' ? '' : name;
-  return kind === 'postgres' ? token.toLowerCase() : token;
+  const mark = /^[`"[]/.exec(token)?.[0];
+  if (mark !== undefined && !MARKS[kind].includes(mark)) return '';
+  const name = mark === undefined ? token : token.slice(1, -1).replaceAll(mark + mark, mark);
+  if (kind === 'trino' || kind === 'presto') return name.toLowerCase();
+  if (kind !== 'postgres') return name;
+  if (new TextEncoder().encode(name).length > 63) return '';
+  return mark === undefined ? name.toLowerCase() : name;
 }
 
 function sqliteName(name: string) {

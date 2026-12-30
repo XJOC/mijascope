@@ -1,6 +1,13 @@
 import type { SchemaTable, SourceKind } from '../../../api/types';
 
-const ENGINES: Record<SourceKind, string> = { mysql: 'MySQL', postgres: 'PostgreSQL', sqlite: 'SQLite', clickhouse: 'ClickHouse' };
+const ENGINES: Record<SourceKind, string> = {
+  mysql: 'MySQL',
+  postgres: 'PostgreSQL',
+  sqlite: 'SQLite',
+  clickhouse: 'ClickHouse',
+  trino: 'Trino',
+  presto: 'Presto',
+};
 
 /** The engine's name from a database's `kind`; the server does not say the version. */
 export function engineLabel(kind: SourceKind): string {

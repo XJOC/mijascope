@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 
 import { ApiError } from '../../../api/client';
 import { t } from '../../../i18n';
@@ -115,7 +115,36 @@ test('a ClickHouse database is entered on the screen, which says the ports that 
   expect(html).toContain(t('projects.method_note_clickhouse'));
   expect(html).not.toContain(t('projects.method_note'));
   expect(html).toContain(t('projects.db_name'));
-  expect(render({ ...EMPTY_PROJECT, kind: 'clickhouse', method: 'env' })).toContain(t('projects.env_url_key_hint_clickhouse'));
+  expect(render({ ...EMPTY_PROJECT, kind: 'clickhouse', method: 'env' })).toContain(t('projects.env_url_key_hint_https'));
+});
+
+describe.each(['trino', 'presto'] as const)('a %s database', (kind) => {
+  const lake = { ...EMPTY_PROJECT, kind, port: '8080', db_name: 'hive.sales' };
+  const password = (html: string) => html.match(/<input[^>]*type="password"[^>]*>/)?.[0] ?? '';
+
+  test('is entered on the screen by its catalog and its schema', () => {
+    const html = render(lake, false, true);
+    expect(html).toContain(`<option value="${kind}"`);
+    expect(radio(html, 'screen')).toContain('checked');
+    expect(html).toContain(t('projects.method_note_trino'));
+    expect(html).toContain(t('projects.db_name_trino'));
+    expect(html).toContain(t('projects.db_name_hint_trino'));
+    expect(render({ ...lake, method: 'env' })).toContain(t('projects.env_url_key_hint_https'));
+  });
+
+  test('takes a password on the ports that are encrypted alone, and runs without one', () => {
+    for (const adding of [true, false]) {
+      const plain = render(lake, false, adding);
+      expect(password(plain)).toContain(' disabled=""');
+      expect(plain).toContain(t('projects.password_port_hint'));
+      for (const port of ['443', '8443']) {
+        const html = render({ ...lake, port }, false, adding);
+        expect(password(html)).not.toContain(' disabled=""');
+        expect(html).toContain(t('projects.password_optional'));
+        expect(html).not.toContain(t('projects.password_missing_hint'));
+      }
+    }
+  });
 });
 
 test('MySQL and PostgreSQL keep their database name field', () => {

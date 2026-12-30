@@ -27,6 +27,16 @@ export function isEnvKey(text: string): boolean {
   return /^[A-Z0-9_]+$/.test(text);
 }
 
+/** The letters, digits, signs and blanks that a header of a request holds. */
+export function isHeaderText(text: string): boolean {
+  return /^[ -~]*$/.test(text);
+}
+
+/** `catalog.schema`, the way Trino and Presto name a database, with no blank in it. The schema may have a dot of its own. */
+export function isCatalogSchema(text: string): boolean {
+  return /^[!-~]+$/.test(text) && /^[^.]+\../.test(text);
+}
+
 /** A whole number above zero typed into a text field, or null when it is not one. */
 export function parsePositiveInt(text: string): number | null {
   const trimmed = text.trim();
