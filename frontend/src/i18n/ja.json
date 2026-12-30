@@ -659,6 +659,7 @@
   "projects.check_variable": "サーバーの環境変数ファイルで、変数に設定されているURLを確認してください。",
   "projects.check_variable_trino": "カタログとスキーマ、およびサーバーの環境変数ファイルで変数に設定されているURLを確認してください。",
   "projects.variable_missing": "この変数は、サーバーの環境変数ファイルに設定されていません。",
+  "projects.variable_unusable_trino": "この変数がサーバーの環境変数ファイルに設定されていないか、そのURLを使用できません。URLにはユーザーが必要で、パスワードを含む場合はhttpsにする必要があります。",
   "projects.connection": "データベース接続",
   "projects.method_screen": "接続情報をここに入力",
   "projects.method_note": "パスワードはサーバー上に暗号化されて保存されます。SSLなどの設定が必要な場合は環境変数を選択してください。",

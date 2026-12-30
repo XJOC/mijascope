@@ -22,12 +22,17 @@ interface KindFields {
   userRule?: Rule;
   /** What to look at when it does not answer, by where its address comes from. */
   check: { screen: MessageKey; env: MessageKey };
+  /** The same when there was nothing to ask: no address that can be used, or no password for it. */
+  unset: { screen: MessageKey; env: MessageKey };
   /** The ports that a password is sent on, for a kind that runs without one. The others need one, on any port. */
   passwordPorts?: readonly number[];
 }
 
 const NAMED = { label: 'projects.db_name' } as const;
-const CHECK = { screen: 'projects.check_address', env: 'projects.check_variable' } as const;
+const FAILURES = {
+  check: { screen: 'projects.check_address', env: 'projects.check_variable' },
+  unset: { screen: 'projects.password_missing_hint', env: 'projects.variable_missing' },
+} as const;
 
 /** Starburst is built on Trino, which was Presto once: all three are reached in the same way. */
 const TRINO: Omit<KindFields, 'label'> = {
@@ -41,12 +46,13 @@ const TRINO: Omit<KindFields, 'label'> = {
   },
   userRule: { holds: isHeaderText, error: 'projects.user_invalid_trino' },
   check: { screen: 'projects.check_address_trino', env: 'projects.check_variable_trino' },
+  unset: { screen: 'projects.check_address_trino', env: 'projects.variable_unusable_trino' },
   // Those that connect over HTTPS, as `SourceKind::takes_password` in bi-engine has it.
   passwordPorts: [443, 8443],
 };
 
 export const KINDS: Record<SourceKind, KindFields> = {
-  mysql: { label: 'projects.kind_mysql', port: '3306', note: 'projects.method_note', urlHint: 'projects.env_url_key_hint', dbName: NAMED, check: CHECK },
+  mysql: { label: 'projects.kind_mysql', port: '3306', note: 'projects.method_note', urlHint: 'projects.env_url_key_hint', dbName: NAMED, ...FAILURES },
   postgres: {
     label: 'projects.kind_postgres',
     port: null,
@@ -54,7 +60,7 @@ export const KINDS: Record<SourceKind, KindFields> = {
     urlHint: 'projects.env_url_key_hint',
     // The connection URL names the database, so this field is a schema there.
     dbName: { label: 'projects.db_name_postgres', hint: 'projects.db_name_hint_postgres' },
-    check: CHECK,
+    ...FAILURES,
   },
   sqlite: {
     label: 'projects.kind_sqlite',
@@ -62,7 +68,7 @@ export const KINDS: Record<SourceKind, KindFields> = {
     note: 'projects.method_screen_sqlite',
     urlHint: 'projects.env_url_key_hint_sqlite',
     dbName: null,
-    check: CHECK,
+    ...FAILURES,
   },
   clickhouse: {
     label: 'projects.kind_clickhouse',
@@ -70,7 +76,7 @@ export const KINDS: Record<SourceKind, KindFields> = {
     note: 'projects.method_note_clickhouse',
     urlHint: 'projects.env_url_key_hint_https',
     dbName: NAMED,
-    check: CHECK,
+    ...FAILURES,
   },
   trino: { label: 'projects.kind_trino', ...TRINO },
   presto: { label: 'projects.kind_presto', ...TRINO },

@@ -663,6 +663,7 @@
   "projects.check_variable": "Check the URL the variable holds in the server's environment file.",
   "projects.check_variable_trino": "Check the catalog and the schema, and the URL the variable holds in the server's environment file.",
   "projects.variable_missing": "The variable is not set in the server's environment file.",
+  "projects.variable_unusable_trino": "The variable is not set in the server's environment file, or its URL cannot be used: it needs a user, and https if it holds a password.",
   "projects.connection": "Database connection",
   "projects.method_screen": "Enter the connection here",
   "projects.method_note": "The password is stored encrypted on the server. For settings such as SSL, choose the environment variable.",

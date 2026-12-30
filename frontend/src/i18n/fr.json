@@ -667,6 +667,7 @@
   "projects.check_variable": "Vérifiez l'URL que contient la variable dans le fichier d'environnement du serveur.",
   "projects.check_variable_trino": "Vérifiez le catalogue et le schéma, ainsi que l'URL que contient la variable dans le fichier d'environnement du serveur.",
   "projects.variable_missing": "La variable n'est pas définie dans le fichier d'environnement du serveur.",
+  "projects.variable_unusable_trino": "La variable n'est pas définie dans le fichier d'environnement du serveur, ou son URL est inutilisable : il y faut un utilisateur, et https si elle contient un mot de passe.",
   "projects.connection": "Connexion à la base de données",
   "projects.method_screen": "Saisir la connexion ici",
   "projects.method_note": "Le mot de passe est stocké chiffré sur le serveur. Pour des paramètres comme SSL, choisissez la variable d'environnement.",

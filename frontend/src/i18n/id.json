@@ -659,6 +659,7 @@
   "projects.check_variable": "Periksa URL yang disimpan variabel di file lingkungan server.",
   "projects.check_variable_trino": "Periksa katalog dan skema, serta URL yang disimpan variabel di file lingkungan server.",
   "projects.variable_missing": "Variabel belum diatur di file lingkungan server.",
+  "projects.variable_unusable_trino": "Variabel belum diatur di file lingkungan server, atau URL-nya tidak dapat digunakan: harus ada pengguna, dan https jika berisi kata sandi.",
   "projects.connection": "Koneksi basis data",
   "projects.method_screen": "Masukkan koneksi di sini",
   "projects.method_note": "Kata sandi disimpan terenkripsi di server. Untuk pengaturan seperti SSL, pilih variabel lingkungan.",

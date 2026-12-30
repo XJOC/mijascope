@@ -21,11 +21,9 @@ function actionText(error: unknown, actions: Record<string, MessageKey>): string
  * screen or a variable on the server, and by what this kind of database asks for.
  */
 export function testFailure(error: unknown, kind: SourceKind, fromScreen: boolean): string {
-  return actionText(error, {
-    ...SECRET_KEY_ACTIONS,
-    source_unavailable: KINDS[kind].check[fromScreen ? 'screen' : 'env'],
-    source_not_configured: fromScreen ? 'projects.password_missing_hint' : 'projects.variable_missing',
-  });
+  const { check, unset } = KINDS[kind];
+  const from = fromScreen ? 'screen' : 'env';
+  return actionText(error, { ...SECRET_KEY_ACTIONS, source_unavailable: check[from], source_not_configured: unset[from] });
 }
 
 /** The answer of a failed project request; every failure the admin cannot act on goes through the shared message table. */

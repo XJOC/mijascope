@@ -667,6 +667,7 @@
   "projects.check_variable": "Controllare l’URL contenuto nella variabile nel file di ambiente del server.",
   "projects.check_variable_trino": "Controllare il catalogo e lo schema, e l’URL contenuto nella variabile nel file di ambiente del server.",
   "projects.variable_missing": "La variabile non è impostata nel file di ambiente del server.",
+  "projects.variable_unusable_trino": "La variabile non è impostata nel file di ambiente del server, oppure il suo URL non è utilizzabile: servono un utente e, se contiene una password, https.",
   "projects.connection": "Connessione al database",
   "projects.method_screen": "Inserisci la connessione qui",
   "projects.method_note": "La password viene conservata cifrata sul server. Per impostazioni come SSL, scegliere la variabile d’ambiente.",

@@ -667,6 +667,7 @@
   "projects.check_variable": "Verifique a URL que a variável contém no arquivo de ambiente do servidor.",
   "projects.check_variable_trino": "Verifique o catálogo e o esquema, e a URL que a variável contém no arquivo de ambiente do servidor.",
   "projects.variable_missing": "A variável não está definida no arquivo de ambiente do servidor.",
+  "projects.variable_unusable_trino": "A variável não está definida no arquivo de ambiente do servidor, ou a URL dela não pode ser usada: precisa de um usuário, e de https se contiver uma senha.",
   "projects.connection": "Conexão com o banco de dados",
   "projects.method_screen": "Insira a conexão aqui",
   "projects.method_note": "A senha é armazenada criptografada no servidor. Para configurações como SSL, escolha a variável de ambiente.",

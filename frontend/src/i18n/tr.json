@@ -663,6 +663,7 @@
   "projects.check_variable": "Sunucunun ortam dosyasındaki değişkenin tuttuğu URL'yi kontrol edin.",
   "projects.check_variable_trino": "Kataloğu ve şemayı, ayrıca sunucunun ortam dosyasındaki değişkenin tuttuğu URL'yi kontrol edin.",
   "projects.variable_missing": "Değişken sunucunun ortam dosyasında tanımlı değil.",
+  "projects.variable_unusable_trino": "Değişken sunucunun ortam dosyasında tanımlı değil ya da URL'si kullanılamıyor: bir kullanıcı, parola içeriyorsa da https gerekir.",
   "projects.connection": "Veritabanı bağlantısı",
   "projects.method_screen": "Bağlantıyı buraya girin",
   "projects.method_note": "Parola sunucuda şifrelenmiş olarak saklanır. SSL gibi ayarlar için ortam değişkenini seçin.",

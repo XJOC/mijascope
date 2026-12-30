@@ -41,5 +41,8 @@ test('where the database is a catalog and a schema, those are looked at too', ()
   for (const kind of ['trino', 'presto'] as const) {
     expect(render(failed('press', 'source_unavailable'), true, kind)).toContain(t('projects.check_address_trino'));
     expect(render(failed('press', 'source_unavailable'), false, kind)).toContain(t('projects.check_variable_trino'));
+    // It needs no password, so what is wrong is the address, or a password that would go without encryption.
+    expect(render(failed('press', 'source_not_configured'), true, kind)).toContain(t('projects.check_address_trino'));
+    expect(render(failed('press', 'source_not_configured'), false, kind)).toContain(t('projects.variable_unusable_trino'));
   }
 });

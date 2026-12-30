@@ -659,6 +659,7 @@
   "projects.check_variable": "请检查服务器环境文件中该变量所含的 URL。",
   "projects.check_variable_trino": "请检查目录和模式，以及服务器环境文件中该变量所含的 URL。",
   "projects.variable_missing": "服务器的环境文件中未设置该变量。",
+  "projects.variable_unusable_trino": "服务器的环境文件中未设置该变量，或其 URL 无法使用：其中必须有用户名；如果包含密码，则必须使用 https。",
   "projects.connection": "数据库连接",
   "projects.method_screen": "在此填写连接信息",
   "projects.method_note": "密码以加密形式存储在服务器上。如需 SSL 等设置，请选择环境变量。",

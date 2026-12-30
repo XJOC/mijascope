@@ -663,6 +663,7 @@
   "projects.check_variable": "Prüfen Sie die URL, die die Variable in der Umgebungsdatei des Servers enthält.",
   "projects.check_variable_trino": "Prüfen Sie Katalog und Schema sowie die URL, die die Variable in der Umgebungsdatei des Servers enthält.",
   "projects.variable_missing": "Die Variable ist in der Umgebungsdatei des Servers nicht gesetzt.",
+  "projects.variable_unusable_trino": "Die Variable ist in der Umgebungsdatei des Servers nicht gesetzt, oder ihre URL ist nicht verwendbar: Sie braucht einen Benutzer und, wenn sie ein Passwort enthält, https.",
   "projects.connection": "Datenbankverbindung",
   "projects.method_screen": "Verbindung hier eingeben",
   "projects.method_note": "Das Passwort wird verschlüsselt auf dem Server gespeichert. Für Einstellungen wie SSL wählen Sie die Umgebungsvariable.",
