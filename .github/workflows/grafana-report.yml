@@ -1,0 +1,22 @@
+# The commands of the report to Grafana, as a reader would type them.
+name: grafana-report
+on:
+  push:
+    branches: [qa/grafana-maps]
+permissions:
+  contents: read
+jobs:
+  report:
+    name: ${{ matrix.version }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        version: [13.1.13, 13.4.1]
+    steps:
+      - run: docker run -d --name grafana -p 3000:3000 grafana/grafana:${{ matrix.version }}
+      - run: sleep 120
+      - run: docker top grafana | grep -c gpx_
+      - run: |
+          for p in $(docker top grafana -eo pid | tail -n +2); do sudo grep ^Pss: /proc/$p/smaps_rollup; done | awk '{s += $2} END {print s * 1024 / 1e6 " MB"}'
+      - run: docker version --format '{{.Server.Version}}'; docker stats --no-stream --format '{{.MemUsage}}' grafana; curl -s http://127.0.0.1:3000/api/datasources -u admin:admin
