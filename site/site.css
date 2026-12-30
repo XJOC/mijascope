@@ -105,6 +105,7 @@ section[id] { scroll-margin-block-start: var(--l); }
 .measured { padding-block: clamp(36px, 4vw, 64px); }
 .measured ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--xl) var(--gap); padding: 0; margin-block: 32px; list-style: none; }
 .measured h2 { margin-block-end: var(--m); }
+.measured p { max-width: 62ch; text-wrap: pretty; }
 .measured h3 { font-size: var(--copy); }
 .measured dl { display: grid; gap: var(--l); margin: var(--s) 0 0; }
 .measured dl div { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: var(--xs) var(--m); color: var(--body); }
@@ -114,7 +115,6 @@ section[id] { scroll-margin-block-start: var(--l); }
 .ours .bar { fill: var(--accent); }
 [dir="rtl"] .bar { transform: scaleX(-1); }
 .method { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: var(--s) var(--gap); }
-.method p { max-width: 62ch; text-wrap: pretty; }
 .method .resources { margin: 0; }
 .tour { padding-block: clamp(36px, 4vw, 64px) var(--space); }
 #example, figcaption { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--l) var(--xl); }
