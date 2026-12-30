@@ -109,6 +109,11 @@ section('how the text is cut')
 for sql in ["SELECT 1 // 2", "SELECT 1 // ' \n, 2 -- '", "SELECT 1 -- x\r, 2", "SELECT 1 -- x\n, 2", "SELECT 1 -- x\r\n, 2", "SELECT 1 /* /* */ , 2 */", "SELECT 1 /* a */ , 2", "SELECT 1 /*+ a */ , 2", "SELECT /*+ a */ 1", "SELECT 1 # x", r"SELECT 'a\', 'b'", r"SELECT 'it''s'", 'SELECT 1 AS "a""b"', "SELECT 1 AS `a`", "SELECT 1 AS [a]", "SELECT $$it's$$", "SELECT U&'\\0041'", "SELECT U&'!0041' UESCAPE '!'", 'SELECT 1 AS U&"\\0041"', "SELECT X'41 42'", "SELECT x '41'", "SELECT 1;", "SELECT 1 ;\n", "SELECT 1; SELECT 2", "SELECT 1;;",
             "SELECT 1_000", "SELECT 0x1F", "SELECT 1.", "SELECT .5", "SELECT 1e", "SELECT 1a", "SELECT 1 a", "SELECT\u00a01", "SELECT\u30001", "SELECT 1 AS é", "SELECT 1 AS مدينة", "SELECT\f1", "SELECT\v1", "SELECT 'a' 'b'", "SELECT 'a'\n'b'", "SELECT N'a'", "SELECT E'a'", "SELECT _UTF8'a'", "SELECT _latin1'a'", "SELECT B'1'", "SELECT r'a'", "SELECT ?", "SELECT :a", "SELECT 1 AS a@b", "SELECT 1 AS a:b", "SELECT 1 AS _a", "SELECT 1 AS a$b", 'SELECT 1 AS ""', "SELECT '\x00'", "SELECT 1 != 2, 1 <> 2", "SELECT 1 ^ 2", "SELECT 5 % 2", "SELECT 1 & 2", "SELECT 'a' || 'b'", "SELECT {fn UCASE('a')}", "SELECT {d '2024-01-01'}", "SELECT {ts '2024-01-01 00:00:00'}", "SELECT 1 => 2", "SELECT 1 == 1", "SELECT 'a' ~ 'b'", "SELECT 1::VARCHAR", "SELECT 1 /* never closed", "SELECT 'never closed", 'SELECT "never closed', "SET timeout = 5; SELECT 1", "SET useApproximateCountDistinct = TRUE;\nSELECT 1", "SELECT 1 -- ;", "SELECT 1 -- the end"]: show(sql)
 
+print('  -- what its grammar says: comments that do not end where they seem to, words with a sign inside')
+for sql in ["SELECT 1 /***/ , 2 /* */", "SELECT 1 /***/ , 2", "SELECT 1 /**/ , 2", "SELECT 1 /****/ , 2", "SELECT 1 /**/ , 2 /* */", "SELECT 1 /**a*/ , 2", "SELECT 1 /*/ , 2 */", "SELECT 1 /*/ , 2", "SELECT /*+ NO_HASH_JOIN */ 1", "SELECT /*+ a(b='c') */ 1", "SELECT 1 FROM orders /*+ a(b='c') */ LIMIT 1", "SELECT 1 /* + a */ , 2",
+            r"SELECT E'a\'' || 'b'", r"SELECT e'a\'' || 'b'", r"SELECT e'a\n'", r"SELECT E 'a\''", 'SELECT 1 AS U&"\\0041"', "SELECT 'a' COLLATE a--b$c\n || 'x'", "SELECT 'a' COLLATE latin1$en_US", "SELECT 'a' COLLATE latin1$en_US$1 = 'a'", "SELECT 1 AS a#b", "SELECT 1 AS \"a\nb\"", "SELECT 'a\nb'", "SELECT _UTF16'a'", "SELECT _utf8 'a'", "SELECT u&'\\0041'", "SELECT n'a'", "SELECT CURRENT_USER", "SELECT USER", "SELECT SESSION_USER", "SELECT SYSTEM_USER", "SELECT CURRENT_ROLE", "SELECT CURRENT_CATALOG", "SELECT CURRENT_SCHEMA", "SELECT CURRENT_PATH", "SELECT SLEEP(1)",
+            "SELECT 1 -- x\u2028, 2", "SELECT 1 -- x\u0085, 2", "SELECT 1 -- x\x0b, 2", "SELECT 1 -- x\x0c, 2", "SELECT 1 // x\r, 2", "SELECT 1\u200b", "SELECT 1\ufeff", "\ufeffSELECT 1", "SELECT 1 \x1a , 2", "SELECT 1 \x00 , 2"]: show(sql)
+
 section('hostile texts come back as they are')
 for t in ["' OR 1=1 --", "\\' OR 1=1 --", 'a\\', "''", "'", '"', '/*', '*/', '--', '//', ';', '$$', '\r', '\n', '\r\n', '\t', '%_!', '?', '{{x}}', '\u2028', '\U0001F600', 'e\u0301', '\u00a0', '\ufeff', "U&'", '\x01', '\x00', '\x7f', "' || CURRENT_TIMESTAMP || '", '${x}', '\\u0041']:
     g = ask("SELECT '" + t.replace("'", "''") + "' AS v, CHAR_LENGTH('" + t.replace("'", "''") + "')"); b = ask('SELECT CAST(? AS VARCHAR) AS v, ? AS w', params=[{'type': 'VARCHAR', 'value': t}] * 2)
@@ -259,4 +264,8 @@ if ACCOUNTS:
     for user in ('narrow', 'reader'):
         c = http.client.HTTPConnection('127.0.0.1', 8888, timeout=20); c.request('DELETE', '/druid/v2/sql/slow-3', headers=head(user)); r = c.getresponse(); print('   DELETE by', user, r.status, r.read()[:200])
     t.join(60); print('   what the one who asked got', out)
+section('a name and a password it does not know')
+for tag, h in [('a name where none are kept', {'Authorization': 'Basic ' + base64.b64encode(b'someone:secret').decode()}), ('an empty name', {'Authorization': 'Basic ' + base64.b64encode(b':').decode()}), ('nothing', {})]:
+    g = ask('SELECT 1', headers={'Content-Type': 'application/json', **h}); print('  ', tag, g.status, g.headers, g.raw[:300])
+
 print('\nthe end')

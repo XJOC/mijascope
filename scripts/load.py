@@ -1,5 +1,5 @@
 """Waits for the small Druid, gives its accounts their rights, and loads the tables."""
-import base64, glob, json, sys, time, urllib.error, urllib.request
+import base64, glob, json, sys, time, urllib.error, urllib.parse, urllib.request
 
 VERSION, ACCOUNTS = sys.argv[1], sys.argv[2] == 'accounts'
 AUTH = {'Authorization': 'Basic ' + base64.b64encode(b'admin:admin').decode()} if ACCOUNTS else {}
@@ -51,17 +51,18 @@ for file in sorted(glob.glob('data/*.spec')):
 while tasks:
     time.sleep(1)
     for task, file in list(tasks.items()):
-        status, body = call('GET', f'http://127.0.0.1:8888/druid/indexer/v1/task/{task}/status')
+        address = 'http://127.0.0.1:8888/druid/indexer/v1/task/' + urllib.parse.quote(task, safe='')
+        status, body = call('GET', address + '/status')
         state = json.loads(body).get('status', {}) if status == 200 else {}
         if state.get('status') in ('SUCCESS', 'FAILED'):
             print(f'{time.time() - began:.0f} s', file, state.get('status'), state.get('duration'), (state.get('errorMsg') or '')[:500], flush=True)
-            if state.get('status') == 'FAILED': print(call('GET', f'http://127.0.0.1:8888/druid/indexer/v1/task/{task}/log')[1].decode(errors='replace')[-2500:])
+            if state.get('status') == 'FAILED': print(call('GET', address + '/log')[1].decode(errors='replace')[-2500:])
             del tasks[task]
-    if time.time() - began > 900: sys.exit(f'still loading: {tasks}')
+    if time.time() - began > 400: sys.exit(f'still loading: {tasks} {status} {body[:300]}')
 while True:
     status, body = call('POST', 'http://127.0.0.1:8888/druid/v2/sql', {'query': "SELECT TABLE_NAME, COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = 'druid' GROUP BY 1", 'resultFormat': 'array'})
     seen = json.loads(body) if status == 200 else []
-    if len(seen) >= 12: break
-    if time.time() - began > 1000: print('only', seen); break
+    if len(seen) >= 11: break
+    if time.time() - began > 520: print('only', seen, status, body[:300]); break
     time.sleep(2)
 print(f'every table is there after {time.time() - began:.0f} s', seen, flush=True)
