@@ -9,8 +9,9 @@
 
 - `docs/ready/litellm.json` و`docs/ready/glpi.json`: اللوحتان.
 - `docs/litellm.md` و`docs/glpi.md` ونسختاهما العربيتان، و`site/litellm.html` و`site/glpi.html`: صفحتان في الموقع.
-- `docs/assets/litellm*.png` و`docs/assets/glpi*.png` و`site/previews/litellm*.png` و`site/previews/glpi*.png`: صورهما.
+- `docs/assets/litellm*.png` و`docs/assets/glpi*.png` و`site/previews/litellm*.png` و`site/previews/glpi*.png` و`site/previews/ready-*.webp`: صورهما.
 - `site/index.html` و`site/site.css`: قسم اللوحات الجاهزة في الصفحة الأولى.
+- `site/site.js` و`site/home.js`: زر نسخ بجانب كل أمر في المقالات، والدالة نفسها لزر الصفحة الأولى.
 - `scripts/site-article.mjs` و`scripts/package-site.sh` و`site/_headers` و`site/sitemap.xml` و`.github/workflows/site.yml`: نشر الصفحتين والملفين.
 - `README.md` و`README.ar.md` و`docs/launch-plan.md` و`docs/reports/ready-dashboards.md` وهذا الملف.
 

@@ -99,6 +99,13 @@ docker run -d --name mijhar --restart unless-stopped -p 127.0.0.1:8080:8080 -v m
 
 **لمشاركته عبر الإنترنت:** ضعه خلف [HTTPS](docs/deploy/https.md)، ثم اتبع [دليل التشغيل على خادم](docs/deploy/install.md#2-on-a-server-docker-with-a-settings-file) بالإنجليزية.
 
+### لوحات جاهزة
+
+إن كنت تستعمل أحد هذين البرنامجين فلا تبنِ شيئًا. استورد ملفًا واحدًا وشاهد أرقامك:
+
+- **[LiteLLM](https://mijascope.pages.dev/ar/litellm/):** كم تكلّفك النماذج، وأي فريق ينفق، وما الذي يفشل.
+- **[GLPI](https://mijascope.pages.dev/ar/glpi/):** هل تُحلّ التذاكر بسرعة ورودها، وما المتأخر منها، ومن المسؤول عنه.
+
 ## ماذا تستطيع أن تفعل بمِجهَر؟
 
 - **اجمع أكثر من قاعدة في لوحة.** اكتب SQL لأي قاعدة مدعومة أو استخدم منشئ الأسئلة: مع MySQL وMariaDB اليوم، ومع PostgreSQL وSQLite وClickHouse وStarburst وTrino وPresto من الإصدار القادم. احفظ أسئلتك، واختر من بين 15 نوعًا للعرض، ورتّب البطاقات في تبويبات.

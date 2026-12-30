@@ -23,7 +23,7 @@ git ls-files --error-unmatch -- site/{index,metabase,compare,dolt,litellm,glpi}.
     docs/{metabase-comparison,dashboard-tools-compared,dolt,litellm,glpi}{,.ar}.md >/dev/null
 node scripts/site-pages.mjs "$out"
 for file in {dashboard,mobile,data,data-mobile,question,question-mobile}{,-ar}-{dark,light}.png {card,compare,dolt,litellm,glpi}{,-ar}.png \
-    race{,-phone}{,-still}.webp; do
+    race{,-phone}{,-still}.webp ready-{litellm,glpi}{,-phone}-{dark,light}.webp; do
     copy_asset "site/previews/$file" "previews/$file"
 done
 for src in docs/assets/logo.svg docs/assets/{dashboard,mobile}{,-ar}-{dark,light}.png docs/assets/{dolt,litellm,glpi}{,-phone}-{dark,light}.png \

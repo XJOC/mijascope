@@ -95,6 +95,13 @@ Stuck on a step? [Tell us which one and what you saw](https://github.com/XJOC/mi
 
 Only this computer can reach MijaScope with these settings. The `mijhar-data` volume keeps its SQLite database and encryption key across restarts. Next, [open it from other devices on your network](docs/deploy/install.md#from-other-devices-on-your-network), or [deploy it on a server](docs/deploy/install.md#2-on-a-server-docker-with-a-settings-file) for your team.
 
+### Ready dashboards
+
+If you run one of these, there is nothing to build. Import one file and see your own figures:
+
+- **[LiteLLM](https://mijascope.pages.dev/litellm/):** what your models cost, which team spends it and what fails.
+- **[GLPI](https://mijascope.pages.dev/glpi/):** whether tickets are solved as fast as they come in, what is late and who has it.
+
 ## What you can do
 
 - **Build one dashboard from several databases.** Write SQL for any supported database, or use the visual builder: with MySQL and MariaDB today, and with PostgreSQL, SQLite, ClickHouse, Starburst, Trino and Presto from the next release. Save questions, choose from 15 visualizations and arrange cards across tabs.
