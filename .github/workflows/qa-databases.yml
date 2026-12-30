@@ -1,0 +1,39 @@
+# Runs qa/databases.mjs: the published MijaScope against databases that speak
+# the MySQL or the PostgreSQL protocol, one job each. It lives on this branch
+# only and never reaches main.
+name: qa databases
+
+on:
+  push:
+    branches: ["qa/databases"]
+
+permissions:
+  contents: read
+
+jobs:
+  database:
+    name: ${{ matrix.db }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        db: [starrocks, doris, databend, greptime-mysql, tidb, oceanbase, matrixone, vitess, cockroach, questdb, crate, risingwave, materialize, cedardb, greptime-pg, timescale, paradedb, citus]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the browser
+        run: |
+          npm install --prefix qa --no-save --no-package-lock playwright@1
+          qa/node_modules/.bin/playwright install --with-deps chromium
+      - name: Kernel settings the analytical databases ask for
+        run: |
+          sudo sysctl -w vm.max_map_count=2000000
+          sudo swapoff -a
+      - name: Try the database
+        run: node qa/databases.mjs "${{ matrix.db }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: db-${{ matrix.db }}
+          path: results/
+          if-no-files-found: ignore
