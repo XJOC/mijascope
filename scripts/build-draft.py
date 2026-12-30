@@ -151,6 +151,34 @@ ORDER BY CAST(sum(total_response_time_ms) AS numeric) / sum(timed_requests) DESC
 LIMIT 10"""
 
 
+# Keys for a security look: newest first, deleted ones included so that a key
+# made and removed again still shows. Left out: only what looks like the Admin
+# UI's own sign-in key (its team, no alias, gone within a day, at most 1 USD).
+KEY_FIELDS = "token, key_alias, key_name, team_id, created_at, expires, max_budget, budget_id, spend"
+NEWEST = f"""WITH {PICKED},
+k AS (
+  SELECT {KEY_FIELDS}, false AS gone FROM "LiteLLM_VerificationToken"
+  UNION ALL
+  SELECT {KEY_FIELDS}, true FROM "LiteLLM_DeletedVerificationToken" d
+  WHERE NOT EXISTS (SELECT 1 FROM "LiteLLM_VerificationToken" v WHERE v.token = d.token)
+),
+n AS (
+  SELECT * FROM k
+  WHERE NOT (COALESCE(team_id, '') = 'litellm-dashboard' AND COALESCE(key_alias, '') = ''
+             AND COALESCE(expires <= created_at + INTERVAL '25 hours', false) AND COALESCE(max_budget <= 1, false))
+    [[AND team_id IN (SELECT team_id FROM picked) AND CAST({{{{team}}}} AS text) IS NOT NULL]]
+  ORDER BY created_at DESC NULLS LAST, token
+  LIMIT 20
+)
+SELECT COALESCE(to_char(created_at, 'YYYY-MM-DD HH24:MI'), 'Unknown') AS "Created (UTC)",
+  COALESCE(NULLIF(key_alias, ''), key_name, 'Unknown key') || CASE WHEN gone THEN ' (deleted)' ELSE '' END AS "Key",
+  CASE WHEN COALESCE(team_id, '') = '' THEN 'No team' WHEN team_id = 'litellm-dashboard' THEN 'Admin UI' ELSE {team_name('n.team_id')} END AS "Team",
+  COALESCE(to_char(COALESCE(max_budget, (SELECT b.max_budget FROM "LiteLLM_BudgetTable" b WHERE b.budget_id = n.budget_id)), 'FM999,999,999,999,990.00'), 'No budget') AS "Budget (USD)",
+  CAST(round(CAST(spend AS numeric), 2) AS float8) AS "Spend (USD)"
+FROM n
+ORDER BY created_at DESC NULLS LAST, token"""
+
+
 def card(ref, title, chart, sql, x, y, width, height, filters=ALL):
     return {"ref": ref, "title": title, "chart_type": chart, "sql_query": sql, "builder": None,
             "rows_sql": None, "visual_config": {"x": x, "y": y, "money": []}, "filters": filters,
@@ -173,6 +201,7 @@ CARDS = [
     card("keys", "Top 10 keys by spend (USD)", "table", KEYS, None, [], 12, 3),
     card("failures", "Failed requests by model, top 10", "hbar", FAILURES, "Model", ["Failed requests"], 12, 3),
     card("slow", "Slowest models: average seconds per successful request", "table", SLOW, None, [], 12, 3),
+    card("newest", "Newest keys", "table", NEWEST, None, [], 24, 3, [TEAM]),
 ]
 
 placements = [{"dashboard_ref": "litellm", "question_ref": c["ref"], "tab_id": None, "position": i,
@@ -181,7 +210,7 @@ draft = {
     "version": 1, "grid": 24, "engine": "postgres",
     "dashboard": {
         "ref": "litellm", "title": "LiteLLM: spend, usage and failures",
-        "description": "From LiteLLM's own daily spend tables. Days are UTC. The team filter takes a team's name as written in LiteLLM. The budget table ignores the dates.",
+        "description": "From LiteLLM's own daily spend tables. Days are UTC. The team filter takes a team's name as written in LiteLLM. The budget and newest keys tables ignore the dates.",
         "filters": ALL,
     },
     "questions": CARDS,

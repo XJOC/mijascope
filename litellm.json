@@ -5,7 +5,7 @@
  "dashboard": {
   "ref": "litellm",
   "title": "LiteLLM: spend, usage and failures",
-  "description": "From LiteLLM's own daily spend tables. Days are UTC. The team filter takes a team's name as written in LiteLLM. The budget table ignores the dates.",
+  "description": "From LiteLLM's own daily spend tables. Days are UTC. The team filter takes a team's name as written in LiteLLM. The budget and newest keys tables ignore the dates.",
   "filters": [
    {
     "name": "start",
@@ -431,6 +431,28 @@
      "allowed_values": []
     }
    ]
+  },
+  {
+   "ref": "newest",
+   "title": "Newest keys",
+   "chart_type": "table",
+   "sql_query": "WITH picked AS (\n  SELECT team_id FROM \"LiteLLM_TeamTable\" WHERE 1 = 0 [[OR lower(team_alias) = lower({{team}})]]\n  UNION\n  SELECT team_id FROM \"LiteLLM_DeletedTeamTable\" WHERE 1 = 0 [[OR lower(team_alias) = lower({{team}})]]\n),\nk AS (\n  SELECT token, key_alias, key_name, team_id, created_at, expires, max_budget, budget_id, spend, false AS gone FROM \"LiteLLM_VerificationToken\"\n  UNION ALL\n  SELECT token, key_alias, key_name, team_id, created_at, expires, max_budget, budget_id, spend, true FROM \"LiteLLM_DeletedVerificationToken\" d\n  WHERE NOT EXISTS (SELECT 1 FROM \"LiteLLM_VerificationToken\" v WHERE v.token = d.token)\n),\nn AS (\n  SELECT * FROM k\n  WHERE NOT (COALESCE(team_id, '') = 'litellm-dashboard' AND COALESCE(key_alias, '') = ''\n             AND COALESCE(expires <= created_at + INTERVAL '25 hours', false) AND COALESCE(max_budget <= 1, false))\n    [[AND team_id IN (SELECT team_id FROM picked) AND CAST({{team}} AS text) IS NOT NULL]]\n  ORDER BY created_at DESC NULLS LAST, token\n  LIMIT 20\n)\nSELECT COALESCE(to_char(created_at, 'YYYY-MM-DD HH24:MI'), 'Unknown') AS \"Created (UTC)\",\n  COALESCE(NULLIF(key_alias, ''), key_name, 'Unknown key') || CASE WHEN gone THEN ' (deleted)' ELSE '' END AS \"Key\",\n  CASE WHEN COALESCE(team_id, '') = '' THEN 'No team' WHEN team_id = 'litellm-dashboard' THEN 'Admin UI' ELSE COALESCE(\n    (SELECT COALESCE(NULLIF(team_alias, ''), 'Unnamed team ' || left(team_id, 8)) FROM \"LiteLLM_TeamTable\" WHERE team_id = n.team_id),\n    (SELECT COALESCE(NULLIF(team_alias, ''), 'Unnamed team ' || left(team_id, 8)) || ' (deleted)' FROM \"LiteLLM_DeletedTeamTable\" WHERE team_id = n.team_id ORDER BY deleted_at DESC LIMIT 1),\n    'Unknown team ' || left(n.team_id, 8)) END AS \"Team\",\n  COALESCE(to_char(COALESCE(max_budget, (SELECT b.max_budget FROM \"LiteLLM_BudgetTable\" b WHERE b.budget_id = n.budget_id)), 'FM999,999,999,999,990.00'), 'No budget') AS \"Budget (USD)\",\n  CAST(round(CAST(spend AS numeric), 2) AS float8) AS \"Spend (USD)\"\nFROM n\nORDER BY created_at DESC NULLS LAST, token",
+   "builder": null,
+   "rows_sql": null,
+   "visual_config": {
+    "x": null,
+    "y": [],
+    "money": []
+   },
+   "filters": [
+    {
+     "name": "team",
+     "label": "Team",
+     "kind": "text",
+     "multiple": false,
+     "allowed_values": []
+    }
+   ]
   }
  ],
  "placements": [
@@ -520,6 +542,14 @@
    "tab_id": null,
    "position": 10,
    "width": 12,
+   "height": 3
+  },
+  {
+   "dashboard_ref": "litellm",
+   "question_ref": "newest",
+   "tab_id": null,
+   "position": 11,
+   "width": 24,
    "height": 3
   }
  ]

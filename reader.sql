@@ -27,10 +27,12 @@ GRANT SELECT (team_id, team_alias, spend, max_budget, budget_duration)
 GRANT SELECT (team_id, team_alias, deleted_at)
   ON "LiteLLM_DeletedTeamTable" TO mijascope_reader;
 
-GRANT SELECT (token, key_alias, key_name, team_id)
+GRANT SELECT (token, key_alias, key_name, team_id, created_at, expires, max_budget, budget_id, spend)
   ON "LiteLLM_VerificationToken" TO mijascope_reader;
-GRANT SELECT (token, key_alias, key_name, team_id, deleted_at)
+GRANT SELECT (token, key_alias, key_name, team_id, created_at, expires, max_budget, budget_id, spend, deleted_at)
   ON "LiteLLM_DeletedVerificationToken" TO mijascope_reader;
+GRANT SELECT (budget_id, max_budget)
+  ON "LiteLLM_BudgetTable" TO mijascope_reader;
 
 -- LiteLLM v1.104 or later. On an older release these last two lines fail; everything
 -- before them is already granted. The "Slowest models" card then says that the database

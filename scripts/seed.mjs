@@ -127,6 +127,22 @@ const spent = Object.fromEntries(rows('SELECT team_alias, spend FROM "LiteLLM_Te
 for (const [name, share, duration] of [['Support', 0.92, '30d'], ['Search', 1.08, '30d'], ['Marketing', 0.35, null], ['Pilot', 0.5, null]]) {
   await api('POST', '/team/update', { team_id: teams[name], max_budget: Number((spent[name] / share).toFixed(2)), ...(duration && { budget_duration: duration }) });
 }
+// Keys a security look has to find: a huge budget without a team, a budget set
+// through a budget template, and keys filed under the Admin UI's own team.
+const made = {};
+const make = async (name, body) => {
+  try { made[name] = await api('POST', '/key/generate', body); say(`key ${name}: made`); }
+  catch (error) { say(`key ${name}: LiteLLM refused it: ${String(error.message).slice(0, 200)}`); }
+};
+const template = await api('POST', '/budget/new', { max_budget: 500000 });
+await make('million', { key_alias: 'huge-budget', max_budget: 1000000 });
+await make('template', { key_alias: 'template-budget', budget_id: template.budget_id, team_id: teams.Marketing });
+await make('hidden-huge', { team_id: 'litellm-dashboard', duration: '24h', max_budget: 1000000 });
+await make('hidden-long', { team_id: 'litellm-dashboard', duration: '30d', max_budget: 1 });
+await make('hidden-open', { team_id: 'litellm-dashboard' });
+const gone = keys.find(k => k.alias === 'old-summarizer');
+const goneInfo = (await api('GET', `/key/info?key=${gone.hash}`)).info;
+
 // A key and a team are deleted: their spend must stay readable.
 await api('POST', '/key/delete', { keys: [keys.find(k => k.alias === 'old-summarizer').key] });
 await api('POST', '/team/delete', { team_ids: [teams.Pilot] });
@@ -150,5 +166,9 @@ for (const name of ['Support', 'Search', 'Marketing', 'Research']) {
   const t = (await api('GET', `/team/info?team_id=${teams[name]}`)).team_info;
   own.teamInfo[name] = { spend: t.spend, max_budget: t.max_budget, budget_duration: t.budget_duration };
 }
+own.keyList = (await api('GET', '/key/list?return_full_object=true&size=100&include_team_keys=true')).keys;
+own.hiddenInfo = {};
+for (const [name, k] of Object.entries(made).filter(([n]) => n.startsWith('hidden'))) own.hiddenInfo[name] = (await api('GET', `/key/info?key=${createHash('sha256').update(k.key).digest('hex')}`)).info;
+own.goneInfo = goneInfo;
 writeFileSync('out/seed.json', JSON.stringify({ today, teams, keys: keys.filter(k => k.hash).map(({ alias, hash }) => ({ alias, hash })), sent, unknown: unknown.map(u => u.status), own, price }, null, 1));
 finish();

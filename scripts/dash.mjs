@@ -13,6 +13,10 @@ const MODE = argv[2] ?? 'full';
 // A release from before LiteLLM recorded response times.
 const OLDER = MODE === 'older';
 const SLOW = 'Slowest models: average seconds per successful request';
+const NEWEST = 'Newest keys';
+// The query for people who use another tool: run by the read-only account.
+const PLAIN = { asked: readFileSync('plain.sql', 'utf8'), fixed: readFileSync('plain-fixed.sql', 'utf8') };
+const readerSql = sql => compose(['exec', '-T', '-e', `PGPASSWORD=${env.MIJASCOPE_DB_PASSWORD}`, 'db', 'psql', '-h', '127.0.0.1', '-U', 'mijascope_reader', '-d', 'litellm', '-qAtX', '-v', 'ON_ERROR_STOP=1', '-F', '|'], sql).trim();
 const ORIGIN = 'http://127.0.0.1:8080';
 const ADMIN = { email: 'admin@example.com', name: 'Test Admin', password: env.ADMIN_PASSWORD };
 const draft = JSON.parse(readFileSync('litellm.json', 'utf8'));
@@ -27,6 +31,13 @@ async function up() {
   throw new Error(compose(['logs', 'mijascope']));
 }
 await up();
+// One sign-in to the Admin UI, through the address its login form posts to.
+async function signIn() {
+  const answer = await fetch('http://127.0.0.1:4000/login', { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ username: 'admin', password: env.LITELLM_MASTER_KEY }) });
+  const made = rows('SELECT key_alias, max_budget, created_at, expires FROM "LiteLLM_VerificationToken" WHERE team_id = \'litellm-dashboard\' AND expires <= created_at + INTERVAL \'25 hours\' AND max_budget <= 1');
+  check('a real Admin UI sign-in made a short-lived key', answer.status < 400 && made.length >= 1, `${answer.status} ${JSON.stringify(made)}`);
+}
+await signIn();
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'en-US' });
 const page = await context.newPage();
@@ -74,7 +85,7 @@ await shot('2-import');
 await dialog.getByRole('button', { name: 'Preview draft' }).click();
 await page.getByRole('button', { name: 'Approve and save' }).waitFor();
 const summaries = page.getByRole('dialog').last().locator('details > summary');
-check('the review lists the eleven questions', await summaries.count() === titles.length, `${await summaries.count()}`);
+check('the review lists every question', await summaries.count() === titles.length, `${await summaries.count()}`);
 for (let i = 0; i < titles.length; i += 1) await summaries.nth(i).click();
 await shot('3-review');
 await page.getByRole('button', { name: 'Approve and save' }).click();
@@ -159,15 +170,16 @@ async function older() {
   const seed = JSON.parse(readFileSync('out/seed.json', 'utf8'));
   const sql = readFileSync('out/reader-sql.log', 'utf8');
   say('\n== reader.sql on the older release ==\n' + sql);
-  check('reader.sql stops at the first of its last two lines', /column "total_response_time_ms" of relation "LiteLLM_DailyUserSpend" does not exist/.test(sql) && sql.match(/^GRANT$/gm).length === 8, `${sql.match(/^GRANT$/gm)?.length} GRANT statements ran`);
+  check('reader.sql stops at the first of its last two lines', /column "total_response_time_ms" of relation "LiteLLM_DailyUserSpend" does not exist/.test(sql) && sql.match(/^GRANT$/gm).length === 9, `${sql.match(/^GRANT$/gm)?.length} GRANT statements ran`);
   const grants = [...readFileSync('reader.sql', 'utf8').split('-- LiteLLM v1.104')[0].matchAll(/GRANT SELECT \(([^)]+)\)\s+ON "(\w+)"/g)];
   const missing = grants.flatMap(([, columns, table]) => columns.split(',').map(c => c.trim())
     .filter(c => psql(`SELECT has_column_privilege('mijascope_reader', '"${table}"', '${c}', 'SELECT');`) !== 't').map(c => `${table}.${c}`));
-  check('every column granted before the last two lines is readable', grants.length === 6 && missing.length === 0, `${grants.length} tables; missing: ${missing.join(' ') || 'none'}`);
+  check('every column granted before the last two lines is readable', grants.length === 7 && missing.length === 0, `${grants.length} tables; missing: ${missing.join(' ') || 'none'}`);
   const real = await compare('older-v1.92.0');
   againstLiteLLM(seed, real);
   againstSpendLogs(real);
   readerLimits();
+  newestKeys(seed, real);
   plain(seed);
   say('\nthe slowest-models card answers:', JSON.stringify(real.empty[SLOW]));
   const c = await browser.newContext({ viewport: { width: 1600, height: 2000 }, locale: 'en-US' });
@@ -323,7 +335,7 @@ async function publicLink(want) {
   say('visitor buttons:', JSON.stringify(await p.getByRole('button').allInnerTexts()), '| inputs:', await p.locator('input, select').count());
   check('a browser with no cookie opens the link without signing in', text.includes('Public, read-only view') && (await c.cookies()).length === 0);
   const wrong = titles.filter(t => !Array.isArray(ran[t]) || !same(ran[t], want[t]));
-  check('the visitor gets the same figures as the signed-in dashboard (all eleven cards)', wrong.length === 0, wrong.map(t => `${t}: ${JSON.stringify(ran[t])?.slice(0, 200)}`).join(' ; '));
+  check('the visitor gets the same figures as the signed-in dashboard (every card)', wrong.length === 0, wrong.map(t => `${t}: ${JSON.stringify(ran[t])?.slice(0, 200)}`).join(' ; '));
   await p.setViewportSize({ width: 390, height: 760 });
   await sleep(1500);
   await p.mouse.wheel(0, -20000);
@@ -389,9 +401,6 @@ async function publicLink(want) {
   await up();
 }
 
-// The query for people who use another tool: run by the read-only account.
-const PLAIN = { asked: readFileSync('plain.sql', 'utf8'), fixed: readFileSync('plain-fixed.sql', 'utf8') };
-const readerSql = sql => compose(['exec', '-T', '-e', `PGPASSWORD=${env.MIJASCOPE_DB_PASSWORD}`, 'db', 'psql', '-h', '127.0.0.1', '-U', 'mijascope_reader', '-d', 'litellm', '-qAtX', '-v', 'ON_ERROR_STOP=1', '-F', '|'], sql).trim();
 
 function plain(seed) {
   say('\n== the plain query, run as mijascope_reader, real traffic ==');
@@ -430,6 +439,29 @@ function plainLarge() {
     say(`${which}:\n${plan}`);
     check(`${which}: reads through the index on date`, /Index (Only )?Scan (using|on) "?LiteLLM_DailyTeamSpend_date_idx/.test(plan), plan.match(/Execution Time: [\d.]+ ms/)?.[0]);
   }
+}
+
+// The card against what LiteLLM's own key API says.
+function newestKeys(seed, got) {
+  say('\n== Newest keys against /key/list and /key/info ==');
+  const list = got.empty[NEWEST];
+  say(list.map(r => r.join(' | ')).join('\n'));
+  say('/key/list:', seed.own.keyList.map(k => `${k.key_alias ?? k.key_name} ${k.team_id ?? '-'} ${k.max_budget}`).join(' ; '));
+  const same = (row, k) => row[0] === k.created_at.slice(0, 16).replace('T', ' ')
+    && row[3] === (k.max_budget ?? k.litellm_budget_table?.max_budget ?? null)?.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    && Math.abs(row[4] - k.spend) < 0.0101;
+  const bare = row => row[3] === 'No budget';
+  const live = list.filter(r => !r[1].endsWith(' (deleted)') && r[2] !== 'Admin UI');
+  const listed = seed.own.keyList;
+  const wrong = listed.filter(k => !live.some(r => r[1] === (k.key_alias || k.key_name) && (same(r, k) || (bare(r) && (k.max_budget ?? k.litellm_budget_table?.max_budget ?? null) === null && r[0] === k.created_at.slice(0, 16).replace('T', ' ') && Math.abs(r[4] - k.spend) < 0.0101))));
+  check('every key in /key/list is in the card with the same created time, budget and spend', wrong.length === 0 && live.length === listed.length, `${listed.length} listed, ${live.length} in the card; wrong: ${wrong.map(k => `${k.key_alias} ${k.max_budget} ${k.created_at} ${k.spend}`).join(' ; ')}`);
+  for (const [name, k] of Object.entries(seed.own.hiddenInfo)) {
+    const row = list.find(r => r[1] === k.key_name && r[2] === 'Admin UI');
+    check(`the card shows the key filed under the Admin UI team (${name}), which /key/list leaves out`, !!row && !listed.some(x => x.key_name === k.key_name), `${row?.join(' | ')} | /key/info budget ${k.max_budget}, expires ${k.expires}`);
+  }
+  const deleted = list.find(r => r[1] === 'old-summarizer (deleted)');
+  check('the deleted key shows with what /key/info said before it was deleted', !!deleted && deleted[0] === seed.own.goneInfo.created_at.slice(0, 16).replace('T', ' ') && Math.abs(deleted[4] - seed.own.goneInfo.spend) < 0.0101, `${deleted?.join(' | ')} | /key/info ${seed.own.goneInfo.created_at} spend ${seed.own.goneInfo.spend}`);
+  check('the Admin UI sign-in key is not in the card', !list.some(r => r[2] === 'Admin UI' && r[3] !== 'No budget' && Number(r[3].replaceAll(',', '')) <= 1 && !Object.values(seed.own.hiddenInfo).some(k => k.key_name === r[1])), '');
 }
 
 function readerLimits() {
@@ -485,6 +517,7 @@ async function full() {
   const refused = await api('POST', `/projects/${(await api('GET', '/admin/projects')).body[0].id}/preview-sql`, { sql: 'SELECT messages FROM "LiteLLM_SpendLogs" LIMIT 1', filters: [], values: {} });
   check('MijaScope itself cannot read messages with this account', refused.status >= 400, `${refused.status} ${JSON.stringify(refused.body)}`);
   plain(seed);
+  newestKeys(seed, real);
 
   copyHistory();
   compose(['restart', 'mijascope']);
@@ -497,6 +530,8 @@ async function full() {
   }
   await screen('light', { viewport: { width: 1600, height: 2000 } }, 'out', 'review-desktop-tall');
   await screen('light', { viewport: { width: 390, height: 4200 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, 'out', 'review-phone-tall');
+  await screen('light', { viewport: { width: 1600, height: 3000 } }, 'out', 'review-desktop-all');
+  await screen('light', { viewport: { width: 390, height: 6200 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, 'out', 'review-phone-all');
   await screen('light', { viewport: { width: 1600, height: 900 } }, 'out', 'review-team-filter', `${ORIGIN}/dashboards/${board}?team=Search`);
 
   await publicLink(expected(load(), { start: [day(29)], end: [today] }));

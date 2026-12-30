@@ -7,8 +7,9 @@ export const load = () => ({
   team: rows('SELECT * FROM "LiteLLM_DailyTeamSpend"'),
   teams: rows('SELECT team_id, team_alias, spend, max_budget, budget_duration FROM "LiteLLM_TeamTable"'),
   goneTeams: rows('SELECT team_id, team_alias FROM "LiteLLM_DeletedTeamTable"'),
-  keys: rows('SELECT token, key_alias, key_name, team_id FROM "LiteLLM_VerificationToken"'),
-  goneKeys: rows('SELECT token, key_alias, key_name, team_id FROM "LiteLLM_DeletedVerificationToken"'),
+  keys: rows('SELECT * FROM "LiteLLM_VerificationToken"'),
+  goneKeys: rows('SELECT * FROM "LiteLLM_DeletedVerificationToken"'),
+  templates: rows('SELECT budget_id, max_budget FROM "LiteLLM_BudgetTable"'),
 });
 
 const sum = (list, f) => list.reduce((total, r) => total + Number(typeof f === 'string' ? r[f] : f(r)), 0);
@@ -66,6 +67,22 @@ export function expected(raw, filters) {
         r2(spend), owner ? nameOf(owner) : 'No team', sum(list, 'api_requests'), sum(list, 'failed_requests')];
     });
 
+  const at = text => (text ? Date.parse(`${text.slice(0, 19)}Z`) : null);
+  const signIn = k => k.team_id === 'litellm-dashboard' && !k.key_alias && k.expires && k.created_at
+    && at(k.expires) - at(k.created_at) <= 25 * 3600000 && k.max_budget !== null && k.max_budget <= 1;
+  const money = v => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const newest = [...raw.keys, ...raw.goneKeys.filter(g => !raw.keys.some(k => k.token === g.token)).map(g => ({ ...g, gone: true }))]
+    .filter(k => !signIn(k) && (!team || ids.has(k.team_id)))
+    .sort((a, b) => (at(b.created_at) ?? -Infinity) - (at(a.created_at) ?? -Infinity) || (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : a.token < b.token ? -1 : 1))
+    .slice(0, 20)
+    .map(k => {
+      const budget = k.max_budget ?? raw.templates.find(t => t.budget_id === k.budget_id)?.max_budget ?? null;
+      return [k.created_at ? k.created_at.slice(0, 16).replace('T', ' ') : 'Unknown',
+        (k.key_alias || k.key_name || 'Unknown key') + (k.gone ? ' (deleted)' : ''),
+        !k.team_id ? 'No team' : k.team_id === 'litellm-dashboard' ? 'Admin UI' : nameOf(k.team_id),
+        budget === null ? 'No budget' : money(budget), r2(k.spend)];
+    });
+
   const models = [...group(src, model)];
   return {
     'Spend (USD)': [[r2(sum(src, 'spend'))]],
@@ -77,6 +94,7 @@ export function expected(raw, filters) {
     'Top 10 models by spend (USD)': ranked(models.map(([name, list]) => [name, sum(list, 'spend')])),
     'Team budgets and current spend (USD)': budgets,
     'Top 10 keys by spend (USD)': keys,
+    'Newest keys': newest,
     'Failed requests by model, top 10': models.map(([name, list]) => [name, sum(list, 'failed_requests')]).filter(([, v]) => v > 0).sort(byValueThenName).slice(0, 10),
     'Slowest models: average seconds per successful request': models.filter(([, list]) => sum(list, 'timed_requests') > 0)
       .map(([name, list]) => [name, sum(list, 'total_response_time_ms') / sum(list, 'timed_requests') / 1000])
