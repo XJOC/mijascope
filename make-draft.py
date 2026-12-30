@@ -55,45 +55,48 @@ ORDER BY w.week_start"""
 
 NOW_F = ["entity"]
 PERIOD_F = ["start", "end", "entity"]
-DATES = "90 days or chosen dates"
 
 # ref, title, chart, x, y, width, height, filters, sql
 CARDS = [
     ("open", "Open tickets now", "kpi", None, [], 6, 1, NOW_F,
      f"SELECT COUNT(*) AS `Open tickets` FROM glpi_tickets AS t WHERE {OPEN}"),
-    ("opened", f"Tickets opened ({DATES})", "kpi", None, [], 6, 1, PERIOD_F,
+    ("opened", "Opened in period", "kpi", None, [], 6, 1, PERIOD_F,
      f"SELECT COUNT(*) AS `Opened` FROM glpi_tickets AS t WHERE {OPENED}"),
-    ("solved", f"Tickets solved ({DATES})", "kpi", None, [], 6, 1, PERIOD_F,
+    ("solved", "Solved in period", "kpi", None, [], 6, 1, PERIOD_F,
      f"SELECT COUNT(*) AS `Solved` FROM glpi_tickets AS t WHERE {SOLVED}"),
-    ("on_time", f"Solved on time, % ({DATES})", "kpi", None, [], 6, 1, PERIOD_F,
+    ("on_time", "On time in period, %", "kpi", None, [], 6, 1, PERIOD_F,
      "SELECT ROUND(100 * SUM(t.solvedate <= t.time_to_resolve) / NULLIF(COUNT(*), 0), 1) AS `On time %` "
-     f"FROM glpi_tickets AS t WHERE {SOLVED} AND t.time_to_resolve IS NOT NULL"),
-    ("trend", f"Tickets opened and solved per week ({DATES})", "line", "Week", ["Opened", "Solved"], 16, 2, PERIOD_F, TREND),
-    ("status", "Open tickets by status now", "hbar", "Status", ["Open tickets"], 8, 2, NOW_F,
+     f"FROM glpi_tickets AS t WHERE {SOLVED} AND t.time_to_resolve IS NOT NULL HAVING COUNT(*) > 0"),
+    ("trend", "Opened and solved per week, in period", "line", "Week", ["Opened", "Solved"], 16, 2, PERIOD_F, TREND),
+    ("status", "Open tickets by status now", "pie", "Status", ["Open tickets"], 8, 2, NOW_F,
      "SELECT CASE t.status WHEN 1 THEN 'New' WHEN 10 THEN 'Approval' WHEN 2 THEN 'Processing (assigned)' "
      "WHEN 3 THEN 'Processing (planned)' ELSE 'Pending' END AS `Status`, COUNT(*) AS `Open tickets` "
      f"FROM glpi_tickets AS t WHERE {OPEN} GROUP BY t.status ORDER BY FIELD(t.status, 1, 10, 2, 3, 4)"),
-    ("priority", "Open tickets by priority now", "hbar", "Priority", ["Open tickets"], 8, 2, NOW_F,
+    ("priority", "Open tickets by priority now", "hbar", "Priority", ["Open tickets"], 8, 3, NOW_F,
      "SELECT CASE t.priority WHEN 6 THEN 'Major' WHEN 5 THEN 'Very high' WHEN 4 THEN 'High' WHEN 3 THEN 'Medium' "
      "WHEN 2 THEN 'Low' WHEN 1 THEN 'Very low' ELSE 'No priority' END AS `Priority`, COUNT(*) AS `Open tickets` "
      f"FROM glpi_tickets AS t WHERE {OPEN} GROUP BY t.priority ORDER BY t.priority DESC"),
-    ("technician", "Open tickets by technician now (top 10)", "hbar", "Technician", ["Open tickets"], 8, 2, NOW_F,
+    ("technician", "Open tickets by technician now", "table", None, [], 8, 3, NOW_F,
      f"SELECT CASE WHEN u.id IS NULL THEN {GROUP_ONLY} ELSE {PERSON} END AS `Technician`, "
-     "COUNT(DISTINCT t.id) AS `Open tickets` FROM glpi_tickets AS t "
+     "COUNT(DISTINCT t.id) AS `Open`, "
+     "COUNT(DISTINCT CASE WHEN t.status <> 4 AND t.time_to_resolve < NOW() THEN t.id END) AS `Late` "
+     "FROM glpi_tickets AS t "
      "LEFT JOIN glpi_tickets_users AS a ON a.tickets_id = t.id AND a.type = 2 "
      f"LEFT JOIN glpi_users AS u ON u.id = a.users_id WHERE {OPEN} "
-     "GROUP BY u.id, `Technician` ORDER BY `Open tickets` DESC, `Technician` LIMIT 10"),
-    ("category", f"Tickets opened by category (top 10, {DATES})", "hbar", "Category", ["Tickets"], 8, 2, PERIOD_F,
-     "SELECT COALESCE(c.completename, 'No category') AS `Category`, COUNT(*) AS `Tickets` FROM glpi_tickets AS t "
-     f"LEFT JOIN glpi_itilcategories AS c ON c.id = t.itilcategories_id WHERE {OPENED} "
-     "GROUP BY t.itilcategories_id, c.completename ORDER BY `Tickets` DESC, `Category` LIMIT 10"),
-    ("late", "Late open tickets now, most overdue first (pending left out, up to 50)", "table", None, [], 24, 3, NOW_F,
-     "SELECT t.id AS `Number`, COALESCE(NULLIF(t.name, ''), 'No title') AS `Title`, "
+     "GROUP BY u.id, `Technician` ORDER BY `Open` DESC, `Technician` LIMIT 100"),
+    ("category", "Opened by category in period", "hbar", "Category", ["Tickets"], 8, 3, PERIOD_F,
+     "SELECT IF(r.place <= 9, r.name, 'Other categories') AS `Category`, CAST(SUM(r.n) AS UNSIGNED) AS `Tickets` FROM ("
+     "SELECT COALESCE(c.completename, 'No category') AS name, COUNT(*) AS n, "
+     "ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC, COALESCE(c.completename, 'No category')) AS place "
+     f"FROM glpi_tickets AS t LEFT JOIN glpi_itilcategories AS c ON c.id = t.itilcategories_id WHERE {OPENED} "
+     "GROUP BY t.itilcategories_id, c.completename) AS r GROUP BY `Category` ORDER BY MIN(r.place)"),
+    ("late", "Most overdue open tickets now (up to 50)", "table", None, [], 24, 3, NOW_F,
+     "SELECT t.id AS `Number`, TIMESTAMPDIFF(DAY, t.time_to_resolve, NOW()) AS `Days late`, "
+     "COALESCE(NULLIF(t.name, ''), 'No title') AS `Title`, "
      "COALESCE(c.completename, 'No category') AS `Category`, "
      f"COALESCE((SELECT GROUP_CONCAT({PERSON} ORDER BY u.realname, u.firstname SEPARATOR ', ') "
      "FROM glpi_tickets_users AS a JOIN glpi_users AS u ON u.id = a.users_id "
-     f"WHERE a.tickets_id = t.id AND a.type = 2), {GROUP_ONLY}) AS `Technician`, "
-     "TIMESTAMPDIFF(DAY, t.time_to_resolve, NOW()) AS `Days late` "
+     f"WHERE a.tickets_id = t.id AND a.type = 2), {GROUP_ONLY}) AS `Technician` "
      "FROM glpi_tickets AS t LEFT JOIN glpi_itilcategories AS c ON c.id = t.itilcategories_id "
      f"WHERE {LIVE} AND t.status IN (1, 10, 2, 3) AND t.time_to_resolve < NOW() "
      "ORDER BY t.time_to_resolve, t.id LIMIT 50"),
@@ -116,10 +119,9 @@ def build():
         "dashboard": {
             "ref": "glpi", "title": "GLPI helpdesk",
             "description": (
-                "Tickets outside the trash. Cards with \"now\" show the state at this moment and ignore the dates. "
-                "The others count the last 90 days, or the dates you choose. On time means solved no later than "
-                "the ticket's time to resolve; tickets without one are left out. A ticket with several technicians "
-                "counts once for each of them. Entity includes its child entities."
+                "\"In period\" is the chosen dates, or the last 90 days. On time means solved by the time to "
+                "resolve. Pending tickets are not counted as late. A shared ticket shows under each technician. "
+                "Entity includes its child entities."
             ),
             "filters": list(FILTERS.values()),
         },

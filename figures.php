@@ -57,7 +57,7 @@ for ($priority = 1; $priority <= 6; $priority++) {
 }
 foreach ($DB->request(['FROM' => 'glpi_users']) as $user) {
     $name = trim($user['realname'] . ' ' . $user['firstname']) ?: $user['name'];
-    $out['technician'][$name] = count_of($open, is(5, $user['id']));
+    $out['technician'][$name] = [count_of($open, is(5, $user['id'])), count_of($open, is(5, $user['id']), is(82, 1))];
 }
 foreach ($DB->request(['FROM' => 'glpi_itilcategories']) as $category) {
     $out['category'][$category['completename']] = count_of(is(7, $category['id']), ...$opened);

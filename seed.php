@@ -98,6 +98,9 @@ foreach ($opened as $n => $start) {
     $age = ($now - $start) / 86400;
     [$sla, $limit] = chance(80) ? pick($levels) : [0, 3 * 86400];
     $who = mt_rand(1, 100);
+    if ($who <= 10 && $age > 8) {
+        $who = 50;
+    }
     $input = [
         'name' => pick($problems), 'content' => 'Invented text for a test.', 'date' => clock($start),
         'entities_id' => pick([0, 0, 0, 0, $north, $north, $south, $store]),
@@ -117,7 +120,7 @@ foreach ($opened as $n => $start) {
     $id = make(Ticket::class, $input);
     $made['tickets']++;
 
-    $resolve = chance($age > 21 ? 96 : ($age > 6 ? 75 : 30));
+    $resolve = chance($age > 21 ? 98 : ($age > 6 ? 75 : 30));
     $solved = $start + (chance(62) ? between((int) ($limit * 0.1), (int) ($limit * 0.9)) : between((int) ($limit * 1.1), (int) ($limit * 2.8)));
     $resolve = $resolve && $solved < $now - 120 && $who > 10;
     $end = $resolve ? $solved : $now - 120;

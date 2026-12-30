@@ -181,28 +181,34 @@ function expected(values) {
   const assigned = table('SELECT tickets_id, users_id FROM glpi_tickets_users WHERE type = 2');
   const grouped = new Set(table('SELECT tickets_id FROM glpi_groups_tickets WHERE type = 2').map(([id]) => id));
   const techs = new Map();
-  for (const [id] of table(`SELECT id FROM glpi_tickets WHERE ${open}`)) {
+  for (const [id, late] of table(`SELECT id, IFNULL(status <> 4 AND time_to_resolve < NOW(), 0) FROM glpi_tickets WHERE ${open}`)) {
     const who = assigned.filter(([ticket]) => ticket === id).map(([, user]) => users.get(user));
-    for (const name of who.length ? who : [grouped.has(id) ? 'Group only, no technician' : 'Unassigned']) techs.set(name, (techs.get(name) ?? 0) + 1);
+    for (const name of who.length ? who : [grouped.has(id) ? 'Group only, no technician' : 'Unassigned']) {
+      const [count, overdue] = techs.get(name) ?? [0, 0];
+      techs.set(name, [count + 1, overdue + Number(late)]);
+    }
   }
+  const ranked = sorted(table(`SELECT itilcategories_id, COUNT(*) FROM glpi_tickets WHERE ${opened} GROUP BY 1`)
+    .map(([id, n]) => [categories.get(id) ?? 'No category', Number(n)]), Infinity);
+  const rest = ranked.slice(9).reduce((sum, [, n]) => sum + n, 0);
   const rate = one(`SELECT IFNULL(ROUND(100 * AVG(IF(time_to_resolve >= solvedate, 1, 0)), 1), 'NULL') FROM glpi_tickets WHERE ${solved} AND time_to_resolve IS NOT NULL`);
   return {
     open: [[Number(one(`SELECT COUNT(*) FROM glpi_tickets WHERE ${open}`))]],
     opened: [[Number(one(`SELECT COUNT(*) FROM glpi_tickets WHERE ${opened}`))]],
     solved: [[Number(one(`SELECT COUNT(*) FROM glpi_tickets WHERE ${solved}`))]],
-    on_time: [[rate === 'NULL' ? null : Number(rate)]],
+    on_time: rate === 'NULL' ? [] : [[Number(rate)]],
     trend: [...weeks].map(([week, [o, s]]) => [week, o, s]),
     status: [1, 10, 2, 3, 4].map((s) => [STATUS[s], Number(one(`SELECT COUNT(*) FROM glpi_tickets WHERE ${where} AND status = ${s}`))]).filter(([, n]) => n),
     priority: [6, 5, 4, 3, 2, 1].map((p) => [PRIORITY[p], Number(one(`SELECT COUNT(*) FROM glpi_tickets WHERE ${open} AND priority = ${p}`))]).filter(([, n]) => n),
-    technician: sorted([...techs], 10),
-    category: sorted(table(`SELECT itilcategories_id, COUNT(*) FROM glpi_tickets WHERE ${opened} GROUP BY 1`).map(([id, n]) => [categories.get(id) ?? 'No category', Number(n)]), 10),
+    technician: [...techs].sort((a, b) => b[1][0] - a[1][0] || a[0].localeCompare(b[0])).map(([name, both]) => [name, ...both]),
+    category: [...ranked.slice(0, 9), ...(ranked.length > 9 ? [['Other categories', rest]] : [])],
     late: table(`SELECT id, FLOOR(TIMESTAMPDIFF(SECOND, time_to_resolve, NOW()) / 86400) FROM glpi_tickets
       WHERE ${where} AND status NOT IN (4, 5, 6) AND solvedate IS NULL AND time_to_resolve < NOW() ORDER BY time_to_resolve, id LIMIT 50`)
       .map(([id, days]) => [Number(id), Number(days)]),
   };
 }
 const number = (cell) => (typeof cell === 'string' && /^-?\d+(\.\d+)?$/.test(cell) ? Number(cell) : cell);
-const shape = (ref, rows) => rows.map((row) => (ref === 'late' ? [row[0], row.at(-1)] : row).map(number));
+const shape = (ref, rows) => rows.map((row) => (ref === 'late' ? row.slice(0, 2) : row).map(number));
 const short = (value) => { const text = JSON.stringify(value); return text.length > 420 ? `${text.slice(0, 420)}... (${value.length} rows)` : text; };
 const nonzero = (object) => Object.fromEntries(Object.entries(object).filter(([, n]) => n));
 
@@ -219,7 +225,7 @@ for (const [name, values] of Object.entries(SCENARIOS)) {
   if (values.entity === 'No such entity') continue;
   const { first, end } = period(values);
   const glpi = JSON.parse(php('figures.php', first, plus(end, 1), values.entity ?? ''));
-  const cell = (ref) => number(results[ref].rows[0][0]);
+  const cell = (ref) => number(results[ref].rows[0]?.[0] ?? null);
   const map = (ref) => Object.fromEntries(results[ref].rows.map((r) => [r[0], number(r[1])]));
   const same = (what, ours, theirs) => check(`${name}: ${what} equals GLPI ${glpi.version}`, JSON.stringify(ours) === JSON.stringify(theirs),
     JSON.stringify(ours) === JSON.stringify(theirs) ? short(theirs) : `MijaScope ${short(ours)} GLPI ${short(theirs)}`);
@@ -234,12 +240,12 @@ for (const [name, values] of Object.entries(SCENARIOS)) {
   same('solved on time %', cell('on_time'), glpi.solved_due ? Math.round(1000 * (glpi.solved_due - glpi.solved_late) / glpi.solved_due) / 10 : null);
   same('by status', keys(map('status')), keys(nonzero(glpi.status)));
   same('by priority', keys(map('priority')), keys(nonzero(glpi.priority)));
-  const people = map('technician');
-  delete people.Unassigned;
-  delete people['Group only, no technician'];
-  same('by technician', keys(people), keys(nonzero(glpi.technician)));
-  same('by category', keys(Object.fromEntries(Object.entries(map('category')).filter(([k]) => k !== 'No category'))),
-    keys(Object.fromEntries(results.category.rows.filter((r) => r[0] !== 'No category').map((r) => [r[0], glpi.category[r[0]]]))));
+  const people = Object.fromEntries(results.technician.rows.filter((r) => !['Unassigned', 'Group only, no technician'].includes(r[0]))
+    .map((r) => [r[0], [number(r[1]), number(r[2])]]));
+  same('by technician (open, late)', keys(people), keys(Object.fromEntries(Object.entries(glpi.technician).filter(([, [n]]) => n))));
+  const named = results.category.rows.filter((r) => !['No category', 'Other categories'].includes(r[0]));
+  same('by category', keys(Object.fromEntries(named.map((r) => [r[0], number(r[1])]))),
+    keys(Object.fromEntries(named.map((r) => [r[0], glpi.category[r[0]]]))));
   same('per week', results.trend.rows.map((r) => [r[0], number(r[1]), number(r[2])]), Object.entries(glpi.weeks).map(([w, [o, s]]) => [w, o, s]));
 }
 const base = await run({});
@@ -261,8 +267,17 @@ try {
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await page.waitForLoadState('networkidle');
   await sleep(2000);
-  const shown = await page.locator('section[data-card]').filter({ hasText: 'Open tickets now' }).innerText();
-  check('typing an entity and pressing Apply changes the card', shown.includes(String(expected({ entity: 'North Branch' }).open[0][0])), shown.replace(/\n/g, ' '));
+  const card = (title) => page.locator('section[data-card]').filter({ has: page.getByText(title, { exact: true }) });
+  const shows = async (title, value) => {
+    const text = (await card(title).innerText()).replace(/\n/g, ' ');
+    check(`after typing a filter, "${title}" shows ${value}`, new RegExp(`(^|\\D)${value}(\\D|$)`).test(text), text);
+  };
+  await shows('Open tickets now', expected({ entity: 'North Branch' }).open[0][0]);
+  await page.getByLabel('Start date').fill(day(30));
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.waitForLoadState('networkidle');
+  await sleep(2000);
+  await shows('Opened in period', expected({ entity: 'North Branch', start: day(30) }).opened[0][0]);
   say(`address after filtering: ${page.url().replace(ORIGIN, '')}`);
   await shot('filtered', true);
 } catch (error) {
@@ -290,7 +305,7 @@ for (const theme of ['light', 'dark']) {
 }
 
 // ---- a large helpdesk: half a million tickets ----
-const deeper = CLIENT === 'mysql' ? 'SET SESSION cte_max_recursion_depth = 5000;' : '';
+const deeper = `SET SESSION ${CLIENT === 'mysql' ? 'cte_max_recursion_depth' : 'max_recursive_iterations'} = 5000;`;
 sql(`${deeper}
 CREATE TABLE seq (n INT PRIMARY KEY);
 INSERT INTO seq WITH RECURSIVE s AS (SELECT 1 AS n UNION ALL SELECT n + 1 FROM s WHERE n < 1140) SELECT n FROM s;`);
