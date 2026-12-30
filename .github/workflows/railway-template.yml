@@ -1,0 +1,28 @@
+# The published image with exactly what the Railway template sets: it runs as
+# root on a data folder that root owns, behind https, with half a gigabyte.
+name: railway template
+
+on:
+  push:
+    branches: [qa/railway-template]
+
+permissions:
+  contents: read
+
+jobs:
+  template:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock playwright@1.66.1 && npx playwright install --with-deps chromium
+      - run: echo "127.0.0.1 mijascope.test" | sudo tee -a /etc/hosts
+      - run: node railway-template.mjs | tee -a "$GITHUB_STEP_SUMMARY"; exit "${PIPESTATUS[0]}"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: shots
+          path: shots
