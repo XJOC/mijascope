@@ -228,11 +228,18 @@ async function publicLink(want) {
   say('\n== public link ==');
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${ORIGIN}/dashboards/${board}`, { waitUntil: 'networkidle' });
+  // The link keeps the filters the dashboard shows when it is made.
+  await page.getByRole('button', { name: /^Period/ }).click();
+  await page.getByRole('radio', { name: /^Last 30 days/ }).click();
+  await page.waitForLoadState('networkidle');
+  await sleep(1500);
+  say('period chip:', (await page.getByRole('button', { name: /^Period/ }).innerText()).replace(/\n/g, ' '), '| address:', page.url().replace(ORIGIN, ''));
+  await shot('4-period');
   await page.getByRole('button', { name: 'Share', exact: true }).click();
   await page.getByText('I understand that anyone with the link will see this data').waitFor();
   say('share panel:', await words(page.getByRole('dialog').last()));
   await page.getByLabel('I understand that anyone with the link will see this data').check();
-  await shot('4-share');
+  await shot('5-share');
   await page.getByRole('button', { name: 'Create public link' }).click();
   await page.getByText('The public link is ready').waitFor();
   const panel = page.getByRole('dialog').last();

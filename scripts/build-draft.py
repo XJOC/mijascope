@@ -3,9 +3,8 @@ import json
 from pathlib import Path
 
 START = {"name": "start", "label": "From", "kind": "date", "multiple": False, "allowed_values": [],
-         "default_values": ["@day:29"], "range_to": "end"}
-END = {"name": "end", "label": "To", "kind": "date", "multiple": False, "allowed_values": [],
-       "default_values": ["@day:0"]}
+         "range_to": "end"}
+END = {"name": "end", "label": "To", "kind": "date", "multiple": False, "allowed_values": []}
 TEAM = {"name": "team", "label": "Team", "kind": "text", "multiple": False, "allowed_values": []}
 ALL = [START, END, TEAM]
 

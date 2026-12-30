@@ -13,9 +13,6 @@
     "kind": "date",
     "multiple": false,
     "allowed_values": [],
-    "default_values": [
-     "@day:29"
-    ],
     "range_to": "end"
    },
    {
@@ -23,10 +20,7 @@
     "label": "To",
     "kind": "date",
     "multiple": false,
-    "allowed_values": [],
-    "default_values": [
-     "@day:0"
-    ]
+    "allowed_values": []
    },
    {
     "name": "team",
@@ -57,9 +51,6 @@
      "kind": "date",
      "multiple": false,
      "allowed_values": [],
-     "default_values": [
-      "@day:29"
-     ],
      "range_to": "end"
     },
     {
@@ -67,10 +58,7 @@
      "label": "To",
      "kind": "date",
      "multiple": false,
-     "allowed_values": [],
-     "default_values": [
-      "@day:0"
-     ]
+     "allowed_values": []
     },
     {
      "name": "team",
@@ -100,9 +88,6 @@
      "kind": "date",
      "multiple": false,
      "allowed_values": [],
-     "default_values": [
-      "@day:29"
-     ],
      "range_to": "end"
     },
     {
@@ -110,10 +95,7 @@
      "label": "To",
      "kind": "date",
      "multiple": false,
-     "allowed_values": [],
-     "default_values": [
-      "@day:0"
-     ]
+     "allowed_values": []
     },
     {
      "name": "team",
@@ -143,9 +125,6 @@
      "kind": "date",
      "multiple": false,
      "allowed_values": [],
-     "default_values": [
-      "@day:29"
-     ],
      "range_to": "end"
     },
     {
@@ -153,10 +132,7 @@
      "label": "To",
      "kind": "date",
      "multiple": false,
-     "allowed_values": [],
-     "default_values": [
-      "@day:0"
-     ]
+     "allowed_values": []
     },
     {
      "name": "team",
@@ -186,9 +162,6 @@
      "kind": "date",
      "multiple": false,
      "allowed_values": [],
-     "default_values": [
-      "@day:29"
-     ],
      "range_to": "end"
     },
     {
@@ -196,10 +169,7 @@
      "label": "To",
      "kind": "date",
      "multiple": false,
-     "allowed_values": [],
-     "default_values": [
-      "@day:0"
-     ]
+     "allowed_values": []
     },
     {
      "name": "team",
@@ -231,9 +201,6 @@
      "kind": "date",
      "multiple": false,
      "allowed_values": [],
-     "default_values": [
-      "@day:29"
-     ],
      "range_to": "end"
     },
     {
@@ -241,10 +208,7 @@
      "label": "To",
      "kind": "date",
      "multiple": false,
-     "allowed_values": [],
-     "default_values": [
-      "@day:0"
-     ]
+     "allowed_values": []
     },
     {
      "name": "team",
@@ -276,9 +240,6 @@
      "kind": "date",
      "multiple": false,
      "allowed_values": [],
-     "default_values": [
-      "@day:29"
-     ],
      "range_to": "end"
     },
     {
@@ -286,10 +247,7 @@
      "label": "To",
      "kind": "date",
      "multiple": false,
-     "allowed_values": [],
-     "default_values": [
-      "@day:0"
-     ]
+     "allowed_values": []
     },
     {
      "name": "team",
@@ -321,9 +279,6 @@
      "kind": "date",
      "multiple": false,
      "allowed_values": [],
-     "default_values": [
-      "@day:29"
-     ],
      "range_to": "end"
     },
     {
@@ -331,10 +286,7 @@
      "label": "To",
      "kind": "date",
      "multiple": false,
-     "allowed_values": [],
-     "default_values": [
-      "@day:0"
-     ]
+     "allowed_values": []
     },
     {
      "name": "team",
@@ -386,9 +338,6 @@
      "kind": "date",
      "multiple": false,
      "allowed_values": [],
-     "default_values": [
-      "@day:29"
-     ],
      "range_to": "end"
     },
     {
@@ -396,10 +345,7 @@
      "label": "To",
      "kind": "date",
      "multiple": false,
-     "allowed_values": [],
-     "default_values": [
-      "@day:0"
-     ]
+     "allowed_values": []
     },
     {
      "name": "team",
@@ -431,9 +377,6 @@
      "kind": "date",
      "multiple": false,
      "allowed_values": [],
-     "default_values": [
-      "@day:29"
-     ],
      "range_to": "end"
     },
     {
@@ -441,10 +384,7 @@
      "label": "To",
      "kind": "date",
      "multiple": false,
-     "allowed_values": [],
-     "default_values": [
-      "@day:0"
-     ]
+     "allowed_values": []
     },
     {
      "name": "team",
@@ -476,9 +416,6 @@
      "kind": "date",
      "multiple": false,
      "allowed_values": [],
-     "default_values": [
-      "@day:29"
-     ],
      "range_to": "end"
     },
     {
@@ -486,10 +423,7 @@
      "label": "To",
      "kind": "date",
      "multiple": false,
-     "allowed_values": [],
-     "default_values": [
-      "@day:0"
-     ]
+     "allowed_values": []
     },
     {
      "name": "team",
