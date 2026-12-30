@@ -9,31 +9,24 @@ use bi_engine::limits::{Limits, QueryLimiter};
 use bi_engine::source::{Connection as Link, ProjectSource, SourceKind, Sources};
 use bi_engine::template::Variable;
 use bi_store::builder::Dialect;
-use openidconnect::reqwest;
 use serde::Deserialize;
 use serde_json::Value;
 use sqlx::sqlite::SqliteConnectOptions;
 use sqlx::{AssertSqlSafe, Connection, Database, Executor, MySql, Postgres, Sqlite};
 
 use crate::Outcome;
-use crate::shop::Shop;
+use crate::over_http::{fill_clickhouse, fill_trino};
+use crate::shop::{Shop, Spelling};
 
-/// The database of these tests, or the schema on PostgreSQL.
-const PLACE: &str = "builder_live";
-
-/// How a server writes what the shared rows need.
-pub struct Spelling {
-    pub quote: &'static str,
-    pub stamp: &'static str,
-    pub zoned: &'static str,
-}
+/// The database of these tests, or the schema where a database has some.
+pub const PLACE: &str = "builder_live";
 
 pub struct Server {
     pub name: &'static str,
     /// As `projects.kind` has it.
     pub kind: &'static str,
-    /// The environment variable with its URL.
-    url: &'static str,
+    /// The environment variable with its URL, when this run has started it.
+    pub url: &'static str,
     /// The cases that this version turns away and a newer one answers.
     pub too_new: &'static [&'static str],
 }
@@ -47,9 +40,9 @@ const fn server(name: &'static str, kind: &'static str, url: &'static str) -> Se
     }
 }
 
-/// The others are compared with the first. Three versions of ClickHouse,
-/// since its servers do not agree with each other on every question.
-pub const SERVERS: [Server; 7] = [
+/// The others are compared with the first. ClickHouse and Trino are here in more
+/// than one version, since those do not agree with each other on every question.
+pub static SERVERS: [Server; 10] = [
     server("MySQL 8", "mysql", "MIJHAR_TEST_MYSQL_URL"),
     server("MariaDB 11", "mysql", "MIJHAR_TEST_MARIADB_URL"),
     server("PostgreSQL 17", "postgres", "MIJHAR_TEST_POSTGRES_URL"),
@@ -75,6 +68,9 @@ pub const SERVERS: [Server; 7] = [
             "MIJHAR_TEST_CLICKHOUSE_24_URL",
         )
     },
+    server("Trino 484", "trino", "MIJHAR_TEST_TRINO_URL"),
+    server("Trino 476", "trino", "MIJHAR_TEST_TRINO_476_URL"),
+    server("Presto 0.300", "presto", "MIJHAR_TEST_PRESTO_URL"),
 ];
 
 /// Everything of `script`, one statement after another.
@@ -96,7 +92,7 @@ async fn fill_file(file: &str, shop: &Shop) -> Outcome<()> {
     let options = SqliteConnectOptions::new()
         .filename(file)
         .create_if_missing(true);
-    let tables = shop.script(Spelling {
+    let tables = shop.script(&Spelling {
         quote: "`",
         stamp: "DATETIME",
         zoned: "TIMESTAMP",
@@ -106,57 +102,6 @@ async fn fill_file(file: &str, shop: &Shop) -> Outcome<()> {
            (2, '2024-12-31T23:30:00-05:00'), (3, '2024-03-01 12:00:00Z');";
     let conn = sqlx::SqliteConnection::connect_with(&options).await?;
     run::<Sqlite>(conn, format!("{tables} {zoned}")).await
-}
-
-/// A time that has a zone in the type of its column, the types of text that no
-/// other kind has, and the types that hold a day before 1970.
-const CLICKHOUSE_ALONE: &str = "
-    CREATE TABLE zoned (id INTEGER PRIMARY KEY, at DateTime('Asia/Riyadh'));
-    INSERT INTO zoned VALUES (1, '2024-03-01 00:30:00'), (2, '2024-12-31 23:30:00'),
-      (3, '2024-03-01 12:00:00');
-    CREATE TABLE texts (id INTEGER PRIMARY KEY, choice Enum8('' = 0, 'late' = 1, 'Later' = 2),
-      code FixedString(5), known LowCardinality(String));
-    INSERT INTO texts VALUES (1, 'late', 'late', 'late'), (2, 'Later', 'Later', 'Later'),
-      (3, '', '', '');
-    CREATE TABLE old (id INTEGER PRIMARY KEY, day Date32, moment DateTime64(3, 'Asia/Riyadh'));
-    INSERT INTO old VALUES (1, '1901-02-03', '1901-02-03 00:00:00'),
-      (2, '1965-05-01', '1965-05-01 00:00:00'), (3, '2024-05-01', '2024-05-01 00:00:00')";
-
-async fn fill_clickhouse(url: &str, shop: &Shop) -> Outcome<()> {
-    let tables = shop.script(Spelling {
-        quote: "`",
-        stamp: "DateTime",
-        zoned: "DateTime('UTC')",
-    });
-    let place = format!(
-        "DROP DATABASE IF EXISTS {PLACE}; CREATE DATABASE {PLACE};
-         GRANT SELECT ON {PLACE}.* TO reader"
-    );
-    run_over_http(url, "default", &place).await?;
-    run_over_http(url, PLACE, &format!("{tables} {CLICKHOUSE_ALONE}")).await
-}
-
-/// ClickHouse takes one statement in a request. The shared tables name no
-/// engine, and those with no key are kept in no order.
-async fn run_over_http(url: &str, db_name: &str, script: &str) -> Outcome<()> {
-    let http = reqwest::Client::new();
-    for statement in script.split(';').map(str::trim).filter(|s| !s.is_empty()) {
-        let in_order = !statement.starts_with("CREATE TABLE") || statement.contains("PRIMARY KEY");
-        let engine = if in_order {
-            ""
-        } else {
-            " ENGINE = MergeTree ORDER BY tuple()"
-        };
-        let request = http
-            .post(url)
-            .body(format!("{statement}{engine}"))
-            .query(&[("database", db_name), ("default_table_engine", "MergeTree")]);
-        let answer = request.send().await?;
-        if !answer.status().is_success() {
-            return Err(format!("{}\n{statement:.200}", answer.text().await?).into());
-        }
-    }
-    Ok(())
 }
 
 impl Server {
@@ -169,7 +114,7 @@ impl Server {
             // from the server's own zone.
             SourceKind::MySql => {
                 let conn = connect::<MySql>(&url.replace("reader:reader@", "root:root@")).await?;
-                let tables = shop.script(Spelling {
+                let tables = shop.script(&Spelling {
                     quote: "`",
                     stamp: "DATETIME",
                     zoned: "TIMESTAMP",
@@ -184,7 +129,7 @@ impl Server {
             SourceKind::Postgres => {
                 let conn =
                     connect::<Postgres>(&url.replace("reader:reader@", "postgres:root@")).await?;
-                let tables = shop.script(Spelling {
+                let tables = shop.script(&Spelling {
                     quote: "\"",
                     stamp: "TIMESTAMP",
                     zoned: "TIMESTAMP WITH TIME ZONE",
@@ -201,6 +146,8 @@ impl Server {
             SourceKind::ClickHouse => {
                 fill_clickhouse(&url.replace("reader:reader@", "root:root@"), shop).await
             }
+            SourceKind::Trino => fill_trino(&url.replace("reader@", ""), "x-trino", shop).await,
+            SourceKind::Presto => fill_trino(&url.replace("reader@", ""), "x-presto", shop).await,
         }
     }
 
@@ -216,6 +163,7 @@ impl Server {
             connection: Link::EnvUrl(self.url.to_owned()),
             db_name: match kind {
                 SourceKind::Sqlite => "main".to_owned(),
+                SourceKind::Trino | SourceKind::Presto => format!("memory.{PLACE}"),
                 _ => PLACE.to_owned(),
             },
             max_connections: 2,

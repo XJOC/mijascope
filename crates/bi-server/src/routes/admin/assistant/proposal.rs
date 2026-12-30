@@ -98,7 +98,7 @@ fn query(
     dimension: Option<&Field>,
 ) -> Result<String, AppError> {
     let quote = |id: &str| match kind {
-        SourceKind::Postgres => format!("\"{id}\""),
+        SourceKind::Postgres | SourceKind::Trino | SourceKind::Presto => format!("\"{id}\""),
         SourceKind::MySql | SourceKind::Sqlite | SourceKind::ClickHouse => format!("`{id}`"),
     };
     let aggregate = match metric.operation {
@@ -107,11 +107,14 @@ fn query(
         Operation::Count => "COUNT",
         _ => return Err(AppError::InvalidInput),
     };
-    let value = format!(
-        "{aggregate}({}) AS total FROM {}",
-        quote(&metric.column),
-        quote(table)
-    );
+    let mut measured = quote(&metric.column);
+    if metric.operation == Operation::Average
+        && matches!(kind, SourceKind::Trino | SourceKind::Presto)
+    {
+        // There the average of whole decimals is a whole one.
+        measured = format!("CAST({measured} AS double)");
+    }
+    let value = format!("{aggregate}({measured}) AS total FROM {}", quote(table));
     let Some(d) = dimension else {
         return Ok(format!("SELECT {value}"));
     };
@@ -123,6 +126,11 @@ fn query(
         (Operation::Month, SourceKind::Sqlite) => format!("strftime('%Y-%m', {column})"),
         (Operation::Month, SourceKind::ClickHouse) => {
             format!("formatDateTime({column}, '%Y-%m')")
+        }
+        // A time that has a zone is of the month it is where the server is, as
+        // the question builder and every filter have it.
+        (Operation::Month, SourceKind::Trino | SourceKind::Presto) => {
+            format!("date_format(at_timezone({column}, current_timezone()), '%Y-%m')")
         }
         _ => return Err(AppError::InvalidInput),
     };
@@ -147,6 +155,8 @@ mod tests {
             (SourceKind::MySql, "DATE_FORMAT"),
             (SourceKind::Sqlite, "strftime"),
             (SourceKind::ClickHouse, "formatDateTime"),
+            (SourceKind::Trino, "date_format"),
+            (SourceKind::Presto, "date_format"),
         ] {
             for op in [Operation::Sum, Operation::Average, Operation::Count] {
                 let metric = field("total amount", op);

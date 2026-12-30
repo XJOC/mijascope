@@ -1,6 +1,7 @@
-# Throwaway MySQL, MariaDB, PostgreSQL and ClickHouse servers for the live
-# engine tests (crates/bi-engine, features `live-*`). Started and removed by
-# scripts/test-db.sh; nothing is kept on disk.
+# Throwaway MySQL, MariaDB, PostgreSQL, ClickHouse, Trino and Presto servers for
+# the live engine tests (crates/bi-engine, features `live-*`). Started and
+# removed by scripts/test-db.sh, which names the profile; nothing is kept on
+# disk.
 #
 # The server time zone is +03:00 on purpose: a test proves NOW() follows the
 # server and not a UTC zone forced by the client. ClickHouse stays in UTC,
@@ -8,6 +9,7 @@
 name: mijhar-test-db
 
 x-clickhouse: &clickhouse
+  profiles: [own]
   environment:
     CLICKHOUSE_USER: root
     CLICKHOUSE_PASSWORD: root
@@ -20,6 +22,45 @@ x-clickhouse: &clickhouse
     interval: 2s
     timeout: 5s
     retries: 60
+
+x-trino: &trino
+  profiles: [trino]
+  # Most of what a server may take is given to Java when it starts.
+  mem_limit: 4g
+  volumes:
+    - ./test-db.trino.sql:/test-db.sql:ro
+  configs:
+    - source: trino_access
+      target: /etc/trino/access-control.properties
+    - source: trino_rules
+      target: /etc/trino/rules.json
+  healthcheck:
+    test: ["CMD", "/usr/lib/trino/bin/health-check"]
+    interval: 2s
+    timeout: 5s
+    retries: 60
+
+configs:
+  trino_access:
+    content: |
+      access-control.name=file
+      security.config-file=/etc/trino/rules.json
+  # The reader is let to read, but not all that is there.
+  trino_rules:
+    content: |
+      {
+        "catalogs": [
+          { "user": "root", "allow": "all" },
+          { "catalog": "memory|tpch", "allow": "read-only" }
+        ],
+        "schemas": [{ "user": "root", "owner": true }],
+        "tables": [
+          { "user": "root", "privileges": ["SELECT", "INSERT", "DELETE", "UPDATE", "OWNERSHIP", "GRANT_SELECT"] },
+          { "schema": "shop", "table": "hidden", "privileges": [] },
+          { "schema": "shop", "table": "staff", "privileges": ["SELECT"], "columns": [{ "name": "salary", "allow": false }] },
+          { "privileges": ["SELECT"] }
+        ]
+      }
 
 services:
   mysql:
@@ -41,6 +82,7 @@ services:
       retries: 60
 
   mariadb:
+    profiles: [own]
     image: mariadb:11.4
     environment:
       MARIADB_ROOT_PASSWORD: root
@@ -57,6 +99,7 @@ services:
       retries: 60
 
   postgres:
+    profiles: [own]
     image: postgres:17
     environment:
       POSTGRES_PASSWORD: root
@@ -91,3 +134,30 @@ services:
     image: clickhouse/clickhouse-server:24.8
     ports:
       - "127.0.0.1:${CLICKHOUSE_24_PORT:-33066}:8123"
+
+  # The newest, and the oldest that Starburst still answers for.
+  trino:
+    <<: *trino
+    image: trinodb/trino:484
+    ports:
+      - "127.0.0.1:${TRINO_PORT:-33067}:8080"
+
+  trino_476:
+    <<: *trino
+    image: trinodb/trino:476
+    ports:
+      - "127.0.0.1:${TRINO_476_PORT:-33068}:8080"
+
+  presto:
+    profiles: [trino]
+    image: prestodb/presto:0.300
+    mem_limit: 3g
+    volumes:
+      - ./test-db.trino.sql:/test-db.sql:ro
+    ports:
+      - "127.0.0.1:${PRESTO_PORT:-33069}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://127.0.0.1:8080/v1/info | grep -q '\"starting\":false'"]
+      interval: 2s
+      timeout: 5s
+      retries: 60

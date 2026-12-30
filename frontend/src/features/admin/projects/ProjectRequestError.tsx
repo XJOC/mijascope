@@ -1,6 +1,8 @@
 import { ApiError } from '../../../api/client';
 import { errorMessage } from '../../../api/errors';
+import type { SourceKind } from '../../../api/types';
 import { t, type MessageKey } from '../../../i18n';
+import { KINDS } from './kinds';
 
 /** A missing or changed `SECRET_KEY` is the admin's to fix, so these say what to do, not only what failed. */
 const SECRET_KEY_ACTIONS: Record<string, MessageKey> = {
@@ -8,20 +10,20 @@ const SECRET_KEY_ACTIONS: Record<string, MessageKey> = {
   secret_key_mismatch: 'projects.secret_key_mismatch',
 };
 
-/** What stopped a connection, by where its address comes from: the fields on the screen, or a variable on the server. */
-const CONNECTION_ACTIONS: Record<'screen' | 'env', Record<string, MessageKey>> = {
-  screen: { source_unavailable: 'projects.check_address', source_not_configured: 'projects.password_missing_hint' },
-  env: { source_unavailable: 'projects.check_variable', source_not_configured: 'projects.variable_missing' },
-};
 
 function actionText(error: unknown, actions: Record<string, MessageKey>): string {
   const action = error instanceof ApiError && error.code !== null ? actions[error.code] : undefined;
   return action === undefined ? errorMessage(error) : t(action);
 }
 
-/** Why a connection test failed, said to the one who can put it right. */
-export function testFailure(error: unknown, fromScreen: boolean): string {
-  return actionText(error, { ...SECRET_KEY_ACTIONS, ...CONNECTION_ACTIONS[fromScreen ? 'screen' : 'env'] });
+/**
+ * Why a connection test failed, said to the one who can put it right: by where the address comes from, the fields on the
+ * screen or a variable on the server, and by what this kind of database asks for.
+ */
+export function testFailure(error: unknown, kind: SourceKind, fromScreen: boolean): string {
+  const { check, unset } = KINDS[kind];
+  const from = fromScreen ? 'screen' : 'env';
+  return actionText(error, { ...SECRET_KEY_ACTIONS, source_unavailable: check[from], source_not_configured: unset[from] });
 }
 
 /** The answer of a failed project request; every failure the admin cannot act on goes through the shared message table. */

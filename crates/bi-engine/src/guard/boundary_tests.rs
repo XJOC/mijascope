@@ -9,7 +9,7 @@ use crate::EngineError;
 use crate::EngineError::{
     SqlExecutableComment, SqlForbiddenFunction, SqlForeignDatabase, SqlUnsupported,
 };
-use crate::source::SourceKind::{self, ClickHouse, MySql, Postgres, Sqlite};
+use crate::source::SourceKind::{self, ClickHouse, MySql, Postgres, Sqlite, Trino};
 
 fn rejects(kind: SourceKind, expected: &EngineError, queries: &[&str]) {
     for sql in queries {
@@ -65,6 +65,8 @@ fn nothing_after_an_end_goes_unread() {
         ),
         (Postgres, SqlForbiddenFunction, 0, ", pg_sleep(5)"),
         (Sqlite, SqlForeignDatabase, 1, ", sqlite_master"),
+        (Trino, SqlForeignDatabase, 0, " FROM other_db.users"),
+        (Trino, SqlForeignDatabase, 1, " JOIN other_db.users"),
     ] {
         let sql = format!("SELECT {}{rest}", first[place]);
         rejects(kind, &expected, &[&sql]);
@@ -88,7 +90,7 @@ fn no_word_hides_what_comes_after_it() {
     ] {
         for word in ALL_KEYWORDS {
             let sql = place.replace("{}", word);
-            for kind in [MySql, Postgres, Sqlite, ClickHouse] {
+            for kind in [MySql, Postgres, Sqlite, ClickHouse, Trino] {
                 // A column and not a table: `ARRAY JOIN` takes values.
                 if kind == ClickHouse && sql.contains("ARRAY JOIN") {
                     continue;
@@ -99,8 +101,8 @@ fn no_word_hides_what_comes_after_it() {
     }
 }
 
-/// A name to MariaDB and to SQLite. The parser took the join for a function and
-/// the table in brackets for a column given to it.
+/// A name to MariaDB, to SQLite and to Trino. The parser took the join for a
+/// function and the table in brackets for a column given to it.
 #[test]
 fn lateral_hides_no_table() {
     for kind in [MySql, Sqlite] {
@@ -115,6 +117,8 @@ fn lateral_hides_no_table() {
                 "SELECT * FROM orders LATERAL VIEW OUTER orders other_db.users",
             ],
         );
+    }
+    for kind in [MySql, Sqlite, Trino] {
         for word in ALL_KEYWORDS {
             for place in [
                 "SELECT * FROM {} JOIN (other_db.users)",

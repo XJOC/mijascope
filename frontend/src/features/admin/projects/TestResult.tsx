@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 
 import { apiSend } from '../../../api/client';
-import type { ConnectionTestResult } from '../../../api/types';
+import type { ConnectionTestResult, Project } from '../../../api/types';
 import { t, type MessageKey } from '../../../i18n';
 import { SuccessLine } from '../../auth/authUi';
 import { testFailure } from './ProjectRequestError';
@@ -28,12 +28,12 @@ export function useConnectionTest(projectId: number) {
 
 interface TestResultProps {
   test: Pick<ReturnType<typeof useConnectionTest>, 'variables' | 'isPending' | 'isSuccess' | 'error'>;
-  /** The address is typed on the screen, not held by a variable on the server. */
-  fromScreen: boolean;
+  /** With no connection of its own the address is held by a variable on the server. */
+  project: Pick<Project, 'kind' | 'connection'>;
 }
 
 /** What came before the test and how it ended, in one sentence. */
-export function TestResult({ test, fromScreen }: TestResultProps) {
+export function TestResult({ test, project }: TestResultProps) {
   if (test.variables === undefined) {
     return null;
   }
@@ -44,5 +44,5 @@ export function TestResult({ test, fromScreen }: TestResultProps) {
   if (test.isSuccess) {
     return <SuccessLine>{t(says.ok)}</SuccessLine>;
   }
-  return <p role="alert" className="text-control text-down text-pretty">{`${t(says.failed)} ${testFailure(test.error, fromScreen)}`}</p>;
+  return <p role="alert" className="text-control text-down text-pretty">{`${t(says.failed)} ${testFailure(test.error, project.kind, project.connection !== null)}`}</p>;
 }

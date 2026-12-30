@@ -5,7 +5,7 @@ use sqlparser::tokenizer::Tokenizer;
 use super::{check, check_cuts, cut_end};
 use crate::EngineError::SqlUnsupported;
 use crate::guard::{MAX_BYTES, check_for, dialect};
-use crate::source::SourceKind::{ClickHouse, MySql, Postgres, Sqlite};
+use crate::source::SourceKind::{ClickHouse, MySql, Postgres, Sqlite, Trino};
 
 /// `$` starts the name of a variable in SQLite, and may stand in any name.
 #[test]
@@ -48,7 +48,7 @@ fn an_open_bracket_runs_to_the_end() {
 #[test]
 fn a_long_text_is_read_once() {
     let start = Instant::now();
-    for kind in [MySql, Postgres, Sqlite, ClickHouse] {
+    for kind in [MySql, Postgres, Sqlite, ClickHouse, Trino] {
         for piece in [
             "$", "a$", "$a ", "@", "@a", "@@a ", ":", "#", "[", "(", "'", "--",
         ] {

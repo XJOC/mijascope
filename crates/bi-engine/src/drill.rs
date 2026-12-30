@@ -9,7 +9,7 @@ use crate::dialect::quote;
 use crate::source::SourceKind;
 use crate::template::Rendered;
 
-mod condition;
+pub(crate) mod condition;
 
 /// The alias of the wrapped query. A name the wrapper owns, so it cannot
 /// collide with one in the rows source, whose own aliases stay inside.
@@ -273,6 +273,7 @@ mod tests {
             SourceKind::Postgres,
             SourceKind::Sqlite,
             SourceKind::ClickHouse,
+            SourceKind::Trino,
         ] {
             for value in [
                 "paid",
@@ -287,6 +288,7 @@ mod tests {
                 "SAR  ",
                 "2024-05-06T07:08:09",
                 "2024-05-06T07:08:09Z",
+                "2024-05-06 07:08:09 Asia/Riyadh",
                 "10.0.0.1",
             ] {
                 let mark = [by("a", value), by("b", value)].concat();

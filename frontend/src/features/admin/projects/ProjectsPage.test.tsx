@@ -41,6 +41,14 @@ test('a row says how its database is reached, and only what is out of the ordina
   expect(off).toContain(t('projects.no_password'));
 });
 
+test('a database that runs without a password is not said to miss one', () => {
+  for (const kind of ['trino', 'presto'] as const) {
+    const html = render([{ ...shop, kind, connection: { host: 'lake.example.com', port: 8080, user: 'reader', has_password: false } }]);
+    expect(html).toContain('lake.example.com:8080');
+    expect(html).not.toContain(t('projects.no_password'));
+  }
+});
+
 test('a database reached by a variable shows its name, and one with no field permissions no link to them', () => {
   const html = render([{ ...shop, kind: 'postgres', connection: null, env_url_key: 'SALES_DB_URL' }]);
   expect(html).toContain('PostgreSQL · SALES_DB_URL');

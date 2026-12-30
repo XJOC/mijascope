@@ -275,6 +275,17 @@ async fn a_connection_from_fields_keeps_its_password_until_replaced_or_dropped()
     let replaced = projects::update(&pool, created.id, &input).await.unwrap();
     assert_eq!(stored(&replaced), Some(b"sealed-2".to_vec()));
 
+    // A server that takes none leaves none behind.
+    input.connection = ConnectionInput::NoPassword {
+        host: "db.example.com".to_owned(),
+        port: 8080,
+        user: "reader".to_owned(),
+    };
+    let dropped = projects::update(&pool, created.id, &input).await.unwrap();
+    assert_eq!((dropped.db_port, stored(&dropped)), (Some(8080), None));
+    input.connection = fields(Some(b"sealed-3"));
+    projects::update(&pool, created.id, &input).await.unwrap();
+
     // The other method drops the fields and the password with them.
     input.connection = ConnectionInput::EnvUrl("SALES_URL".to_owned());
     let env = projects::update(&pool, created.id, &input).await.unwrap();

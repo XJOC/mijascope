@@ -11,6 +11,7 @@ use sqlparser::ast::{
 use sqlparser::tokenizer::{Token, TokenWithSpan};
 
 use super::Guard;
+use super::lexical::word_length;
 use crate::EngineError;
 use crate::clickhouse::dialect::{
     NULLS_SETTING, is_forbidden_function, is_table_function, marker_length,
@@ -26,8 +27,7 @@ pub(super) use settle::settle;
 /// `$$` begins a text, and both `#` and `//` a comment. `{a:Identifier}` is the
 /// name of a table that the request gives.
 pub(super) fn check_code(rest: &str) -> Result<(), EngineError> {
-    let is_in_word = |byte: &u8| byte.is_ascii_alphanumeric() || *byte == b'_';
-    let word = rest.bytes().take_while(|byte| is_in_word(byte)).count();
+    let word = word_length(rest);
     let is_read_alike = match rest.as_bytes().get(word) {
         Some(b'{') if word == 0 => marker_length(rest).is_some(),
         Some(b'$' | b'#' | b'@') => false,

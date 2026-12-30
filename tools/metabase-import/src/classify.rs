@@ -42,6 +42,8 @@ impl Target {
             SourceKind::Postgres => Some("PostgreSQL"),
             SourceKind::Sqlite => Some("SQLite"),
             SourceKind::ClickHouse => Some("ClickHouse"),
+            SourceKind::Trino => Some("Trino"),
+            SourceKind::Presto => Some("Presto"),
         }
     }
 }

@@ -6,20 +6,25 @@ use sqlparser::keywords::ALL_KEYWORDS;
 
 use super::check_for;
 use crate::EngineError::{SqlForeignDatabase, SqlUnsupported};
-use crate::source::SourceKind::{self, ClickHouse, MySql, Postgres, Sqlite};
+use crate::source::SourceKind::{self, ClickHouse, MySql, Postgres, Sqlite, Trino};
 
-const ALL: [SourceKind; 4] = [MySql, Postgres, Sqlite, ClickHouse];
+const ALL: [SourceKind; 5] = [MySql, Postgres, Sqlite, ClickHouse, Trino];
+
+/// The project's own, which all of them call `db_x` in a query.
+fn db(kind: SourceKind) -> &'static str {
+    if kind == Trino { "hive.db_x" } else { "db_x" }
+}
 
 fn rejects(kind: SourceKind, queries: &[&str]) {
     for sql in queries {
-        let found = check_for(sql, "db_x", kind);
+        let found = check_for(sql, db(kind), kind);
         assert_eq!(found, Err(SqlUnsupported), "{kind:?} {sql:?}");
     }
 }
 
 fn accepts(kind: SourceKind, queries: &[&str]) {
     for sql in queries {
-        assert_eq!(check_for(sql, "db_x", kind), Ok(()), "{kind:?} {sql:?}");
+        assert_eq!(check_for(sql, db(kind), kind), Ok(()), "{kind:?} {sql:?}");
     }
 }
 
@@ -85,7 +90,7 @@ fn no_word_makes_a_table_a_column() {
         for word in ALL_KEYWORDS {
             let sql = place.replace("{}", word);
             for kind in ALL {
-                assert!(check_for(&sql, "db_x", kind).is_err(), "{kind:?} {sql}");
+                assert!(check_for(&sql, db(kind), kind).is_err(), "{kind:?} {sql}");
             }
         }
     }
@@ -309,7 +314,8 @@ fn an_operator_that_touches_a_comment_is_refused() {
             ],
         );
         // The comment alone hides nothing.
-        let found = check_for("SELECT 1 > -- '\n 2 FROM other_db.users -- '", "db_x", kind);
+        let sql = "SELECT 1 > -- '\n 2 FROM other_db.users -- '";
+        let found = check_for(sql, db(kind), kind);
         assert_eq!(found, Err(SqlForeignDatabase), "{kind:?}");
     }
 }
@@ -321,7 +327,9 @@ fn a_text_that_ends_in_two_places_is_refused() {
     rejects(MySql, &[r#"SELECT b"\", " FROM other_db.users -- ""#]);
     rejects(Postgres, &[r"SELECT x'\', ' FROM other_db.users -- '"]);
     rejects(Postgres, &["SELECT $1$ FROM other_db.users -- $1$"]);
-    rejects(Sqlite, &[r"SELECT x'\', ' FROM other_db.users -- '"]);
+    for kind in [Sqlite, Trino] {
+        rejects(kind, &[r"SELECT x'\', ' FROM other_db.users -- '"]);
+    }
     // One text over two lines, and a backslash escapes in all of it.
     rejects(Postgres, &["SELECT E'a'\n'\\', ' FROM other_db.users -- '"]);
     accepts(

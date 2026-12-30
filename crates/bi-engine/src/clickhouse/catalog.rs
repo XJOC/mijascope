@@ -5,10 +5,10 @@
 use tokio::time::{Instant, timeout_at};
 
 use crate::EngineError;
-use crate::clickhouse::answer::Row;
 use crate::clickhouse::session::{Client, Session};
 use crate::clickhouse::types;
 use crate::explorer::{Catalog, Column, Table};
+use crate::http::rows::Row;
 use crate::template::{BindValue, Rendered};
 
 /// Bounds on one catalog. A column takes about 100 bytes, so a full catalog

@@ -7,9 +7,8 @@ use std::fmt::Display;
 use std::ops::ControlFlow;
 
 use sqlparser::ast::{
-    Expr, Function, FunctionArg, FunctionArgExpr, FunctionArguments, Ident, InTarget, ObjectName,
-    ObjectNamePart, OrderByExpr, OrderBySort, Query, Select, SetExpr, Statement, TableFactor,
-    TableFunctionArgs, Value, Visit, Visitor,
+    Expr, Ident, InTarget, ObjectName, OrderByExpr, OrderBySort, Query, Select, Statement,
+    TableFactor, TableFunctionArgs, Visit, Visitor,
 };
 use sqlparser::dialect::Dialect;
 use sqlparser::parser::{Parser, ParserError};
@@ -23,8 +22,10 @@ mod attribute;
 mod clickhouse;
 mod lexical;
 mod linked;
+mod names;
 mod nesting;
 mod schema;
+mod trino;
 mod words;
 
 pub use linked::{LinkedFilters, linked_filters};
@@ -39,6 +40,7 @@ fn dialect(kind: SourceKind) -> &'static dyn Dialect {
         SourceKind::Postgres => &postgres::dialect::DIALECT,
         SourceKind::Sqlite => &sqlite::dialect::DIALECT,
         SourceKind::ClickHouse => &crate::clickhouse::dialect::DIALECT,
+        SourceKind::Trino | SourceKind::Presto => &crate::trino::dialect::DIALECT,
     }
 }
 
@@ -48,8 +50,8 @@ pub fn check(sql: &str, project_db: &str) -> Result<(), EngineError> {
 }
 
 /// Accepts `sql` only if it is one read-only query that touches no database
-/// (MySQL and ClickHouse), schema (PostgreSQL) or attached file (SQLite) other
-/// than `project_db`, which is the project's `db_name`.
+/// (MySQL and ClickHouse), schema (PostgreSQL, Trino and Presto) or attached
+/// file (SQLite) other than `project_db`, which is the project's `db_name`.
 pub fn check_for(sql: &str, project_db: &str, kind: SourceKind) -> Result<(), EngineError> {
     guarded_statement(sql, project_db, kind).map(drop)
 }
@@ -66,14 +68,9 @@ fn guarded_statement(
     // One tokenizer pass serves the checks on tokens and the parser.
     let tokens = Tokenizer::new(dialect(kind), sql)
         .tokenize_with_location()
-        .map_err(unsupported)?;
+        .map_err(|error| unsupported(error, kind))?;
     lexical::check_cuts(sql, &tokens, kind)?;
-    if kind == SourceKind::Postgres && tokens.iter().any(names_catalog_type) {
-        return Err(EngineError::SqlForbiddenFunction);
-    }
-    if kind == SourceKind::ClickHouse && tokens.iter().any(clickhouse::joins_functions) {
-        return Err(EngineError::SqlUnsupported);
-    }
+    check_tokens(&tokens, kind)?;
     let tokens = settle(tokens, kind);
     let mut parser = Parser::new(dialect(kind))
         .with_recursion_limit(nesting::levels(&tokens)?)
@@ -82,13 +79,13 @@ fn guarded_statement(
         .parse_statements()
         .map_err(|error| match error {
             ParserError::RecursionLimitExceeded => EngineError::SqlTooLong,
-            error => unsupported(error),
+            error => unsupported(error, kind),
         })?
         .into_iter();
     // The parser takes `END` for the end of a block and leaves the rest unread.
     // To a database it is a name, and all that follows it runs.
     if parser.peek_token_ref().token != Token::EOF {
-        return Err(unsupported("text after the end of a query"));
+        return Err(unsupported("text after the end of a query", kind));
     }
     let statement = statements.next().ok_or(EngineError::SqlEmpty)?;
     if statements.next().is_some() {
@@ -111,19 +108,44 @@ fn guarded_statement(
     }
 }
 
+/// Refuses what a tree would no longer show.
+fn check_tokens(tokens: &[TokenWithSpan], kind: SourceKind) -> Result<(), EngineError> {
+    match kind {
+        SourceKind::Postgres if tokens.iter().any(names_catalog_type) => {
+            Err(EngineError::SqlForbiddenFunction)
+        }
+        SourceKind::ClickHouse if tokens.iter().any(clickhouse::joins_functions) => {
+            Err(EngineError::SqlUnsupported)
+        }
+        SourceKind::Trino | SourceKind::Presto if trino::names_by_limit(tokens) => {
+            Err(EngineError::SqlUnsupported)
+        }
+        _ => Ok(()),
+    }
+}
+
 /// Puts every word the way the database will read it.
 fn settle(mut tokens: Vec<TokenWithSpan>, kind: SourceKind) -> Vec<TokenWithSpan> {
     words::settle(&mut tokens, kind);
     match kind {
         SourceKind::ClickHouse => clickhouse::settle(tokens),
-        SourceKind::MySql | SourceKind::Postgres | SourceKind::Sqlite => tokens,
+        SourceKind::MySql
+        | SourceKind::Postgres
+        | SourceKind::Sqlite
+        | SourceKind::Trino
+        | SourceKind::Presto => tokens,
     }
 }
 
-fn unsupported(error: impl Display) -> EngineError {
-    // The parser's message names the token it stopped at, never bind values:
-    // the guard sees SQL after `template.rs` replaced them with markers.
-    tracing::warn!(%error, "sql guard could not parse a query");
+fn unsupported(error: impl Display, kind: SourceKind) -> EngineError {
+    // The parser's message names the token it stopped at. That is never a value,
+    // since the guard sees SQL after `template.rs` put markers in their place,
+    // except where the values stand in the text.
+    if kind.is_trino() {
+        tracing::warn!("sql guard could not parse a query");
+    } else {
+        tracing::warn!(%error, "sql guard could not parse a query");
+    }
     EngineError::SqlUnsupported
 }
 
@@ -198,6 +220,9 @@ impl Visitor for Guard<'_> {
     fn pre_visit_table_factor(&mut self, factor: &TableFactor) -> ControlFlow<EngineError> {
         self.check_column_types(factor)?;
         self.note_table(factor);
+        if self.kind.is_trino() {
+            trino::check_table_call(factor)?;
+        }
         match factor {
             // `FROM numbers(5, SETTINGS max_threads = 1)` on ClickHouse.
             TableFactor::Table {
@@ -270,7 +295,9 @@ impl Visitor for Guard<'_> {
                     [_] | [_, _] => ControlFlow::Continue(()),
                     // The path of a nested value. A table that `FROM` does not
                     // name has no columns there.
-                    _ if self.kind == SourceKind::ClickHouse => ControlFlow::Continue(()),
+                    _ if self.kind == SourceKind::ClickHouse || self.kind.is_trino() => {
+                        ControlFlow::Continue(())
+                    }
                     [db, _, _] => self.check_database(db),
                     _ => ControlFlow::Break(EngineError::SqlForeignDatabase),
                 }
@@ -285,125 +312,6 @@ impl Visitor for Guard<'_> {
     fn pre_visit_order_by_expr(&mut self, order: &OrderByExpr) -> ControlFlow<EngineError> {
         match &order.options.sort {
             Some(OrderBySort::Using(operator)) => self.check_schema_of(operator),
-            _ => ControlFlow::Continue(()),
-        }
-    }
-}
-
-impl Guard<'_> {
-    fn check_function(&self, name: &ObjectName) -> ControlFlow<EngineError> {
-        // The last part is judged before the schema, so `pg_catalog.pg_sleep`
-        // is a forbidden function and not only a foreign schema.
-        let last = name.0.last().and_then(ObjectNamePart::as_ident);
-        if let Some(last) = last {
-            let forbidden = match self.kind {
-                SourceKind::MySql => mysql::dialect::is_forbidden_function(&last.value),
-                SourceKind::Postgres => postgres::dialect::is_forbidden_function(&last.value),
-                SourceKind::Sqlite => sqlite::dialect::is_forbidden_function(&last.value),
-                SourceKind::ClickHouse => {
-                    crate::clickhouse::dialect::is_forbidden_function(&last.value)
-                }
-            };
-            if forbidden {
-                return ControlFlow::Break(EngineError::SqlForbiddenFunction);
-            }
-        }
-        self.check_qualified(name)?;
-        ControlFlow::Continue(())
-    }
-
-    /// `current_setting('TimeZone')`, the one setting a report converts
-    /// times with.
-    fn reads_time_zone(&self, function: &Function) -> bool {
-        let FunctionArguments::List(list) = &function.args else {
-            return false;
-        };
-        let [FunctionArg::Unnamed(FunctionArgExpr::Expr(Expr::Value(argument)))] =
-            list.args.as_slice()
-        else {
-            return false;
-        };
-        let [name] = function.name.0.as_slice() else {
-            return false;
-        };
-        self.kind == SourceKind::Postgres
-            && name
-                .as_ident()
-                .is_some_and(|name| name.value.eq_ignore_ascii_case("current_setting"))
-            && matches!(&argument.value, Value::SingleQuotedString(setting)
-                if setting.eq_ignore_ascii_case("timezone"))
-    }
-
-    /// A relation named without a schema: PostgreSQL searches its catalog
-    /// first, and a keyword there is a call.
-    fn check_unqualified(&self, name: &Ident) -> ControlFlow<EngineError> {
-        if self.kind == SourceKind::Postgres && postgres::dialect::is_system_relation(&name.value) {
-            return ControlFlow::Break(EngineError::SqlForeignDatabase);
-        }
-        self.check_keyword(name)
-    }
-
-    /// A quoted name is a column or a table; the bare word is the keyword.
-    fn check_keyword(&self, name: &Ident) -> ControlFlow<EngineError> {
-        let keyword = match self.kind {
-            SourceKind::MySql => mysql::dialect::is_session_name(&name.value),
-            SourceKind::Postgres => postgres::dialect::is_session_name(&name.value),
-            // SQLite has no keyword that tells who the connection is.
-            SourceKind::Sqlite => false,
-            SourceKind::ClickHouse => crate::clickhouse::dialect::is_session_name(&name.value),
-        };
-        if keyword && name.quote_style.is_none() {
-            return ControlFlow::Break(EngineError::SqlForbiddenFunction);
-        }
-        ControlFlow::Continue(())
-    }
-
-    /// Accepts `name` or `db.name` with the project database, and returns the
-    /// last part so callers can inspect the bare name.
-    fn check_qualified<'n>(&self, name: &'n ObjectName) -> ControlFlow<EngineError, &'n Ident> {
-        let parts: Vec<&Ident> = match name.0.iter().map(ObjectNamePart::as_ident).collect() {
-            Some(parts) => parts,
-            None => return ControlFlow::Break(EngineError::SqlUnsupported),
-        };
-        match parts.as_slice() {
-            [name] => ControlFlow::Continue(name),
-            [db, name] => {
-                self.check_database(db)?;
-                ControlFlow::Continue(name)
-            }
-            _ => ControlFlow::Break(EngineError::SqlForeignDatabase),
-        }
-    }
-
-    /// MySQL on Linux treats database names case-sensitively, and ClickHouse
-    /// everywhere, so the match is exact. PostgreSQL folds an unquoted schema
-    /// name to lower case first, and SQLite ignores the case of ASCII letters.
-    fn check_database(&self, db: &Ident) -> ControlFlow<EngineError> {
-        let same = match self.kind {
-            SourceKind::MySql | SourceKind::ClickHouse => db.value == self.project_db,
-            SourceKind::Postgres => postgres::dialect::folded(db) == self.project_db,
-            SourceKind::Sqlite => sqlite::dialect::is_project_schema(&db.value, self.project_db),
-        };
-        if same {
-            ControlFlow::Continue(())
-        } else {
-            ControlFlow::Break(EngineError::SqlForeignDatabase)
-        }
-    }
-
-    /// `TABLE db.t` keeps its names outside `ObjectName`, so the relation
-    /// hook never sees them.
-    fn check_set_expr(&self, body: &SetExpr) -> ControlFlow<EngineError> {
-        match body {
-            SetExpr::SetOperation { left, right, .. } => {
-                self.check_set_expr(left)?;
-                self.check_set_expr(right)
-            }
-            SetExpr::Table(table) => match (&table.schema_name, &table.table_name) {
-                (Some(db), _) => self.check_database(db),
-                (None, Some(name)) => self.check_unqualified(name),
-                (None, None) => ControlFlow::Continue(()),
-            },
             _ => ControlFlow::Continue(()),
         }
     }

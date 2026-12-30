@@ -1,12 +1,13 @@
 //! The answer to one query, read line by line as it comes. An error may stand
 //! among the rows: by the time the server meets one it has said "200 OK".
 
-use std::borrow::Cow;
 use std::ops::Range;
 
 use reqwest::Response;
 
 use crate::EngineError;
+use crate::http::rows::Row;
+use crate::http::unavailable;
 
 /// The header with the number of an error that comes before any row.
 const NUMBER_HEADER: &str = "x-clickhouse-exception-code";
@@ -31,14 +32,6 @@ pub(crate) struct Answer {
     lines: Lines,
     /// An empty line stands after the last row.
     is_over: bool,
-}
-
-/// One row of an answer, or the last that is read of it.
-pub(crate) enum Row<'l> {
-    /// A JSON array.
-    Whole(Cow<'l, str>),
-    /// Longer than what may be held of one row.
-    TooLong,
 }
 
 impl Answer {
@@ -192,20 +185,4 @@ fn refused(number: u32) -> EngineError {
         }
         _ => EngineError::QueryFailed,
     }
-}
-
-/// The message of a failed request holds its whole address, with the values of
-/// the query in it, so only its kind is logged.
-pub(super) fn unavailable(error: &reqwest::Error) -> EngineError {
-    let kind = if error.is_connect() {
-        "connect"
-    } else if error.is_timeout() {
-        "timeout"
-    } else if error.is_decode() || error.is_body() {
-        "broken_off"
-    } else {
-        "other"
-    };
-    tracing::warn!(kind, "project database is unavailable");
-    EngineError::SourceUnavailable
 }

@@ -4,6 +4,7 @@
 //! servers.
 #![cfg(feature = "live-builder")]
 
+mod over_http;
 mod own_ways;
 mod quiet;
 mod rows;
@@ -19,7 +20,7 @@ use rows::{difference, plain};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
-use servers::{Answer, Asked, SERVERS};
+use servers::{Answer, Asked, SERVERS, Server};
 use shop::Shop;
 
 type Outcome<T> = Result<T, Box<dyn std::error::Error>>;
@@ -154,19 +155,24 @@ const NAMED_WITH_ITS_TABLE: [&str; 2] = [
     "two columns of one name",
 ];
 
-/// Every server with the shared rows in it. The tests share them, and each
-/// has its own connections.
+/// Every server that this run has started, with the shared rows in it. The tests
+/// share them, and each has its own connections.
 async fn open() -> Outcome<Vec<Asked<'static>>> {
     static FILLED: tokio::sync::Mutex<bool> = tokio::sync::Mutex::const_new(false);
+    let started = SERVERS.iter().filter(|s| std::env::var_os(s.url).is_some());
+    let started: Vec<_> = started.collect();
+    if started.len() < 2 || started[0].name != SERVERS[0].name {
+        return Err("no server to compare with the first".into());
+    }
     let mut filled = FILLED.lock().await;
     if !*filled {
         let shop = Shop::open().await?;
-        for server in &SERVERS {
+        for server in &started {
             server.fill(&shop).await?;
         }
         *filled = true;
     }
-    SERVERS.iter().map(Asked::new).collect()
+    started.into_iter().map(Asked::new).collect()
 }
 
 #[tokio::test]
@@ -214,16 +220,15 @@ async fn every_question_has_the_same_answer_on_every_server() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
     // Two empty answers agree whatever the SQL says.
     assert!(empty.is_empty(), "answers with no rows: {empty:?}");
-    assert_eq!(
-        refused,
-        BTreeSet::from([
-            ("SQLite", "a standard deviation"),
-            (
-                "SQLite",
-                "a standard deviation of large numbers close to each other"
-            ),
-        ])
-    );
+    let mut unsupported = BTreeSet::from([
+        ("SQLite", "a standard deviation"),
+        (
+            "SQLite",
+            "a standard deviation of large numbers close to each other",
+        ),
+    ]);
+    unsupported.retain(|(name, _)| compared.contains_key(name));
+    assert_eq!(refused, unsupported);
 }
 
 fn question(table: &str, value: &Value) -> Outcome<BuilderDef> {
@@ -297,10 +302,16 @@ async fn the_table_of_differences_knows_the_types_each_server_names() {
     }
 }
 
-/// A row added to the table without a server here would reach people untried.
+/// A row added to the table without a server here would reach people untried,
+/// and so would one whose server no run starts.
 #[test]
 fn every_kind_the_builder_writes_for_has_a_server_here() {
     let written: BTreeSet<_> = DIALECTS.iter().map(|(kind, _)| *kind).collect();
     let tried: BTreeSet<_> = SERVERS.iter().map(|server| server.kind).collect();
     assert_eq!(written, tried);
+    let runs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/test-db.sh");
+    let runs = std::fs::read_to_string(runs).unwrap();
+    for Server { name, url, .. } in &SERVERS {
+        assert!(runs.contains(&format!("{url}=")), "{name}");
+    }
 }

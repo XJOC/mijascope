@@ -15,7 +15,7 @@ test('the engine is named from the kind', () => {
 });
 
 test('a name from outside is one of the kinds, or it is none', () => {
-  expect(['mysql', 'postgres', 'sqlite', 'clickhouse'].every(isSourceKind)).toBe(true);
+  expect(['mysql', 'postgres', 'sqlite', 'clickhouse', 'trino', 'presto'].every(isSourceKind)).toBe(true);
   expect(['MySQL', 'oracle', 'toString', '', null, 1, ['mysql']].some(isSourceKind)).toBe(false);
 });
 

@@ -203,7 +203,7 @@ export interface UserUpdate {
 }
 
 /** Matches `SourceKind` in bi-engine: the kinds of database the server reads. */
-export type SourceKind = 'mysql' | 'postgres' | 'sqlite' | 'clickhouse';
+export type SourceKind = 'mysql' | 'postgres' | 'sqlite' | 'clickhouse' | 'trino' | 'presto';
 
 /** What the screen saved for a project that connects from its own fields; the password is never returned. */
 export interface ProjectConnection {

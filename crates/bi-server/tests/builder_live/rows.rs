@@ -21,7 +21,7 @@ type Cell = Option<String>;
 
 /// A cell without what each kind adds of its own. A number keeps four places,
 /// which is as far as MySQL divides, and SQLite has no fixed point. A time that
-/// has a zone comes from PostgreSQL with `Z` at its end.
+/// has a zone comes from PostgreSQL and from Trino with `Z` at its end.
 fn cell(value: &Value) -> Cell {
     let text = match value {
         Value::Null => return None,

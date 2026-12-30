@@ -5,13 +5,23 @@
 # against three versions of it. Then the question builder is asked on all of
 # them and on a SQLite file, and the containers are removed.
 #
+# With `trino` it does the same on two versions of Trino and on Presto, and
+# starts of the others only the MySQL that the builder is compared with. These
+# servers take some ten gigabytes of memory, so they have a run of their own.
+#
 # Engine queries use the SELECT-only reader. Schema race tests use a
 # separate account limited to projection_race for their setup and DDL.
 #
-# Usage: scripts/test-db.sh [extra cargo test args]
+# Usage: scripts/test-db.sh [trino] [extra cargo test args]
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+
+export COMPOSE_PROFILES=own
+if [ "${1:-}" = trino ]; then
+  COMPOSE_PROFILES=trino
+  shift
+fi
 
 # The compose plugin when Docker has it, else the standalone binary.
 if docker compose version >/dev/null 2>&1; then
@@ -25,8 +35,12 @@ POSTGRES_PORT="${POSTGRES_PORT:-33063}"
 CLICKHOUSE_PORT="${CLICKHOUSE_PORT:-33064}"
 CLICKHOUSE_25_PORT="${CLICKHOUSE_25_PORT:-33065}"
 CLICKHOUSE_24_PORT="${CLICKHOUSE_24_PORT:-33066}"
+TRINO_PORT="${TRINO_PORT:-33067}"
+TRINO_476_PORT="${TRINO_476_PORT:-33068}"
+PRESTO_PORT="${PRESTO_PORT:-33069}"
 export MYSQL_PORT MARIADB_PORT POSTGRES_PORT
 export CLICKHOUSE_PORT CLICKHOUSE_25_PORT CLICKHOUSE_24_PORT
+export TRINO_PORT TRINO_476_PORT PRESTO_PORT
 
 if ! docker info >/dev/null 2>&1; then
   echo "test-db: Docker is not running" >&2
@@ -141,7 +155,6 @@ SQL
 # The client in the image would read the Arabic text as latin1 otherwise.
 CLIENT_ARGS=(-uroot -proot --default-character-set=utf8mb4 mijhar_test)
 seed | "${COMPOSE[@]}" exec -T mysql mysql "${CLIENT_ARGS[@]}"
-seed | "${COMPOSE[@]}" exec -T mariadb mariadb "${CLIENT_ARGS[@]}"
 
 # The same ideas as the MySQL seed, in PostgreSQL terms: the project's schema
 # is `shop`, the reader may also see `other_schema` (the explorer must not
@@ -206,12 +219,20 @@ GRANT USAGE ON SCHEMA shop TO writer;
 GRANT SELECT, INSERT ON shop.numbers TO writer;
 SQL
 }
-seed_postgres | "${COMPOSE[@]}" exec -T postgres psql -v ON_ERROR_STOP=1 -q -U postgres -d mijhar_test
 
-for service in clickhouse clickhouse_25 clickhouse_24; do
-  "${COMPOSE[@]}" exec -T "$service" clickhouse-client --user root --password root --multiquery \
-    <scripts/test-db.clickhouse.sql
-done
+if [ "$COMPOSE_PROFILES" = trino ]; then
+  for service in trino trino_476; do
+    "${COMPOSE[@]}" exec -T "$service" trino --user root --file /test-db.sql
+  done
+  "${COMPOSE[@]}" exec -T presto presto-cli --user root --file /test-db.sql
+else
+  seed | "${COMPOSE[@]}" exec -T mariadb mariadb "${CLIENT_ARGS[@]}"
+  seed_postgres | "${COMPOSE[@]}" exec -T postgres psql -v ON_ERROR_STOP=1 -q -U postgres -d mijhar_test
+  for service in clickhouse clickhouse_25 clickhouse_24; do
+    "${COMPOSE[@]}" exec -T "$service" clickhouse-client --user root --password root --multiquery \
+      <scripts/test-db.clickhouse.sql
+  done
+fi
 
 # One whose tests fail does not keep the others from being asked.
 failed=()
@@ -240,25 +261,41 @@ ask_clickhouse() {
     --test live_clickhouse --test live_clickhouse_explorer --test live_clickhouse_words --test pressing "${@:2}"
 }
 
-ask_builder() {
-  MIJHAR_TEST_MYSQL_URL="mysql://reader:reader@127.0.0.1:$MYSQL_PORT/mijhar_test" \
-  MIJHAR_TEST_MARIADB_URL="mysql://reader:reader@127.0.0.1:$MARIADB_PORT/mijhar_test" \
-  MIJHAR_TEST_POSTGRES_URL="postgres://reader:reader@127.0.0.1:$POSTGRES_PORT/mijhar_test" \
-  MIJHAR_TEST_SQLITE_URL="sqlite://$SQLITE_DIR/builder.db" \
-  MIJHAR_TEST_CLICKHOUSE_URL="http://reader:reader@127.0.0.1:$CLICKHOUSE_PORT" \
-  MIJHAR_TEST_CLICKHOUSE_25_URL="http://reader:reader@127.0.0.1:$CLICKHOUSE_25_PORT" \
-  MIJHAR_TEST_CLICKHOUSE_24_URL="http://reader:reader@127.0.0.1:$CLICKHOUSE_24_PORT" \
-    cargo test -p bi-server --features bi-server/live-builder --test builder_live "$@"
+ask_trino() {
+  MIJHAR_TEST_KIND="$1" MIJHAR_TEST_URL="http://reader@127.0.0.1:$2" \
+    cargo test --no-fail-fast -p bi-engine --features bi-engine/live-trino \
+    --test live_trino --test live_trino_explorer --test live_trino_words --test pressing "${@:3}"
 }
 
-ask "MySQL 8" ask_mysql "$MYSQL_PORT" "$@"
-ask "MariaDB 11" ask_mysql "$MARIADB_PORT" "$@"
-ask "PostgreSQL 17" ask_postgres "$@"
-ask "ClickHouse 26.12" ask_clickhouse "$CLICKHOUSE_PORT" "$@"
-ask "ClickHouse 25.8" ask_clickhouse "$CLICKHOUSE_25_PORT" "$@"
-ask "ClickHouse 24.8" ask_clickhouse "$CLICKHOUSE_24_PORT" "$@"
-# The builder's questions are compared between the servers, so they need all of
-# them at once. Last, because it sets the clock of MySQL and MariaDB to UTC.
+# The builder's questions are asked on every server that has its URL here, and
+# compared between them, so they come once all of these are there. They come
+# last, because they set the clock of MySQL and MariaDB to UTC.
+ask_builder() {
+  cargo test -p bi-server --features bi-server/live-builder --test builder_live "$@"
+}
+export MIJHAR_TEST_MYSQL_URL="mysql://reader:reader@127.0.0.1:$MYSQL_PORT/mijhar_test"
+
+if [ "$COMPOSE_PROFILES" = trino ]; then
+  export MIJHAR_TEST_TRINO_URL="http://reader@127.0.0.1:$TRINO_PORT"
+  export MIJHAR_TEST_TRINO_476_URL="http://reader@127.0.0.1:$TRINO_476_PORT"
+  export MIJHAR_TEST_PRESTO_URL="http://reader@127.0.0.1:$PRESTO_PORT"
+  ask "Trino 484" ask_trino trino "$TRINO_PORT" "$@"
+  ask "Trino 476" ask_trino trino "$TRINO_476_PORT" "$@"
+  ask "Presto 0.300" ask_trino presto "$PRESTO_PORT" "$@"
+else
+  export MIJHAR_TEST_MARIADB_URL="mysql://reader:reader@127.0.0.1:$MARIADB_PORT/mijhar_test"
+  export MIJHAR_TEST_POSTGRES_URL="postgres://reader:reader@127.0.0.1:$POSTGRES_PORT/mijhar_test"
+  export MIJHAR_TEST_SQLITE_URL="sqlite://$SQLITE_DIR/builder.db"
+  export MIJHAR_TEST_CLICKHOUSE_URL="http://reader:reader@127.0.0.1:$CLICKHOUSE_PORT"
+  export MIJHAR_TEST_CLICKHOUSE_25_URL="http://reader:reader@127.0.0.1:$CLICKHOUSE_25_PORT"
+  export MIJHAR_TEST_CLICKHOUSE_24_URL="http://reader:reader@127.0.0.1:$CLICKHOUSE_24_PORT"
+  ask "MySQL 8" ask_mysql "$MYSQL_PORT" "$@"
+  ask "MariaDB 11" ask_mysql "$MARIADB_PORT" "$@"
+  ask "PostgreSQL 17" ask_postgres "$@"
+  ask "ClickHouse 26.12" ask_clickhouse "$CLICKHOUSE_PORT" "$@"
+  ask "ClickHouse 25.8" ask_clickhouse "$CLICKHOUSE_25_PORT" "$@"
+  ask "ClickHouse 24.8" ask_clickhouse "$CLICKHOUSE_24_PORT" "$@"
+fi
 ask "the question builder on every kind" ask_builder "$@"
 
 if [ "${#failed[@]}" -gt 0 ]; then

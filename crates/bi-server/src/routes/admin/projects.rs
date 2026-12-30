@@ -136,9 +136,8 @@ impl ProjectFields {
         )?;
         // The schema takes any name, so the engine is what refuses a kind
         // that it does not run.
-        SourceKind::from_name(&self.kind)?;
-        // The one database of a SQLite file is called `main`.
-        require(self.kind != "sqlite" || self.db_name == "main")?;
+        let kind = SourceKind::from_name(&self.kind)?;
+        require(kind.takes_db_name(&self.db_name))?;
         let limits = [
             self.max_connections,
             self.max_rows,
@@ -156,7 +155,7 @@ impl ProjectFields {
                 require(is_env_key(&key))?;
                 ConnectionInput::EnvUrl(key)
             }
-            (None, Some(fields)) => fields.checked(key)?,
+            (None, Some(fields)) => fields.checked(kind, key)?,
             _ => return Err(AppError::InvalidInput),
         };
         Ok(ProjectInput {
@@ -175,18 +174,32 @@ impl ProjectFields {
 }
 
 impl ConnectionFields {
-    fn checked(self, key: Option<&SecretKey>) -> Result<ConnectionInput, AppError> {
+    fn checked(
+        self,
+        kind: SourceKind,
+        key: Option<&SecretKey>,
+    ) -> Result<ConnectionInput, AppError> {
+        let port = u16::try_from(self.port).map_err(|_| AppError::InvalidInput)?;
         require(
             (1..=255).contains(&self.host.chars().count())
                 && !self.host.chars().any(char::is_whitespace)
-                && (1..=65535).contains(&self.port)
+                && port != 0
                 && not_blank(&self.user)
                 && self.user.chars().count() <= 80
+                && kind.takes_user(&self.user)
                 && self
                     .password
                     .as_ref()
                     .is_none_or(|password| (1..=256).contains(&password.chars().count())),
         )?;
+        if !kind.takes_password(port) {
+            require(self.password.is_none())?;
+            return Ok(ConnectionInput::NoPassword {
+                host: self.host,
+                port: self.port,
+                user: self.user,
+            });
+        }
         let password = match self.password {
             None => None,
             Some(password) => {
@@ -400,7 +413,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn kind_other_than_mysql_postgres_and_sqlite_is_unsupported() {
+    async fn a_kind_that_no_engine_runs_is_unsupported() {
         let (_dir, state) = test_support::state().await.unwrap();
         let (_me, cookie) = signed_in(&state.pool, "a@x.com", Role::Admin, 3600)
             .await

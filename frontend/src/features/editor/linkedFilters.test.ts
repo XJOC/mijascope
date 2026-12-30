@@ -114,7 +114,7 @@ describe('one linked pair per dashboard', () => {
   });
 });
 
-describe('query source shape', () => {
+describe('the names of each engine', () => {
   it('matches the identifier rules of the selected engine', () => {
     const postgres = { ...access, databases: [{ ...db, kind: 'postgres' as const }] };
     const sqlite = { ...access, databases: [{ ...db, kind: 'sqlite' as const }] };
@@ -139,10 +139,24 @@ describe('query source shape', () => {
     expect(linkProblem([parent, upperKey], access)).toBe(1);
   });
 
+  it('takes no notice of capitals on Trino and Presto, quoted or not', () => {
+    for (const kind of ['trino', 'presto'] as const) {
+      const project = { ...access, databases: [{ ...db, kind }] };
+      const upperTable = { ...parent, querySql: parent.querySql.replace('branches', '"BRANCHES"') };
+      expect(linkProblem([upperTable, child], project)).toBeUndefined();
+      const sameKey = { ...child, querySql: child.querySql.replaceAll('city_id', 'REGION_ID') };
+      expect(linkProblem([parent, sameKey], project)).toBe(1);
+      const backquoted = { ...parent, querySql: parent.querySql.replace('branches', '`branches`') };
+      expect(linkProblem([backquoted, child], project)).toBe(1);
+    }
+  });
+});
+
+describe('query source shape', () => {
   it('offers two distinct keys on one table, with optional labels, quoted names and ASC', () => {
     const sql = 'select distinct `region id` from `branches` where `region id` is not null order by `region id` asc;';
     expect(linkProblem([{ ...parent, querySql: sql }, child], access)).toBeUndefined();
-    for (const kind of ['postgres', 'sqlite', 'clickhouse'] as const) {
+    for (const kind of ['postgres', 'sqlite', 'clickhouse', 'trino', 'presto'] as const) {
       const project = { ...db, kind };
       const quoted = { ...parent, querySql: sql.replaceAll('`', '"') };
       expect(linkProblem([quoted, child], { ...access, databases: [project] })).toBeUndefined();
