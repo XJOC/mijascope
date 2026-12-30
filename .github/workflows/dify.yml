@@ -1,0 +1,54 @@
+# Proves a MijaScope dashboard against a real Dify.
+name: ready dify
+
+on:
+  push:
+    branches: [qa/ready-dify]
+
+permissions:
+  contents: read
+
+jobs:
+  dashboard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      STACK: ${{ github.workspace }}/../dify/docker
+      HARNESS: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Dify 1.21.1 as its README installs it
+        run: |
+          mkdir -p out
+          git clone -q --depth 1 --branch 1.21.1 https://github.com/langgenius/dify "$STACK/.."
+          cd "$STACK"
+          cp .env.example .env
+          cp "$HARNESS/stack/override.yml" .
+          admin="Try-$(openssl rand -hex 12)-1a"
+          echo "::add-mask::$admin"
+          echo "ADMIN_PASSWORD=$admin" >> "$GITHUB_ENV"
+      - name: Start the stack
+        run: |
+          cd "$STACK"
+          docker compose -f docker-compose.yaml -f override.yml up -d --quiet-pull
+          docker compose -f docker-compose.yaml -f override.yml ps
+          docker image inspect --format '{{index .RepoTags 0}} {{index .RepoDigests 0}}' $(docker compose -f docker-compose.yaml -f override.yml images -q) || true
+          docker compose -f docker-compose.yaml -f override.yml exec -T db_postgres psql -U postgres -d dify -Atc 'SHOW server_version'
+      - name: Apps and traffic through Dify
+        run: set -o pipefail; node scripts/seed.mjs | tee out/seed.log
+      - name: What Dify stored
+        if: always()
+        run: set -o pipefail; node scripts/probe.mjs > out/probe.log
+      - name: Dify logs
+        if: always()
+        run: |
+          cd "$STACK"
+          docker compose -f docker-compose.yaml -f override.yml logs --no-color api worker plugin_daemon | grep -E "ERROR|Error|Traceback" | head -80 > "$GITHUB_WORKSPACE/out/dify-errors.log" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: out
+          path: out
