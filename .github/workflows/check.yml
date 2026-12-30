@@ -65,7 +65,12 @@ jobs:
       - run: just check-web
 
   databases:
-    name: live databases
+    name: live databases ${{ matrix.servers }}
+    strategy:
+      # What one kind of server shows is worth as much when another fails.
+      fail-fast: false
+      matrix:
+        servers: ["", trino]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -82,10 +87,10 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: check-databases-${{ hashFiles('Cargo.lock') }}
-          restore-keys: check-databases-
+          key: check-databases-${{ matrix.servers }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: check-databases-${{ matrix.servers }}-
 
-      - run: just test-db
+      - run: just test-db ${{ matrix.servers }}
 
   # The stack a level of a statement takes changes with the compiler, the
   # parser and the profile, and only a release build has what ships.
