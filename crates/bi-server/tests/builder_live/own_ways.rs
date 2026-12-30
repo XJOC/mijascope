@@ -25,20 +25,28 @@ async fn each_kind_reads_text_in_its_own_way() {
         "measures": [{ "fn": "count", "as": "n" }],
         "breakdowns": [{ "column": word, "bucket": null, "as": "word" }],
     });
-    // The rows on MySQL and MariaDB, on PostgreSQL, on SQLite and on ClickHouse.
+    // The rows on MySQL and MariaDB, on PostgreSQL, on SQLite, on ClickHouse, on
+    // Trino and on Presto.
     let questions = [
-        (ask("is", "pending"), [2, 1, 1, 1]),
-        (counted, [1, 2, 2, 2]),
-        (ask("contains", "pend"), [2, 2, 2, 2]),
-        (ask("is", "cafe"), [2, 1, 1, 1]),
-        (ask("contains", "CAFÉ"), [2, 1, 0, 1]),
+        (ask("is", "pending"), [2, 1, 1, 1, 1, 1]),
+        (counted, [1, 2, 2, 2, 2, 2]),
+        (ask("contains", "pend"), [2, 2, 2, 2, 2, 2]),
+        (ask("is", "cafe"), [2, 1, 1, 1, 1, 1]),
+        (ask("contains", "CAFÉ"), [2, 1, 0, 1, 1, 1]),
         // No kind takes one for the other.
-        (ask("contains", "احمد"), [1, 1, 1, 1]),
+        (ask("contains", "احمد"), [1, 1, 1, 1, 1, 1]),
     ];
     let every = json!({ "columns": [word], "sort": sort });
     for asked in open().await.unwrap() {
         let (name, dialect) = (asked.server.name, asked.server.dialect().unwrap());
-        let kinds = ["mysql", "postgres", "sqlite", "clickhouse"];
+        let kinds = [
+            "mysql",
+            "postgres",
+            "sqlite",
+            "clickhouse",
+            "trino",
+            "presto",
+        ];
         let at = kinds.iter().position(|kind| *kind == asked.server.kind);
         let at = at.unwrap();
         for (value, rows) in &questions {
@@ -46,10 +54,10 @@ async fn each_kind_reads_text_in_its_own_way() {
             let got = asked.rows(&sql, &[]).await.unwrap();
             assert_eq!(got.len(), rows[at], "{name}: {sql}");
         }
-        // SQLite and ClickHouse put every capital before the first small letter.
+        // The last four put every capital before the first small letter.
         let sql = generate_sql_for(dialect, &question("words", &every).unwrap()).unwrap();
         let got = asked.rows(&sql, &[]).await.unwrap();
-        let first = ["apple", "apple", "Café", "Café"][at];
+        let first = ["apple", "apple", "Café", "Café", "Café", "Café"][at];
         assert_eq!(got[0], json!([first]), "{name}");
     }
 }
@@ -88,11 +96,55 @@ async fn a_time_that_names_its_zone_is_of_the_day_it_says() {
     }
 }
 
-/// ClickHouse has more than one type for a text. An enum is compared with its
-/// own members alone, and a text of a fixed length ends in the bytes that fill
-/// it up.
+/// A column of Trino keeps the zone that each time was written in, and a
+/// condition compares it by the server's own, which is UTC here. So that is the
+/// day a time is counted under, or a point of a drawing would open other rows.
 #[tokio::test]
-async fn a_text_is_found_whatever_clickhouse_keeps_it_in() {
+async fn a_time_of_trino_is_of_the_day_it_is_where_the_server_is() {
+    let at = json!({ "table": "zoned", "name": "at" });
+    let periods = [
+        (
+            "day",
+            &[("2024-02-29", 1), ("2024-03-01", 1), ("2025-01-01", 1)][..],
+        ),
+        ("week", &[("2024-02-25", 2), ("2024-12-29", 1)]),
+        (
+            "month",
+            &[("2024-02-01", 1), ("2024-03-01", 1), ("2025-01-01", 1)],
+        ),
+        ("quarter", &[("2024-01-01", 2), ("2025-01-01", 1)]),
+        ("year", &[("2024-01-01", 2), ("2025-01-01", 1)]),
+    ];
+    for asked in open().await.unwrap() {
+        if !["trino", "presto"].contains(&asked.server.kind) {
+            continue;
+        }
+        let dialect = asked.server.dialect().unwrap();
+        for (bucket, counts) in periods {
+            let counted = json!({
+                "measures": [{ "fn": "count", "as": "n" }],
+                "breakdowns": [{ "column": at, "bucket": bucket, "as": "part" }],
+                "sort": [{ "by": { "result": "part" }, "dir": "asc" }],
+            });
+            let sql = generate_sql_for(dialect, &question("zoned", &counted).unwrap()).unwrap();
+            let got = asked.rows(&sql, &[]).await.unwrap();
+            let wanted: Vec<_> = counts.iter().map(|part| json!(part)).collect();
+            assert_eq!(got, wanted, "{}: {sql}", asked.server.name);
+        }
+        for (day, count) in periods[0].1 {
+            let of = json!({ "conditions": [{ "column": at, "op": "on", "values": [day] }] });
+            let sql = generate_sql_for(dialect, &question("zoned", &of).unwrap()).unwrap();
+            let got = asked.rows(&sql, &[]).await.unwrap();
+            assert_eq!(got.len(), *count, "{}: {sql}", asked.server.name);
+        }
+    }
+}
+
+/// Some kinds have more than one type for a text. An enum of ClickHouse is
+/// compared with its own members alone, and a text of a fixed length ends in the
+/// bytes that fill it up, or in blanks.
+#[tokio::test]
+async fn a_text_is_found_whatever_type_it_is_kept_in() {
     let conditions = [
         (json!({ "op": "is", "values": ["late"] }), vec![1]),
         (json!({ "op": "is_not", "values": ["late"] }), vec![2, 3]),
@@ -103,10 +155,12 @@ async fn a_text_is_found_whatever_clickhouse_keeps_it_in() {
     ];
     let id = json!({ "table": "texts", "name": "id" });
     for asked in open().await.unwrap() {
-        if asked.server.kind != "clickhouse" {
-            continue;
-        }
-        for column in ["choice", "code", "known"] {
+        let columns = match asked.server.kind {
+            "clickhouse" => &["choice", "code", "known"][..],
+            "trino" | "presto" => &["code"],
+            _ => continue,
+        };
+        for column in columns {
             for (condition, ids) in &conditions {
                 let mut condition = condition.clone();
                 condition["column"] = json!({ "table": "texts", "name": column });

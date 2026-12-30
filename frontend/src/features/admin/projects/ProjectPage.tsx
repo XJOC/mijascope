@@ -74,7 +74,7 @@ function ProjectDetails({ project, others }: { project: Project; others: readonl
     (body: ProjectFields) => apiSend<Project>('PUT', `/admin/projects/${String(project.id)}`, body),
     [adminKeys.projects, WORKSPACE_TREE_KEY],
   );
-  const result = <TestResult test={test} fromScreen={project.connection !== null} />;
+  const result = <TestResult test={test} project={project} />;
 
   return (
     <AdminPage

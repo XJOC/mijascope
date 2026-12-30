@@ -6,7 +6,9 @@ import clickhouse from './cases.clickhouse.json';
 import rawCases from './cases.json';
 import moreCases from './cases.more.json';
 import postgres from './cases.postgres.json';
+import presto from './cases.presto.json';
 import sqlite from './cases.sqlite.json';
+import trino from './cases.trino.json';
 import { formula } from './ComputedPanel';
 import { answers, DIALECTS } from './dialect';
 import { filterProblems } from './filterCheck';
@@ -35,7 +37,7 @@ interface Expected {
   sql: Record<string, string | null>;
 }
 
-const EXPECTED: Record<Exclude<SourceKind, 'mysql'>, Expected> = { postgres, sqlite, clickhouse };
+const EXPECTED: Record<Exclude<SourceKind, 'mysql'>, Expected> = { postgres, sqlite, clickhouse, trino, presto };
 const OTHERS = Object.keys(EXPECTED) as Exclude<SourceKind, 'mysql'>[];
 
 function withExprs(def: BuilderDef, exprs: Expected['exprs']): BuilderDef {

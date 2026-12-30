@@ -2,7 +2,7 @@
 
 Mijhar is one executable, `mijhar`, that serves the web UI and the API together. Its own data is one SQLite file, and next to it one small key file that encrypts the database passwords and Google client details you save in the admin screen.
 
-No server of your own? [Railway runs it online for free](#14-on-railway-online-and-free).
+No server of your own? [Railway runs it online for free](#15-on-railway-online-and-free).
 
 ## 1. On your own computer: one command
 
@@ -112,7 +112,7 @@ Give the `reader` user `SELECT` on the project's database only.
 
 **PostgreSQL projects** use a URL that starts with `postgres://` and names the database: `SALES_DB_URL=postgres://reader:password@db.internal:5432/sales`. Choose "PostgreSQL" as the project's type, and type the **schema** in the "schema name" field (for example `public`). Queries read only that schema, and the session is read-only. Give the user `CONNECT` on the database, `USAGE` on the schema and `SELECT` on its tables (`GRANT USAGE ON SCHEMA public TO reader; GRANT SELECT ON ALL TABLES IN SCHEMA public TO reader;`). A table the user cannot select does not appear in the table browser.
 
-**ClickHouse projects**, from the next release, are entered in the admin screen or with a URL here: see [section 13](#13-clickhouse-databases).
+**ClickHouse projects**, from the next release, are entered in the admin screen or with a URL here: see [section 13](#13-clickhouse-databases). So are **Starburst, Trino and Presto projects**: see [section 14](#14-starburst-trino-and-presto-databases).
 
 For customer data, require TLS on the database server and configure a URL with certificate and host name verification. Use the host name on the certificate. Supply the CA file where the service can read it, including inside a container if used. These are SQLx query options to append to a database URL, with example CA paths.
 
@@ -436,7 +436,34 @@ What to know about it:
 * **Types.** Whole numbers of up to 64 bits are numbers. Larger ones and decimals keep every digit. An array, a map, a tuple and a JSON document are shown as JSON text. A column of type `AggregateFunction` cannot be read, so it is not listed.
 * **Versions.** Every change is tested on ClickHouse 24.8, 25.8 and 26.12. A join in the builder that compares with `<` or `>` needs the newest of them.
 
-## 14. On Railway: online and free
+## 14. Starburst, Trino and Presto databases
+
+From the next release a project can read a Trino server, Starburst among them, or a Presto server. The 2.20 releases do not have them.
+
+1. Choose the account that Mijhar asks with, and let it read only what the project needs. Neither kind has a read-only switch that Mijhar could set, so the server's own [access control](https://trino.io/docs/current/security/built-in-system-access-control.html) is what limits the account.
+2. In **Settings → Database connections**, select **Add database**. Enter a display name and select **Trino or Starburst**, or **Presto**. Then fill in the host, the port, the account, and the catalog and the schema in one field with a dot between them: `hive.sales`.
+3. Ports **443** and **8443** connect over HTTPS, and take a password if the server asks for one. Every other port, such as 8080, connects without encryption. There Mijhar sends the account's name alone, and stores no password, so keep such a port to a network you trust.
+4. The database's page opens and tests the connection. Wait for **Database added, and the connection works**, then [create your first dashboard](#your-first-dashboard).
+
+For HTTPS on another port, or to keep the password out of the screen, choose the environment variable and put the address in the settings file (section 3): `SALES_DB_URL=https://reader:password@trino.example.com:8443`. The catalog and the schema stay in their own field. A password in an `http://` address is refused.
+
+What works as for the other databases: cards and their filters, the question builder, the table explorer and its search, the rows behind a click, CSV and Excel export, public links, alerts and scheduled reports. The servers tell of no keys between tables, so the explorer has no jumps between them, and in the builder you choose the two columns of a join yourself.
+
+What to know about them:
+
+* **What a query may do.** One `SELECT` from the project's schema: `orders`, `sales.orders` and `hive.sales.orders` are the same table. Another schema or catalog is refused, `information_schema` and `system` among them, because `system` shows the queries of everyone. In `FROM`, only `UNNEST` and `TABLE(sequence(...))` may be called: other table functions can hand a whole query to another database. To read two schemas, make a project for each and put their cards on one dashboard.
+* **Filter values.** These servers read the values of a query only from its text. Mijhar writes each one as a quoted literal and then checks the finished query, so a value cannot become part of the SQL. The server's own query history shows the values.
+* **Queries that nobody waits for.** Mijhar tells the server to stop a query when its time is up, or when the person who asked has left.
+* **Dates and time zones.** A column with a time zone, as Iceberg and Delta tables have, is counted by the server's own zone, in charts and in filters alike. The server's zone is the one it was started with.
+* **A column named like its table.** When an answer shows the column `city` of a table that is called `city` too, these servers do not sort it by another column of that table, unless the answer shows that one as well. Add it to the columns of the question.
+* **Dates in your own SQL.** These servers do not compare a date with a text: write `DATE '2026-01-31'`. A date filter of Mijhar already is one.
+* **Names in Arabic.** They are read in quotes only: `SELECT "المبلغ" FROM orders`. The question builder writes the quotes itself. The names of the catalog and the schema may hold no letters but the English ones.
+* **SQL that these servers read and Mijhar refuses.** Its SQL check does not know every form they have, such as `MATCH_RECOGNIZE`, `FOR VERSION AS OF`, `ipaddress '10.0.0.1'` (write `CAST('10.0.0.1' AS ipaddress)`) and `VALUES 1, 2` (write `VALUES (1), (2)`). A column named `limit` or `offset` needs quotes.
+* **Types.** Whole numbers are numbers, and decimals keep every digit. An array, a map, a row and a JSON document are shown as JSON text, and `varbinary` as base64.
+* **Signing in.** By a name, or by a name and a password. Kerberos, OAuth, JWT and client certificates are not supported yet. An HTTPS server needs a certificate that a public authority signed, and Mijhar does not connect through a proxy.
+* **Versions.** Every change is tested on Trino 484 and 476, the oldest that Starburst still supports, and on Presto 0.300. Starburst Enterprise needs a licence and Starburst Galaxy an account, so they were not tried: Trino, which they are built on, stands in for them.
+
+## 15. On Railway: online and free
 
 [Railway](https://railway.com) is a hosting company. Our template starts Mijhar there with a volume for its data and an HTTPS address, so there is nothing to install or set. A new install used about 5 MB of memory on Railway's own graph, and the [free plan](https://docs.railway.com/pricing/free-plan) gives each service 500 MB.
 

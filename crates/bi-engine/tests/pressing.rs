@@ -14,7 +14,8 @@ use bi_engine::limits::QueryLimiter;
 #[cfg(any(
     feature = "live-db",
     feature = "live-postgres",
-    feature = "live-clickhouse"
+    feature = "live-clickhouse",
+    feature = "live-trino"
 ))]
 use bi_engine::source::{Connection, SourceKind};
 use bi_engine::source::{ProjectSource, Sources};
@@ -125,7 +126,8 @@ async fn on_sqlite() {
 #[cfg(any(
     feature = "live-db",
     feature = "live-postgres",
-    feature = "live-clickhouse"
+    feature = "live-clickhouse",
+    feature = "live-trino"
 ))]
 fn live(kind: SourceKind, db_name: &str) -> ProjectSource {
     ProjectSource {
@@ -191,6 +193,33 @@ async fn on_clickhouse() {
         "SELECT id, ['a', concat('a', char(0), 'b'), concat('a', char(0))][id] AS word, \
                 toFixedString(word, 4) AS code \
          FROM marks WHERE id <= 3 ORDER BY id",
+    )
+    .await;
+}
+
+/// Left out are the cells whose text the server gives in more than one way: a
+/// row, bytes, and a span of time.
+#[cfg(feature = "live-trino")]
+#[tokio::test]
+async fn on_trino_and_presto() {
+    let kind = std::env::var("MIJHAR_TEST_KIND").unwrap();
+    let project = live(SourceKind::from_name(&kind).unwrap(), "memory.shop");
+    every_cell_opens_its_own_rows(
+        &project,
+        "SELECT id, c_tiny, c_small, c_int, c_big, c_dec, c_wide, c_real, c_double, c_bool, c_text, \
+                c_varchar, c_char, c_json, c_date, c_time, c_stamp, c_zoned, c_riyadh, c_uuid, c_ip, \
+                c_array, c_map \
+         FROM types ORDER BY id",
+    )
+    .await;
+    every_cell_opens_its_own_rows(&project, "SELECT * FROM marks ORDER BY id").await;
+    every_cell_opens_its_own_rows(
+        &project,
+        "SELECT id, price / 3 AS part, CAST(d AS real) AS small, d * f AS product, \
+                date_trunc('month', moment) AS month, avg(price) OVER () AS mean, \
+                count(*) OVER (PARTITION BY yes) AS alike, CAST(word AS varchar(5)) AS cut, \
+                at_timezone(zoned, 'America/New_York') AS there, day = DATE '2024-05-06' AS that_day \
+         FROM marks ORDER BY id",
     )
     .await;
 }

@@ -28,7 +28,7 @@
 - `docs/assets/race.webp` و`race-still.webp`: المقطع لصفحة GitHub، ويتكرر ثلاث مرات ثم يقف.
 - `scripts/package-site.sh`: ينسخ المقطع مع الموقع.
 - `README.md` و`README.ar.md`: رابط في أول الصفحة، والمقطع، وقسم «على الإنترنت بلا مقابل».
-- `docs/deploy/install.md`: القسم 14 عن Railway، وفيه PostgreSQL والنسخ الاحتياطي والتحديث.
+- `docs/deploy/install.md`: القسم 15 عن Railway، وفيه PostgreSQL والنسخ الاحتياطي والتحديث.
 - `docs/launch-plan.md`: حال القالب والمقال الثاني وبلاغ Grafana.
 - `docs/tracks/free-hosting.md`: حدود المسار.
 

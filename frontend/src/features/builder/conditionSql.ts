@@ -38,6 +38,10 @@ function lastCondition(d: Dialect, column: string, condition: LastCondition): Co
   return fixed(`${column} >= ${from}`, `${column} < ${fill(d.next[unit], { x: start })}`);
 }
 
+function writtenDay(d: Dialect, day: string): string {
+  return fill(d.written_day, { x: quoteText(day) });
+}
+
 function dayAfter(d: Dialect, day: string): string {
   return fill(d.day_after, { x: quoteText(day), next: quoteText(nextDay(day)) });
 }
@@ -46,7 +50,7 @@ function betweenCondition(d: Dialect, column: string, values: string[]): Conditi
   const [first = '', second = ''] = values;
   // The format tells a range of days from a range of numbers: the definition carries no column type.
   if (isDateText(first)) {
-    return fixed(`${column} >= ${quoteText(first)}`, `${column} < ${dayAfter(d, second)}`);
+    return fixed(`${column} >= ${writtenDay(d, first)}`, `${column} < ${dayAfter(d, second)}`);
   }
   return fixed(`${column} BETWEEN ${first} AND ${second}`);
 }
@@ -76,9 +80,9 @@ function dayCondition(d: Dialect, column: string, condition: BuilderCondition & 
   const day = condition.values[0] ?? '';
   switch (condition.op) {
     case 'on':
-      return fixed(`${column} >= ${quoteText(day)}`, `${column} < ${dayAfter(d, day)}`);
+      return fixed(`${column} >= ${writtenDay(d, day)}`, `${column} < ${dayAfter(d, day)}`);
     case 'before':
-      return fixed(`${column} < ${quoteText(day)}`);
+      return fixed(`${column} < ${writtenDay(d, day)}`);
     default:
       return fixed(`${column} >= ${dayAfter(d, day)}`);
   }

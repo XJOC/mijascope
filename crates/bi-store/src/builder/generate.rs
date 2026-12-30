@@ -118,17 +118,17 @@ fn aggregate_sql(d: &Dialect, def: &BuilderDef, measure: &Measure) -> String {
     // Only `count` has no column, as `validate` holds.
     let column = measure.column.as_ref();
     let column = column.map_or_else(String::new, |column| measure_column_sql(d, def, column));
-    let function = match measure.func {
+    let text = match measure.func {
         MeasureFn::Count => return "COUNT(*)".to_owned(),
         MeasureFn::Distinct => return format!("COUNT(DISTINCT {column})"),
         MeasureFn::Sum => d.sum,
         MeasureFn::Avg => d.avg,
         // `Dialect::check` refuses it where there is none.
-        MeasureFn::Stddev => d.stddev.unwrap_or("STDDEV"),
+        MeasureFn::Stddev => d.stddev.unwrap_or("STDDEV({x})"),
         MeasureFn::Min => d.min,
         MeasureFn::Max => d.max,
     };
-    format!("{function}({column})")
+    fill(text, &[("x", &column)])
 }
 
 /// What a chosen column is called in the answer.
@@ -251,12 +251,27 @@ fn where_lines(d: &Dialect, def: &BuilderDef) -> Vec<String> {
     lines
 }
 
+/// Whether the answer has this column under its own name, and no other by it,
+/// not even in other capitals.
+fn is_in_answer(def: &BuilderDef, column: &ColumnRef) -> bool {
+    if def.columns.is_empty() {
+        return matches!(column, ColumnRef::Table(column) if column.table == def.table);
+    }
+    let name = own_name(column).to_lowercase();
+    let is_same = |other: &&ColumnRef| own_name(other).to_lowercase() == name;
+    let mut same = def.columns.iter().filter(is_same);
+    same.next() == Some(column) && same.next().is_none()
+}
+
 fn order_items(d: &Dialect, def: &BuilderDef) -> Vec<String> {
     def.sort
         .iter()
         .map(|sort| {
             let target = match &sort.by {
                 SortKey::Result(by) => quote_name(d, &by.result),
+                SortKey::Column(column) if d.sorts_by_name && is_in_answer(def, column) => {
+                    quote_name(d, own_name(column))
+                }
                 SortKey::Column(column) => column_sql(d, def, column),
             };
             let dir = match sort.dir {

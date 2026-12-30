@@ -4,7 +4,7 @@ import { Field, inputClass } from '../../../components/form';
 import { t, type MessageKey } from '../../../i18n';
 import type { FieldErrors } from '../validate';
 import { FORM_GRID, THIRD, TWO_THIRDS } from './formGrid';
-import { KINDS } from './kinds';
+import { KINDS, needsPassword, takesPassword } from './kinds';
 import type { ConnectionMethod, LimitKey, ProjectForm, TextKey } from './projectInput';
 
 export type FormErrors = FieldErrors<TextKey | LimitKey>;
@@ -25,7 +25,7 @@ export function textInput(
   { form, change }: Binding,
   key: TextKey | LimitKey,
   ltr: boolean,
-  extra: { type?: string; placeholder?: string; autoFocus?: boolean } = {},
+  extra: { type?: string; placeholder?: string; autoFocus?: boolean; disabled?: boolean } = {},
 ) {
   return (props: InputProps) => (
     <input
@@ -33,12 +33,13 @@ export function textInput(
       type={extra.type ?? 'text'}
       placeholder={extra.placeholder}
       autoFocus={extra.autoFocus}
+      disabled={extra.disabled}
       dir={ltr ? 'ltr' : undefined}
       autoComplete={extra.type === 'password' ? 'new-password' : 'off'}
       spellCheck={false}
       value={form[key]}
       onChange={(event) => change({ [key]: event.target.value })}
-      className={`${inputClass} ${ltr ? 'tabular-nums rtl:text-end' : ''}`}
+      className={`${inputClass} disabled:cursor-not-allowed disabled:bg-panel-2 ${ltr ? 'tabular-nums rtl:text-end' : ''}`}
     />
   );
 }
@@ -53,10 +54,18 @@ interface ConnectionFieldsProps extends Binding {
   adding: boolean;
 }
 
+/** What to say before saving, where it deletes the password that is stored. */
+function passwordLoss({ method, kind, port }: ProjectForm): MessageKey | undefined {
+  if (method === 'env') return 'projects.method_env_drops';
+  return takesPassword(kind, port) ? undefined : 'projects.password_port_drops';
+}
+
 /** How the project reaches its database: a choice of method, then only the fields that method needs. */
 export function ConnectionFields({ form, change, errors, hasPassword, passwordNeeded, adding }: ConnectionFieldsProps) {
   const binding = { form, change };
   const onScreen = form.method === 'screen';
+  const { urlHint, dbName } = KINDS[form.kind];
+  const lost = hasPassword && passwordLoss(form);
   return (
     <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 border-t border-grid p-0 pt-3.5">
       <legend className="sr-only">{t('projects.connection')}</legend>
@@ -68,22 +77,16 @@ export function ConnectionFields({ form, change, errors, hasPassword, passwordNe
           <div className={TWO_THIRDS}>
             <Field
               label={t('projects.env_url_key')}
-              hint={t(KINDS[form.kind].urlHint)}
+              hint={t(urlHint)}
               error={errors.env_url_key}
             >
               {textInput(binding, 'env_url_key', true)}
             </Field>
           </div>
         )}
-        {/* A SQLite file has one database, and the form sends its name, main, itself. */}
-        {form.kind !== 'sqlite' && (
+        {dbName !== null && (
           <div className={THIRD}>
-            {/* PostgreSQL's connection URL names the database, so this field is a schema there. */}
-            <Field
-              label={t(form.kind === 'postgres' ? 'projects.db_name_postgres' : 'projects.db_name')}
-              hint={form.kind === 'postgres' ? t('projects.db_name_hint_postgres') : undefined}
-              error={errors.db_name}
-            >
+            <Field label={t(dbName.label)} hint={dbName.hint && t(dbName.hint)} error={errors.db_name}>
               {textInput(binding, 'db_name', true)}
             </Field>
           </div>
@@ -96,12 +99,12 @@ export function ConnectionFields({ form, change, errors, hasPassword, passwordNe
               </Field>
             </div>
             <div className={THIRD}>
-              <PasswordField {...binding} error={errors.password} saved={hasPassword} needed={passwordNeeded} missing={!adding && !hasPassword} />
+              <PasswordField {...binding} error={errors.password} saved={hasPassword} needed={passwordNeeded} adding={adding} />
             </div>
           </>
         )}
       </div>
-      {!onScreen && hasPassword && <p className="text-label text-warn">{t('projects.method_env_drops')}</p>}
+      {lost && <p className="text-label text-warn">{t(lost)}</p>}
     </fieldset>
   );
 }
@@ -135,17 +138,28 @@ interface PasswordFieldProps extends Binding {
   saved: boolean;
   /** The saved one belongs to another address. */
   needed: boolean;
-  /** The database is there and has none, so it does not run. */
-  missing: boolean;
+  adding: boolean;
 }
 
-function PasswordField({ error, saved, needed, missing, ...binding }: PasswordFieldProps) {
-  const hint = needed ? 'projects.password_new_address' : missing ? 'projects.password_missing_hint' : undefined;
+/** What is said under the field before anything is wrong with it. */
+function passwordHint({ form, saved, needed, adding }: PasswordFieldProps): MessageKey | undefined {
+  if (!takesPassword(form.kind, form.port)) return 'projects.password_port_hint';
+  if (needed) return 'projects.password_new_address';
+  if (!needsPassword(form.kind)) return 'projects.password_optional';
+  // The database is there and has none, so it does not run.
+  return adding || saved ? undefined : 'projects.password_missing_hint';
+}
+
+function PasswordField(props: PasswordFieldProps) {
+  const { form, saved, needed, error } = props;
+  const hint = passwordHint(props);
+  const taken = takesPassword(form.kind, form.port);
   return (
     <Field label={t('projects.password')} hint={hint && t(hint)} error={error}>
-      {textInput(binding, 'password', true, {
+      {textInput(props, 'password', true, {
         type: 'password',
-        placeholder: saved && !needed ? t('projects.password_kept') : undefined,
+        placeholder: saved && taken && !needed ? t('projects.password_kept') : undefined,
+        disabled: !taken,
       })}
     </Field>
   );

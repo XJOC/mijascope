@@ -3,21 +3,19 @@
 //! an answer that breaks off, is not to be had from a real one at will. The
 //! answers are those that the servers 24.8, 25.8 and 26.12 gave.
 
-mod server;
-
 use std::net::TcpListener;
 use std::time::Duration;
 
 use tokio::time::Instant;
 
-use self::server::{Server, broken_off, failed, said, serve};
 use super::read::read;
-use super::session::{Address, Client};
+use super::session::Client;
 use crate::EngineError::{
-    self, QueryFailed, QueryTimeout, SourceAccountRestricted, SourceNotConfigured,
-    SourceUnavailable, SqlTooLong,
+    self, QueryFailed, QueryTimeout, SourceAccountRestricted, SourceUnavailable, SqlTooLong,
 };
 use crate::executor::{Fetched, Format, Sink};
+use crate::http::Address;
+use crate::http::fake_server::{Server, broken_off, refused, said, serve};
 use crate::limits::Limits;
 use crate::log_probe::capture;
 use crate::template::{BindValue, Rendered};
@@ -32,11 +30,17 @@ fn level(level: u8) -> String {
     said(&format!("[\"l\"]\n[\"String\"]\n[\"{level}\"]\n"))
 }
 
+fn failed(number: u32) -> String {
+    refused(&format!(
+        "500 Oops\r\nX-ClickHouse-Exception-Code: {number}"
+    ))
+}
+
 const HEADER: &str = "[\"id\", \"name\"]\n[\"Int64\", \"Nullable(String)\"]\n";
 
 fn client(server: &Server) -> Client {
-    let address = Address::from_fields("127.0.0.1", server.port, "reader", PASSWORD).unwrap();
-    Client::new(address, "shop", 1, Duration::from_millis(2500)).unwrap()
+    let address = Address::from_fields("127.0.0.1", server.port, "reader", Some(PASSWORD));
+    Client::new(address.unwrap(), "shop", 1, Duration::from_millis(2500)).unwrap()
 }
 
 fn query(sql: &str, binds: Vec<BindValue>) -> Rendered {
@@ -325,51 +329,5 @@ async fn neither_the_log_nor_debug_tells_a_secret() {
     assert!(shown.contains("project database is unavailable"), "{shown}");
     for secret in ["marker", PASSWORD, "p%40ss", "cmVhZGVy"] {
         assert!(!shown.contains(secret), "{secret} in {shown}");
-    }
-}
-
-#[test]
-fn an_address_is_read_from_a_url_or_from_its_fields() {
-    let host = |address: Result<Address, EngineError>| address.map(|a| a.shown());
-    for (url, expected) in [
-        (
-            "http://reader:secret@db.example:8123",
-            Ok("http://db.example:8123/"),
-        ),
-        (
-            "https://reader@db.example/clickhouse/",
-            Ok("https://db.example/clickhouse/"),
-        ),
-        ("http://db.example:8123", Err(SourceNotConfigured)),
-        (
-            "http://db.example:8123/?user=reader",
-            Err(SourceNotConfigured),
-        ),
-        (
-            "http://reader:secret@db.example/#a",
-            Err(SourceNotConfigured),
-        ),
-        (
-            "clickhouse://reader:secret@db.example:9000",
-            Err(SourceNotConfigured),
-        ),
-        ("", Err(SourceNotConfigured)),
-    ] {
-        assert_eq!(
-            host(Address::from_url(url)),
-            expected.map(str::to_owned),
-            "{url}"
-        );
-    }
-    for (name, port, expected) in [
-        ("db.example", 8123, Ok("http://db.example:8123/")),
-        ("db.example", 8443, Ok("https://db.example:8443/")),
-        ("db.example", 443, Ok("https://db.example/")),
-        ("::1", 8123, Ok("http://[::1]:8123/")),
-        ("db.example/a", 8123, Err(SourceNotConfigured)),
-        ("", 8123, Err(SourceNotConfigured)),
-    ] {
-        let address = Address::from_fields(name, port, "reader", "secret");
-        assert_eq!(host(address), expected.map(str::to_owned), "{name}:{port}");
     }
 }

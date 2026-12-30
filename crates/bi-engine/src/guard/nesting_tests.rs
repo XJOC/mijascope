@@ -8,7 +8,7 @@ use sqlparser::tokenizer::{TokenWithSpan, Tokenizer};
 use super::{LEVEL, MAX_STACK, MIN_LEVELS, chains};
 use crate::EngineError;
 use crate::guard::{MAX_BYTES, check_for, dialect, settle};
-use crate::source::SourceKind::{self, ClickHouse, MySql, Postgres, Sqlite};
+use crate::source::SourceKind::{self, ClickHouse, MySql, Postgres, Sqlite, Trino};
 
 /// A worker has 2 MiB, and this much is left for the guard whatever calls it.
 /// A level takes many times as much in a debug build, so only a release build
@@ -133,6 +133,8 @@ fn a_worker_outlives_the_longest_chain_of_every_kind() {
         (ClickHouse, "SELECT 1 FROM t1", " ARRAY JOIN x1", ""),
         // Each is judged as `x1 AS (SELECT 1)`.
         (ClickHouse, "WITH 1 AS x1", ", 1 AS x1", " SELECT 1"),
+        (Trino, "SELECT x1", "[1]", ""),
+        (Trino, "SELECT x1", " AT TIME ZONE 'a'", ""),
     ] {
         stands([first, link, "", "", last], kind);
     }
@@ -171,6 +173,9 @@ fn a_worker_outlives_the_deepest_levels_of_every_kind() {
         (ClickHouse, "SELECT x1::", "Tuple(x1 ", "Int8", ")"),
         (ClickHouse, "SELECT x1::", "Map(Int8, ", "Int8", ")"),
         (ClickHouse, "", "WITH (", "SELECT 1", ") AS x1 SELECT 1"),
+        (Trino, "SELECT ", "x1 -> ", "1", ""),
+        (Trino, "SELECT ", "f1((x1, x1) -> ", "1", ")"),
+        (Trino, "SELECT 1 FROM ", "(", "t1", ")"),
         // The rest are not queries, and the parser reads them all the same.
         (MySql, "", "INSERT t1 ", "SELECT 1", ""),
         (MySql, "", "IF 1 THEN ", "SELECT 1;", " END IF;"),
@@ -191,6 +196,7 @@ fn a_worker_outlives_the_deepest_levels_of_every_kind() {
     ] {
         stands([first, &open.replace("{}", SETS), inside, close, ""], kind);
     }
+    stands(["SELECT CAST(x1 AS ", "array(", "int", ")", ")"], Trino);
 }
 
 /// `sqlparser` puts no limit on these.
@@ -240,7 +246,7 @@ fn a_worker_outlives_a_long_chain_inside_the_deepest_levels() {
 fn a_worker_outlives_the_longest_chain_of_every_word() {
     const OPERATORS: &str = "+ - * / // % || && | & ^ << >> < <= > >= = == <> != <=> := -> ->> \
         #> #>> #- @> <@ ? ?| ?& ~ ~* !~ !~* ~~ !~~ ^@ :: ::int[] [] [1] :a .a .* ; => @@ @ ! !! (1)";
-    const KINDS: [SourceKind; 4] = [MySql, Postgres, Sqlite, ClickHouse];
+    const KINDS: [SourceKind; 5] = [MySql, Postgres, Sqlite, ClickHouse, Trino];
     const PLACES: [[&str; 3]; 13] = [
         ["SELECT x1", " {} x1", ""],
         ["SELECT x1", " {} (x1)", ""],

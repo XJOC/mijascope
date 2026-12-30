@@ -65,7 +65,8 @@ upgrade-linux:
 test-stack:
     cargo test --release --locked -p bi-engine --lib guard::nesting
 
-# الاختبارات الحية على MySQL 8 وMariaDB 11 وPostgreSQL 17 في Docker، ثم منشئ الأسئلة عليها وعلى ملف SQLite، ثم تُحذف الحاويات
+# الاختبارات الحية على MySQL 8 وMariaDB 11 وPostgreSQL 17 وClickHouse في Docker، ثم منشئ الأسئلة عليها وعلى ملف SQLite، ثم تُحذف الحاويات
+# على Trino وPresto بدلها: just test-db trino (خوادمها تأخذ نحو 10 غيغابايت من الذاكرة)
 test-db *args:
     scripts/test-db.sh {{args}}
 

@@ -1,6 +1,6 @@
 import type { Project, ProjectConnectionInput, ProjectFields, SourceKind } from '../../../api/types';
 import { isBlank, isEnvKey, isSlug, parsePositiveInt, type FieldErrors } from '../validate';
-import { KINDS, usualPort } from './kinds';
+import { KINDS, takesPassword, usualPort } from './kinds';
 
 export type TextKey = 'name' | 'slug' | 'env_url_key' | 'db_name' | 'host' | 'port' | 'user' | 'password';
 export type LimitKey = 'max_connections' | 'max_rows' | 'max_bytes' | 'query_timeout_ms';
@@ -82,13 +82,16 @@ export function asTyped(form: ProjectForm): TypedForm {
 
 /**
  * The form as it stands on the screen. The identifier follows the database's own name until somebody writes one, and the
- * port its kind. A kind that is reached through a variable alone leaves the chosen method for the kind picked after it.
+ * port its kind. A kind that is reached through a variable alone leaves the chosen method for the kind picked after it,
+ * and a port that takes no password leaves the typed one for the port written after it.
  */
 export function shownForm(typed: TypedForm, others: readonly Project[]): ProjectForm {
+  const port = typed.port ?? usualPort(typed.kind);
   return {
     ...typed,
     method: KINDS[typed.kind].port === null ? 'env' : typed.method,
-    port: typed.port ?? usualPort(typed.kind),
+    port,
+    password: takesPassword(typed.kind, port) ? typed.password : '',
     slug: typed.slug ?? suggestedSlug(typed, others),
   };
 }
@@ -135,10 +138,11 @@ export type SavedAddress = Pick<ProjectForm, 'host' | 'port' | 'user'>;
 /**
  * A saved password goes only to the address it was entered for (PROJECT_PLAN.md, 2.27), so changing
  * host, port or user makes the password field required. `saved` is null when no password is saved.
- * The comparison uses what will be sent, so spaces around a field are not a change.
+ * The comparison uses what will be sent, so spaces around a field are not a change. Where no password
+ * is sent the saved one is deleted, so there is none to ask for.
  */
 export function passwordRequired(form: ProjectForm, saved: SavedAddress | null): boolean {
-  if (saved === null || form.method !== 'screen') return false;
+  if (saved === null || form.method !== 'screen' || !takesPassword(form.kind, form.port)) return false;
   return (
     form.host.trim() !== saved.host ||
     parsePositiveInt(form.port) !== parsePositiveInt(saved.port) ||
@@ -163,11 +167,13 @@ function connectionErrors(
   const host = form.host.trim();
   const user = form.user.trim();
   const port = parsePositiveInt(form.port);
+  const { userRule } = KINDS[form.kind];
   if (host === '') errors.host = 'form.required';
   else if (characters(host) > MAX_HOST || /\s/.test(host)) errors.host = 'projects.host_invalid';
   if (port === null || port > 65535) errors.port = 'projects.port_invalid';
   if (user === '') errors.user = 'form.required';
   else if (characters(user) > MAX_USER) errors.user = 'projects.user_invalid';
+  else if (userRule && !userRule.holds(user)) errors.user = userRule.error;
   if (characters(form.password) > MAX_PASSWORD) errors.password = 'projects.password_invalid';
   else if (form.password === '' && passwordRequired(form, saved)) errors.password = 'projects.password_new_address';
   if (errors.host !== undefined || errors.port !== undefined || errors.user !== undefined || errors.password !== undefined) {
@@ -185,9 +191,10 @@ export function parseProjectForm(form: ProjectForm, saved: SavedAddress | null =
   const errors: FieldErrors<TextKey | LimitKey> = {};
   const slug = form.slug.trim();
   const envKey = form.env_url_key.trim();
+  const { dbName } = KINDS[form.kind];
   if (isBlank(form.name)) errors.name = 'form.required';
-  // A SQLite file has one database, called main, so the form does not ask for it.
-  if (form.kind !== 'sqlite' && isBlank(form.db_name)) errors.db_name = 'form.required';
+  if (dbName !== null && isBlank(form.db_name)) errors.db_name = 'form.required';
+  else if (dbName?.rule && !dbName.rule.holds(form.db_name.trim())) errors.db_name = dbName.rule.error;
   if (slug === '') errors.slug = 'form.required';
   else if (!isSlug(slug)) errors.slug = 'projects.slug_invalid';
   else if (others.some((other) => other.slug === slug)) errors.slug = 'projects.slug_taken';

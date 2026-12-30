@@ -20,6 +20,13 @@ pub enum ConnectionInput {
         user: String,
         password: Option<SealedPassword>,
     },
+    /// The same for a server that cannot be told a password. One that is stored
+    /// goes.
+    NoPassword {
+        host: String,
+        port: i64,
+        user: String,
+    },
 }
 
 /// The editable fields of a project, for both create and update.
@@ -44,6 +51,8 @@ struct ConnectionColumns<'a> {
     port: Option<i64>,
     user: Option<&'a str>,
     password: Option<&'a [u8]>,
+    /// Whether the stored password stays when there is no new one.
+    keeps_password: bool,
 }
 
 impl ConnectionInput {
@@ -55,6 +64,7 @@ impl ConnectionInput {
                 port: None,
                 user: None,
                 password: None,
+                keeps_password: false,
             },
             Self::Fields {
                 host,
@@ -67,6 +77,15 @@ impl ConnectionInput {
                 port: Some(*port),
                 user: Some(user),
                 password: password.as_ref().map(SealedPassword::as_bytes),
+                keeps_password: true,
+            },
+            Self::NoPassword { host, port, user } => ConnectionColumns {
+                env_url_key: None,
+                host: Some(host),
+                port: Some(*port),
+                user: Some(user),
+                password: None,
+                keeps_password: false,
             },
         }
     }
@@ -99,8 +118,8 @@ pub async fn create(pool: &SqlitePool, input: &ProjectInput) -> Result<Project, 
     Ok(project)
 }
 
-/// Switching to `EnvUrl` clears the stored connection and password. Saving
-/// `Fields` without a password keeps the one already stored.
+/// Switching to `EnvUrl` clears the stored connection and password, and
+/// `NoPassword` the password. Saving `Fields` without one keeps what is stored.
 pub async fn update(
     pool: &SqlitePool,
     id: i64,
@@ -115,7 +134,7 @@ pub async fn update(
     let updated: Project = sqlx::query_as(
         "UPDATE projects SET name = ?1, slug = ?2, kind = ?3, env_url_key = ?4, db_host = ?5, \
          db_port = ?6, db_user = ?7, \
-         db_password_enc = CASE WHEN ?5 IS NULL THEN NULL ELSE COALESCE(?8, db_password_enc) END, \
+         db_password_enc = CASE WHEN ?16 THEN COALESCE(?8, db_password_enc) ELSE ?8 END, \
          db_name = ?9, max_connections = ?10, max_rows = ?11, max_bytes = ?12, \
          query_timeout_ms = ?13, is_active = ?14 WHERE id = ?15 RETURNING *",
     )
@@ -134,6 +153,7 @@ pub async fn update(
     .bind(input.query_timeout_ms)
     .bind(input.is_active)
     .bind(id)
+    .bind(c.keeps_password)
     .fetch_optional(&mut *tx)
     .await?
     .ok_or(StoreError::NotFound)?;

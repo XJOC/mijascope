@@ -11,6 +11,7 @@ mod clickhouse;
 mod mysql;
 mod postgres;
 mod sqlite;
+mod trino;
 
 use serde::Serialize;
 
@@ -19,11 +20,13 @@ use super::{BuilderDef, BuilderIssue, LastUnit, MeasureFn, Rule};
 pub(super) use mysql::MYSQL;
 
 /// Every kind the builder writes for, by its name in `projects.kind`.
-pub static DIALECTS: [(&str, Dialect); 4] = [
+pub static DIALECTS: [(&str, Dialect); 6] = [
     ("mysql", MYSQL),
     ("postgres", postgres::POSTGRES),
     ("sqlite", sqlite::SQLITE),
     ("clickhouse", clickhouse::CLICKHOUSE),
+    ("trino", trino::TRINO),
+    ("presto", trino::TRINO),
 ];
 
 /// `{x}` is a column, a day or a filter; the other marks are named beside
@@ -55,6 +58,9 @@ pub struct Dialect {
     pub(super) back: Units,
     /// One period after the day `{x}`.
     pub(super) next: Units,
+    /// The day `{x}`, written in the text between quotes, as a column is
+    /// compared with it.
+    pub(super) written_day: &'static str,
     /// The day after `{x}`, a date written in the text. `{next}` is that day
     /// written out, for a database that is better given no sum of a text.
     pub(super) day_after: &'static str,
@@ -69,9 +75,13 @@ pub struct Dialect {
     /// Empty values come first going up and last going down, as MySQL has them.
     pub(super) asc: &'static str,
     pub(super) desc: &'static str,
+    /// Whether rows are sorted by the name that a column has in the answer, for
+    /// a database that takes the `city.id` after `ORDER BY` for a part of the
+    /// answer's own column `city`.
+    pub(super) sorts_by_name: bool,
     /// The start of the band of width `{w}` that holds `{x}`.
     pub(super) bins: &'static str,
-    /// The functions that answer NULL where there is no value to work with.
+    /// These are NULL where there is no value to work with.
     pub(super) sum: &'static str,
     pub(super) avg: &'static str,
     pub(super) min: &'static str,

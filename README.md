@@ -75,7 +75,7 @@ No server and no commands: the hosting company Railway runs MijaScope for free a
 2. Choose **Deploy**. When the service is online, open its address and create the admin account right away, because the first visitor becomes the admin.
 3. Add your database, and go on from step 2 [below](#on-your-computer). For PostgreSQL, first add a variable named `SALES_DB_URL` in the service’s **Variables** tab, with the connection URL as its value, and deploy the change.
 
-After 30 days Railway’s trial ends and MijaScope stops. Choose the free plan there and deploy again within 30 more days, or Railway deletes your dashboards and settings. On the free plan MijaScope sleeps when nobody is using it and wakes in a second or two, so scheduled emails need the paid plan. [Backups and other limits on Railway](docs/deploy/install.md#14-on-railway-online-and-free)
+After 30 days Railway’s trial ends and MijaScope stops. Choose the free plan there and deploy again within 30 more days, or Railway deletes your dashboards and settings. On the free plan MijaScope sleeps when nobody is using it and wakes in a second or two, so scheduled emails need the paid plan. [Backups and other limits on Railway](docs/deploy/install.md#15-on-railway-online-and-free)
 
 ### On your computer
 
@@ -97,7 +97,7 @@ Only this computer can reach MijaScope with these settings. The `mijhar-data` vo
 
 ## What you can do
 
-- **Build one dashboard from several databases.** Write SQL for any supported database, or use the visual builder: with MySQL and MariaDB today, and with PostgreSQL, SQLite and ClickHouse from the next release. Save questions, choose from 15 visualizations and arrange cards across tabs.
+- **Build one dashboard from several databases.** Write SQL for any supported database, or use the visual builder: with MySQL and MariaDB today, and with PostgreSQL, SQLite, ClickHouse, Starburst, Trino and Presto from the next release. Save questions, choose from 15 visualizations and arrange cards across tabs.
 - **Explore a number.** Click a chart to filter the dashboard or inspect its rows. Follow relationships in the table explorer, then send a link with your filters intact.
 - **Work in your language.** The interface ships complete in English and Arabic, with machine translations in German, Spanish, French, Portuguese, Italian, Turkish, Russian, Japanese, Korean, Simplified Chinese, Indonesian and Persian. A new language is one translation file. Right-to-left layouts are first class, and dates follow the chosen language. Amounts carry your organization’s currency, chosen from twenty, with the drawn Saudi riyal symbol as the default. SQL stays left to right.
 - **Keep the team informed.** Eligible dashboards support email alerts, scheduled reports, public links and exports to Excel, PDF and CSV. [Check sharing limits](docs/analytics.md#sharing-and-revocation)
@@ -160,7 +160,7 @@ Review the report before adding `--apply`. MijaScope understands `{{variable}}` 
 
 | Area | Status on `main` |
 | --- | --- |
-| Database support | MySQL and MariaDB share a driver. PostgreSQL and SQLite have dedicated drivers, and ClickHouse is read over HTTP. [Connect a database](docs/deploy/install.md) · [Dolt](docs/dolt.md) |
+| Database support | MySQL and MariaDB share a driver. PostgreSQL and SQLite have dedicated drivers. ClickHouse, Trino (with Starburst) and Presto are read over HTTP. [Connect a database](docs/deploy/install.md) · [Dolt](docs/dolt.md) |
 | Dashboards and reports | Dashboard tabs, visual questions, database-backed filters, chart drill-through, alerts, Excel and PDF export, and public links are available. [See what the importer supports](docs/deploy/metabase-en.md#1-preview-a-content-import) |
 | Installation and access | Docker and Linux binaries, browser setup, password and Google sign-in, and role-based access for folders and databases. |
 | Version 2 workspace | Drag and resize cards, customize your organization’s branding, schedule reports, inspect query history and search with ⌘K. Draft dashboards across databases and tabs. [2.10.0 release notes](docs/releases/v2.10.0.md) |

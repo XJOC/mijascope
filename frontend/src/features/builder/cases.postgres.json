@@ -112,6 +112,7 @@
     "columns that all three tables of an earlier question have": "SELECT \"step_1\".\"id\",\n       \"step_1\".\"customer_id\",\n       \"step_1\".\"sku\"\nFROM (\n  SELECT \"orders\".\"id\",\n         \"orders\".\"customer_id\",\n         \"order_items\".\"sku\"\n  FROM \"orders\"\n  LEFT JOIN \"customers\" ON \"customers\".\"id\" = \"orders\".\"customer_id\"\n  INNER JOIN \"order_items\" ON \"order_items\".\"customer_id\" = \"customers\".\"id\"\n) AS \"step_1\"\nWHERE \"step_1\".\"customer_id\" = 2\nORDER BY \"step_1\".\"id\" ASC NULLS FIRST",
     "two columns of one name": "SELECT \"orders\".\"id\",\n       \"customers\".\"id\",\n       \"customers\".\"city\"\nFROM \"orders\"\nLEFT JOIN \"customers\" ON \"customers\".\"id\" = \"orders\".\"customer_id\"\nORDER BY \"orders\".\"id\" DESC NULLS LAST\nLIMIT 20",
     "a table with a column of its own name": "SELECT \"city\".*\nFROM \"city\"\nWHERE (\"city\".\"city\" <> 'Jeddah' OR \"city\".\"city\" IS NULL)\nORDER BY \"city\".\"id\" ASC NULLS FIRST",
-    "a standard deviation of large numbers close to each other": "SELECT STDDEV_POP(\"city\".\"area\") AS \"spread\"\nFROM \"city\""
+    "a standard deviation of large numbers close to each other": "SELECT STDDEV_POP(\"city\".\"area\") AS \"spread\"\nFROM \"city\"",
+    "a sort by a name that two columns have but for the capitals, and by a column left out": "SELECT \"customers\".\"city\",\n       (1) AS \"City\"\nFROM \"orders\"\nLEFT JOIN \"customers\" ON \"customers\".\"id\" = \"orders\".\"customer_id\"\nORDER BY \"customers\".\"city\" ASC NULLS FIRST,\n         \"orders\".\"id\" DESC NULLS LAST"
   }
 }

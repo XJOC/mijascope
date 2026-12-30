@@ -11,7 +11,7 @@ use crate::source::SourceKind;
 pub(crate) fn quoted_end(sql: &str, i: usize, kind: SourceKind) -> Option<usize> {
     let bytes = sql.as_bytes();
     match bytes.get(i).copied()? {
-        b'`' if kind == SourceKind::Postgres => None,
+        b'`' if kind == SourceKind::Postgres || kind.is_trino() => None,
         b'\'' | b'"' | b'`' => Some(skip_quoted(bytes, i, backslash_escapes(bytes, i, kind))),
         b'$' if kind == SourceKind::Postgres => dollar_quote_end(bytes, i),
         _ => None,
@@ -22,9 +22,9 @@ pub(crate) fn quoted_end(sql: &str, i: usize, kind: SourceKind) -> Option<usize>
 pub(crate) fn comment_end(sql: &str, i: usize, kind: SourceKind) -> Option<usize> {
     let bytes = sql.as_bytes();
     match (bytes.get(i).copied()?, bytes.get(i + 1).copied()) {
-        (b'#', _) if kind == SourceKind::MySql => Some(skip_line(bytes, i, false)),
+        (b'#', _) if kind == SourceKind::MySql => Some(skip_line(bytes, i, kind)),
         (b'-', Some(b'-')) if kind != SourceKind::MySql || is_dash_comment(bytes, i) => {
-            Some(skip_line(bytes, i, kind == SourceKind::Postgres))
+            Some(skip_line(bytes, i, kind))
         }
         (b'/', Some(b'*')) => {
             let nested = matches!(kind, SourceKind::Postgres | SourceKind::ClickHouse);
@@ -36,12 +36,12 @@ pub(crate) fn comment_end(sql: &str, i: usize, kind: SourceKind) -> Option<usize
 
 /// True when a backslash escapes inside the quote that starts at `start`:
 /// MySQL's string literals, PostgreSQL's `E'...'` strings only, and all that
-/// ClickHouse quotes, names too. SQLite's strings end at their quote and
-/// nothing else.
+/// ClickHouse quotes, names too. The strings of the others end at their quote
+/// and nothing else.
 fn backslash_escapes(bytes: &[u8], start: usize, kind: SourceKind) -> bool {
     match (bytes.get(start).copied(), kind) {
         (_, SourceKind::ClickHouse) => true,
-        (Some(b'`'), _) | (_, SourceKind::Sqlite) => false,
+        (Some(b'`'), _) | (_, SourceKind::Sqlite | SourceKind::Trino | SourceKind::Presto) => false,
         (_, SourceKind::MySql) => true,
         (Some(b'\''), SourceKind::Postgres) => {
             let prefix = start.checked_sub(1).and_then(|i| bytes.get(i));
@@ -85,14 +85,17 @@ fn is_dash_comment(bytes: &[u8], i: usize) -> bool {
     bytes.get(i + 2).is_none_or(|&c| c <= b' ')
 }
 
-/// A line comment ends at the line feed; PostgreSQL ends it at a carriage
-/// return too.
-fn skip_line(bytes: &[u8], start: usize, postgres: bool) -> usize {
-    bytes
-        .iter()
-        .skip(start)
-        .position(|&c| c == b'\n' || (postgres && c == b'\r'))
-        .map_or(bytes.len(), |n| start + n + 1)
+/// A line comment ends at the line feed; PostgreSQL, Trino and Presto end it at
+/// a carriage return too, and the last two take the line feed after it along.
+fn skip_line(bytes: &[u8], start: usize, kind: SourceKind) -> usize {
+    let at_return = kind == SourceKind::Postgres || kind.is_trino();
+    let mut line = bytes.iter().skip(start);
+    let Some(length) = line.position(|&c| c == b'\n' || (at_return && c == b'\r')) else {
+        return bytes.len();
+    };
+    let end = start + length;
+    let is_pair = kind.is_trino() && bytes.get(end..end + 2) == Some(b"\r\n");
+    end + 1 + usize::from(is_pair)
 }
 
 /// Block comments nest in PostgreSQL and ClickHouse; the others end one at the

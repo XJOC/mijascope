@@ -193,7 +193,7 @@ test('a text card is not opened here, where there is no SQL for it', () => {
   expectHomeLink(render('/cards/10/edit?dashboard=3', { ...dashboard, widgets: [note] }));
 });
 
-test.each(['mysql', 'postgres', 'sqlite', 'clickhouse'] as const)('a new card on a %s project opens in the question builder, asking which table first', (kind) => {
+test.each(['mysql', 'postgres', 'sqlite', 'clickhouse', 'trino', 'presto'] as const)('a new card on a %s project opens in the question builder, asking which table first', (kind) => {
   const html = render('/dashboards/3/cards/new', dashboard, projects.map((item) => ({ ...item, kind })));
   expect(html).toContain(t('shelf.start_title'));
   expect(html).toContain(t('editor.database'));

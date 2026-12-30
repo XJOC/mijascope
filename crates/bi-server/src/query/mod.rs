@@ -22,6 +22,7 @@ use axum::http::{HeaderMap, HeaderName, HeaderValue, header};
 use axum::response::{IntoResponse, Response};
 use bi_engine::drill::RowsBy;
 use bi_engine::executor::{self, Execution, Format, Query};
+use bi_engine::explorer;
 use bi_engine::limits::{Limits, Output};
 use bi_engine::source::{Connection, Password, ProjectSource, SourceKind};
 use bi_engine::xlsx::Sheet;
@@ -234,7 +235,8 @@ fn file_response(
 }
 
 /// Runs `SELECT 1` through the full query path, so a pass means the URL, the
-/// network, the login and the session setup all work.
+/// network, the login and the session setup all work, and that the project's
+/// database is there under its name.
 pub async fn test_connection(state: &AppState, project: &Project) -> Result<(), AppError> {
     let source = project_source(state, project)?;
     let query = Query {
@@ -243,10 +245,11 @@ pub async fn test_connection(state: &AppState, project: &Project) -> Result<(), 
         format: Format::Json,
     };
     let execution = executor::execute(&state.sources, &state.limiter, &source, &query).await;
-    match execution.error {
-        Some(error) => Err(error.into()),
-        None => Ok(()),
+    if let Some(error) = execution.error {
+        return Err(error.into());
     }
+    explorer::check_db_name(&state.sources, &state.limiter, &source).await?;
+    Ok(())
 }
 
 /// Called after a project is changed or deleted: its cached results go, and

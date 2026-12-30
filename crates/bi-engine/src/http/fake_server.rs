@@ -5,12 +5,12 @@ use std::net::{TcpListener, TcpStream};
 use std::sync::{Arc, Mutex};
 
 /// Answers each request with the next of its answers, and keeps the requests.
-pub(super) struct Server {
-    pub(super) port: u16,
-    pub(super) requests: Arc<Mutex<Vec<String>>>,
+pub(crate) struct Server {
+    pub(crate) port: u16,
+    pub(crate) requests: Arc<Mutex<Vec<String>>>,
 }
 
-pub(super) fn serve(answers: &[String]) -> Server {
+pub(crate) fn serve(answers: &[String]) -> Server {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let port = listener.local_addr().unwrap().port();
     let requests = Arc::new(Mutex::new(Vec::new()));
@@ -62,24 +62,26 @@ const END: &str = "0\r\n\r\n";
 
 /// An answer whose length the server does not know, cut into chunks of three
 /// characters, so that a line and a value stand in several.
-pub(super) fn said(body: &str) -> String {
+pub(crate) fn said(body: &str) -> String {
     broken_off(body) + END
 }
 
 /// The same, where the connection ends before the answer does.
-pub(super) fn broken_off(body: &str) -> String {
-    let mut answer = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n".to_owned();
+pub(crate) fn broken_off(body: &str) -> String {
+    begun("200 OK", body)
+}
+
+/// One with nothing in it but a status, and any headers after that.
+pub(crate) fn refused(head: &str) -> String {
+    begun(head, "") + END
+}
+
+fn begun(head: &str, body: &str) -> String {
+    let mut answer = format!("HTTP/1.1 {head}\r\nTransfer-Encoding: chunked\r\n\r\n");
     let chars: Vec<char> = body.chars().collect();
     for chunk in chars.chunks(3) {
         let chunk: String = chunk.iter().collect();
         answer += &format!("{:x}\r\n{chunk}\r\n", chunk.len());
     }
     answer
-}
-
-pub(super) fn failed(number: u32) -> String {
-    format!(
-        "HTTP/1.1 500 Oops\r\nX-ClickHouse-Exception-Code: {number}\r\n\
-         Transfer-Encoding: chunked\r\n\r\n{END}"
-    )
 }

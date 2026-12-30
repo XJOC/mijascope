@@ -15,18 +15,23 @@
 # Needs BIN, DATABASE_PATH, PUBLIC_URL (the server's address) and MEM_WORK (a
 # private directory). The project reads its database URL from MEM_DB_URL,
 # which only the server's environment holds. MEM_KIND (mysql, postgres,
-# clickhouse or sqlite, default mysql) and MEM_DB_NAME (default memdb: the
-# database for MySQL and ClickHouse, the schema for PostgreSQL; SQLite's is
-# always main) say which engine MEM_DB_URL points at; the data is
-# scripts/mem-seed.sql, or scripts/mem-seed.<kind>.sql for the others (for
-# SQLite a file for `sqlite3`, whose URL is sqlite:// and its absolute path).
+# clickhouse, trino or sqlite, default mysql) and MEM_DB_NAME (default memdb:
+# the database for MySQL and ClickHouse, the schema for PostgreSQL, and for
+# Trino memory.memdb, the catalog and the schema; SQLite's is always main) say
+# which engine MEM_DB_URL points at; the data is scripts/mem-seed.sql, or
+# scripts/mem-seed.<kind>.sql for the others (for SQLite a file for `sqlite3`,
+# whose URL is sqlite:// and its absolute path).
 set -euo pipefail
 
 : "${BIN:?}" "${DATABASE_PATH:?}" "${PUBLIC_URL:?}" "${MEM_WORK:?}"
 STATE="$MEM_WORK/state"
 ADMIN_EMAIL="mem-check@example.com"
+case "${MEM_KIND:-mysql}" in
 # A SQLite file has one database, and its name is main.
-if [ "${MEM_KIND:-mysql}" = sqlite ]; then DB_NAME=main; else DB_NAME="${MEM_DB_NAME:-memdb}"; fi
+sqlite) DB_NAME=main ;;
+trino) DB_NAME="${MEM_DB_NAME:-memory.memdb}" ;;
+*) DB_NAME="${MEM_DB_NAME:-memdb}" ;;
+esac
 
 # The mix: class and count. Indices from 1 keep the filter values of the
 # burst apart from the ones `prepare` used, so only `cached` can hit. The
@@ -134,7 +139,7 @@ prepare() {
   [ -n "$public_token" ] || { echo "mem-load: no public link was made" >&2; return 1; }
   local rows_widget
   rows_widget=$(create widgets "{\"dashboard_id\":$DASHBOARD,\"project_id\":$project,\"title\":\"rows\",\"chart_type\":\"bar\",
-    \"sql_query\":\"SELECT id % 2 AS half, COUNT(*) AS c FROM big GROUP BY half\",
+    \"sql_query\":\"SELECT id % 2 AS half, COUNT(*) AS c FROM big GROUP BY 1\",
     \"rows_sql\":\"SELECT id, label, amount, id % 2 AS half FROM big\",
     \"visual_config\":{\"x\":\"half\",\"y\":[\"c\"]},\"position\":1,\"width\":2,\"height\":2}")
   {

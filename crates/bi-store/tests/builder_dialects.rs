@@ -123,7 +123,6 @@ fn every_text_holds_the_marks_its_field_fills() {
             ("back", _) => &["n x", "n3 x"],
             ("this", _) => &[""],
             (_, "quote" | "asc" | "desc" | "unpaired") => &[""],
-            (_, "sum" | "avg" | "min" | "max" | "stddev") => &[""],
             (_, "day_after") => &["x", "next"],
             (_, "every") => &["", "x"],
             (_, "like") => &["p x"],
@@ -181,6 +180,11 @@ fn refused(kind: &str, value: Value) -> serde_json::Result<Option<(String, Rule)
     Ok(issue.map(|i| (i.path, i.rule)))
 }
 
+fn all_but(one: &str) -> impl Iterator<Item = &'static str> {
+    let kinds = DIALECTS.iter().map(|(kind, _)| *kind);
+    kinds.filter(move |kind| *kind != one)
+}
+
 /// `PostgreSQL` cuts a longer name to 63 bytes without an error, and an Arabic
 /// letter takes two.
 #[test]
@@ -194,7 +198,7 @@ fn a_name_postgres_would_cut_is_refused_there_alone() {
     assert_eq!(refused("postgres", named(&fits)).unwrap(), None);
     let at_name = Some(("measures[0].as".to_owned(), Rule::BadLength));
     assert_eq!(refused("postgres", named(&long)).unwrap(), at_name);
-    for kind in ["mysql", "sqlite", "clickhouse"] {
+    for kind in all_but("postgres") {
         assert_eq!(refused(kind, named(&long)).unwrap(), None, "{kind}");
     }
 
@@ -226,7 +230,7 @@ fn a_function_sqlite_does_not_have_is_refused_at_any_stage() {
         refused("sqlite", outer).unwrap(),
         at_fn("source.measures[0].fn")
     );
-    for kind in ["mysql", "postgres", "clickhouse"] {
+    for kind in all_but("sqlite") {
         assert_eq!(refused(kind, inner.clone()).unwrap(), None, "{kind}");
     }
 }

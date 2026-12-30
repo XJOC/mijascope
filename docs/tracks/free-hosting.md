@@ -8,7 +8,7 @@
 - `site/previews/race*.webp` و`docs/assets/race*.webp`: المقطع وصورته الثابتة، للموقع ولصفحة المشروع.
 - `scripts/package-site.sh`: نسخ المقطع مع الموقع.
 - `README.md` و`README.ar.md`: الزر والخطوات والمقطع.
-- `docs/deploy/install.md`: القسم 14 عن Railway.
+- `docs/deploy/install.md`: القسم 15 عن Railway.
 - `docs/launch-plan.md` و`docs/reports/free-hosting.md` وهذا الملف.
 
 ## الفحص

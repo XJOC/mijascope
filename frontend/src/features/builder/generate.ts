@@ -1,9 +1,9 @@
 import { COMPARISONS } from '../../api/builder';
-import type { BuilderBreakdown, BuilderDef, BuilderMeasure } from '../../api/builder';
+import type { BuilderBreakdown, BuilderDef, BuilderMeasure, BuilderSort, ColumnRef } from '../../api/builder';
 import { conditionParts } from './conditionSql';
 import { addsUp, groupDir } from './defOps';
 import { fill, type Dialect } from './dialect';
-import { isComputedRef, isResultRef, ownName } from './refs';
+import { isComputedRef, isResultRef, ownName, sameRef } from './refs';
 import { bucketSql, columnSql, measureColumnSql, quoteName } from './sqlText';
 
 /** The choice in the question that wrote a line of SQL, so the editor can light the two together. */
@@ -67,7 +67,7 @@ function aggregateSql(d: Dialect, def: BuilderDef, measure: BuilderMeasure): str
   const column = measureColumnSql(d, def, measure.column);
   if (measure.fn === 'distinct') return `COUNT(DISTINCT ${column})`;
   // Where the database has no such function its plain name stays, so that a text sent anyway is refused.
-  return `${d[measure.fn] ?? 'STDDEV'}(${column})`;
+  return fill(d[measure.fn] ?? 'STDDEV({x})', { x: column });
 }
 
 function rowItems(d: Dialect, def: BuilderDef): Item[] {
@@ -141,9 +141,22 @@ function whereLines(d: Dialect, def: BuilderDef): SqlLine[] {
   return [...lines, ...optional.map((item): SqlLine => ({ text: `  ${item.text}`, source: item.source }))];
 }
 
+/** Whether the answer has this column under its own name, and no other by it, not even in other capitals. */
+function isInAnswer(def: BuilderDef, ref: ColumnRef): boolean {
+  if (def.columns.length === 0) return !isComputedRef(ref) && ref.table === def.table;
+  const name = ownName(ref).toLowerCase();
+  const same = def.columns.filter((other) => ownName(other).toLowerCase() === name);
+  return same.length === 1 && same.every((other) => sameRef(other, ref));
+}
+
+function sortTarget(d: Dialect, def: BuilderDef, by: BuilderSort['by']): string {
+  if (isResultRef(by)) return quoteName(d, by.result);
+  return d.sorts_by_name && isInAnswer(def, by) ? quoteName(d, ownName(by)) : columnSql(d, def, by);
+}
+
 function orderItems(d: Dialect, def: BuilderDef): Item[] {
   return def.sort.map((sort, index) => {
-    const target = isResultRef(sort.by) ? quoteName(d, sort.by.result) : columnSql(d, def, sort.by);
+    const target = sortTarget(d, def, sort.by);
     return { text: `${target} ${sort.dir === 'desc' ? d.desc : d.asc}`, source: { kind: 'sort', index } };
   });
 }

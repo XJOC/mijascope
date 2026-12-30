@@ -1,32 +1,6 @@
-//! What a ClickHouse column holds, from the name of its type, and each value
-//! of a row as a `Cell` that borrows the line it stands in.
-//!
-//! A row is a JSON array, so a value tells by itself whether it is NULL, a yes
-//! or no, a text or a nested value. The type adds what JSON has no shape for:
-//! a date, the exact digits of a decimal, and the NUL bytes that fill up a
-//! `FixedString`.
+//! What a ClickHouse column holds, from the name of its type.
 
-use serde_json::value::RawValue;
-
-use crate::EngineError;
-use crate::executor::{Format, Writer};
-use crate::limits::Cell;
-use crate::moment::datetime;
-use crate::template::is_valid_date;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Kind {
-    /// Of up to 64 bits.
-    Integer,
-    /// A decimal, or an integer of more than 64 bits: the digits are the value.
-    Digits,
-    Float,
-    Date,
-    DateTime,
-    FixedString,
-    /// Text, a nested value, and any type newer than this table.
-    Other,
-}
+use crate::http::rows::Kind;
 
 pub(crate) fn kind(type_name: &str) -> Kind {
     match family(values(type_name).0) {
@@ -39,7 +13,7 @@ pub(crate) fn kind(type_name: &str) -> Kind {
         "Float32" | "Float64" | "BFloat16" => Kind::Float,
         "Date" | "Date32" => Kind::Date,
         "DateTime" | "DateTime64" => Kind::DateTime,
-        "FixedString" => Kind::FixedString,
+        "FixedString" => Kind::Padded('\0'),
         _ => Kind::Other,
     }
 }
@@ -91,113 +65,12 @@ fn after_function(arguments: &str) -> Option<&str> {
     arguments.get(comma + 1..).map(str::trim_start)
 }
 
-/// Writes the cells of one row. A value that is not what its column's type
-/// says fails the query rather than writing a wrong cell.
-pub(crate) fn write_cells(
-    line: &str,
-    kinds: &[Kind],
-    format: Format,
-    writer: &mut Writer<'_>,
-) -> Result<(), EngineError> {
-    let row: Option<Vec<&RawValue>> = serde_json::from_str(line).ok();
-    let row = row.filter(|row| row.len() == kinds.len());
-    let written = row.and_then(|row| {
-        row.iter().zip(kinds).try_for_each(|(value, kind)| {
-            with_cell(value.get(), *kind, format, |cell| writer.cell(cell))
-        })
-    });
-    written.ok_or_else(|| {
-        tracing::warn!("a row could not be read");
-        EngineError::ColumnUnreadable
-    })
-}
-
-/// Reads one JSON value and hands the cell to `write`.
-fn with_cell<R>(
-    value: &str,
-    kind: Kind,
-    format: Format,
-    write: impl FnOnce(Cell<'_>) -> R,
-) -> Option<R> {
-    let unescaped: String;
-    let mut buf = String::new();
-    let cell = match value.as_bytes().first()? {
-        b'n' => Cell::Null,
-        b't' => Cell::Bool(true),
-        b'f' => Cell::Bool(false),
-        b'[' | b'{' => Cell::Text(value),
-        b'"' => {
-            // Only a text with an escape in it is copied.
-            let text = match serde_json::from_str(value) {
-                Ok(borrowed) => borrowed,
-                Err(_) => {
-                    unescaped = serde_json::from_str(value).ok()?;
-                    unescaped.as_str()
-                }
-            };
-            text_cell(text, kind, format, &mut buf)?
-        }
-        _ => number(value, kind)?,
-    };
-    Some(write(cell))
-}
-
-fn text_cell<'c>(
-    text: &'c str,
-    kind: Kind,
-    format: Format,
-    buf: &'c mut String,
-) -> Option<Cell<'c>> {
-    Some(match kind {
-        // An account may have its numbers put in quotes, and `nan` with them.
-        Kind::Integer | Kind::Digits | Kind::Float => number(text, kind)?,
-        Kind::Date if is_valid_date(text) => Cell::Date(text),
-        Kind::DateTime => {
-            let text = without_zero_fraction(text);
-            datetime(text, format, buf).map_or(Cell::Text(text), Cell::DateTime)
-        }
-        Kind::FixedString => Cell::Text(text.trim_end_matches('\0')),
-        _ => Cell::Text(text),
-    })
-}
-
-/// A `DateTime64` writes its fraction even when it is zero, and MySQL does not.
-fn without_zero_fraction(text: &str) -> &str {
-    match text.split_once('.') {
-        Some((whole, fraction)) if fraction.bytes().all(|digit| digit == b'0') => whole,
-        _ => text,
-    }
-}
-
-fn number(digits: &str, kind: Kind) -> Option<Cell<'_>> {
-    let float = || digits.parse().ok().map(Cell::Float);
-    match kind {
-        Kind::Digits => Some(Cell::Decimal(digits)),
-        Kind::Float => float(),
-        _ => {
-            let integer = digits.parse().map(Cell::Int);
-            let integer = integer.or_else(|_| digits.parse().map(Cell::UInt));
-            integer.ok().or_else(|| any_number(digits))
-        }
-    }
-}
-
-/// A `Dynamic` or a `Variant` may hold any number. The digits that a float would
-/// not give back are of a decimal, or of an integer of more than 64 bits.
-fn any_number(digits: &str) -> Option<Cell<'_>> {
-    let number: f64 = digits.parse().ok()?;
-    let is_float = digits.contains('e') || (digits.contains('.') && number.to_string() == digits);
-    Some(if is_float {
-        Cell::Float(number)
-    } else {
-        Cell::Decimal(digits)
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::executor::Sink;
+    use crate::EngineError;
+    use crate::executor::{Format, Sink};
+    use crate::http::rows::{Row, Rows};
     use crate::limits::Limits;
 
     #[test]
@@ -218,7 +91,7 @@ mod tests {
                 "SimpleAggregateFunction(groupUniqArrayArray(10, 2), Array(Float64))",
                 Kind::Other,
             ),
-            ("FixedString(4)", Kind::FixedString),
+            ("FixedString(4)", Kind::Padded('\0')),
             ("BFloat16", Kind::Float),
             ("Array(UInt8)", Kind::Other),
             ("IntervalDay", Kind::Other),
@@ -252,16 +125,10 @@ mod tests {
             max_rows: 10,
             max_bytes: 1 << 16,
         };
-        let mut writer = Sink::Buffer(format).writer(limits, ["c"])?;
-        assert!(writer.begin_row());
-        write_cells(
-            &format!("[{value}]"),
-            &[kind(type_name)],
-            format,
-            &mut writer,
-        )?;
-        assert!(writer.end_row());
-        let text = String::from_utf8(writer.finish().chunks.concat()).unwrap();
+        let kinds = vec![kind(type_name)];
+        let mut rows = Rows::new(&["c".to_owned()], kinds, limits, Sink::Buffer(format), None)?;
+        assert!(rows.write(&Row::Whole(format!("[{value}]").into()))?);
+        let text = String::from_utf8(rows.finish().output.chunks.concat()).unwrap();
         let (_, rows) = text.split_once("\"rows\":[[").unwrap_or(("", &text));
         Ok(rows
             .split_once("]],")

@@ -26,6 +26,7 @@ export interface Dialect {
   this: Units;
   back: Units;
   next: Units;
+  written_day: string;
   day_after: string;
   filter_day_after: string;
   filter_month: string;
@@ -33,6 +34,7 @@ export interface Dialect {
   text: string;
   asc: string;
   desc: string;
+  sorts_by_name: boolean;
   bins: string;
   sum: string;
   avg: string;

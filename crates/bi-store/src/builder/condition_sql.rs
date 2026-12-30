@@ -94,6 +94,10 @@ fn last_condition(d: &Dialect, column: &str, condition: &Condition) -> Condition
     ])
 }
 
+fn written_day(d: &Dialect, day: &str) -> String {
+    fill(d.written_day, &[("x", &quote_text(day))])
+}
+
 fn day_after(d: &Dialect, day: &str) -> String {
     let next = quote_text(&text::next_day(day));
     fill(d.day_after, &[("x", &quote_text(day)), ("next", &next)])
@@ -104,7 +108,7 @@ fn between_condition(d: &Dialect, column: &str, first: &str, second: &str) -> Co
     // carries no column type.
     if text::is_date(first) {
         return fixed(vec![
-            format!("{column} >= {}", quote_text(first)),
+            format!("{column} >= {}", written_day(d, first)),
             format!("{column} < {}", day_after(d, second)),
         ]);
     }
@@ -167,10 +171,10 @@ pub(super) fn condition_parts(
         Op::Lte => compare("<="),
         Op::Between => between_condition(d, column, first, value(condition, 1)),
         Op::On => fixed(vec![
-            format!("{column} >= {}", quote_text(first)),
+            format!("{column} >= {}", written_day(d, first)),
             format!("{column} < {}", day_after(d, first)),
         ]),
-        Op::Before => one(format!("{column} < {}", quote_text(first))),
+        Op::Before => one(format!("{column} < {}", written_day(d, first))),
         Op::After => one(format!("{column} >= {}", day_after(d, first))),
         Op::Last => last_condition(d, column, condition),
         Op::Filter | Op::FilterRange | Op::FilterMonth => filter_condition(d, column, condition),
