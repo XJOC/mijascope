@@ -51,6 +51,15 @@ describe('columnKind', () => {
     expect(types.map(columnKind)).toEqual(types.map(() => kind));
   });
 
+  it.each([
+    ['number', ['tinyint', 'integer', 'decimal', 'real', 'double']],
+    ['text', ['varchar', 'char']],
+    ['date', ['date', 'timestamp', 'timestamp with time zone']],
+    ['other', ['boolean', 'uuid', 'varbinary', 'time with time zone', 'array', 'map', 'row']],
+  ])('reads as %s what Trino names %s', (kind, types) => {
+    expect(types.map(columnKind)).toEqual(types.map(() => kind));
+  });
+
   it('splits by a text column where the database keeps names in one', () => {
     expect(isShortText(DIALECTS.mysql, 'VARCHAR')).toBe(true);
     // MySQL keeps notes in `text`. The others have one type for both.
@@ -58,6 +67,7 @@ describe('columnKind', () => {
     expect(isShortText(DIALECTS.postgres, 'text')).toBe(true);
     expect(isShortText(DIALECTS.sqlite, 'text')).toBe(true);
     expect(isShortText(DIALECTS.clickhouse, 'String')).toBe(true);
+    expect(isShortText(DIALECTS.trino, 'varchar')).toBe(true);
   });
 
   it('knows decimal columns', () => {

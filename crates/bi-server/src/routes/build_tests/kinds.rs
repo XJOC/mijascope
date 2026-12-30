@@ -11,10 +11,12 @@ use super::*;
 use crate::routes::build;
 
 /// Every kind but MySQL, with a database of it and the mark around its names.
-const OTHERS: [(&str, &str, char); 3] = [
+const OTHERS: [(&str, &str, char); 5] = [
     ("postgres", "public", '"'),
     ("sqlite", "main", '`'),
     ("clickhouse", "shop", '`'),
+    ("trino", "hive.shop", '"'),
+    ("presto", "hive.shop", '"'),
 ];
 
 /// A database of the kind given, on which the builders' role writes SQL too.
