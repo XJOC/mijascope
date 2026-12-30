@@ -118,8 +118,9 @@ async function follow(words) {
     }
 
     for (const [i, name] of NAMES.entries()) {
-      await page.getByRole('heading', { name }).first().waitFor();
-      await page.getByText(SEEN[i]).first().waitFor();
+      const card = page.getByRole('region', { name, exact: true });
+      // The line is a drawing under the card's name; the other three write their values.
+      await (i === 0 ? card.getByRole('img', { name }) : card.getByText(SEEN[i]).first()).waitFor();
     }
     const cards = await fetchBoard(page);
     if (cards.boards !== 1 || cards.cards !== 4) throw new Error(`expected one dashboard with four cards, found ${JSON.stringify(cards)}`);
