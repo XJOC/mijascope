@@ -1,0 +1,86 @@
+# Runs the commands of an article about measuring container memory, so that what
+# it prints is what the reader will see.
+name: memory-lesson
+on:
+  push:
+    branches: ['qa/memory-lesson']
+permissions: {}
+jobs:
+  lesson:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: The machine
+        run: |
+          uname -r; docker version --format '{{.Server.Version}}'; stat -fc %T /sys/fs/cgroup; free -m
+          docker info --format '{{.CgroupVersion}} {{.CgroupDriver}}'
+      - name: A limit on the group above
+        run: |
+          printf '[Slice]\nMemoryMax=1G\nMemorySwapMax=0\n' | sudo tee /run/systemd/system/small.slice
+          sudo systemctl daemon-reload && sudo systemctl start small.slice
+          cat /sys/fs/cgroup/small.slice/memory.max
+          look='cat /sys/fs/cgroup/memory.max; java -version 2>&1 | head -1; java -XX:+PrintFlagsFinal -version 2>/dev/null | grep -w MaxHeapSize'
+          for image in eclipse-temurin:17-jre eclipse-temurin:21-jre eclipse-temurin:25-jre; do
+            docker pull --quiet "$image"
+            echo "== limit on the group only"; docker run --rm --cgroup-parent small.slice "$image" sh -c "$look"
+            echo "== the same, with the host's cgroup namespace"; docker run --rm --cgroup-parent small.slice --cgroupns host "$image" sh -c "cat /proc/self/cgroup; $look" || true
+            echo "== limit on both"; docker run --rm --cgroup-parent small.slice --memory 1g "$image" sh -c "$look"
+          done
+          docker pull --quiet node:22-slim
+          heap='console.log(process.version, Math.round(require("v8").getHeapStatistics().heap_size_limit/2**20)+" MiB heap", process.constrainedMemory())'
+          docker run --rm --cgroup-parent small.slice node:22-slim node -e "$heap"
+          docker run --rm --cgroup-parent small.slice --memory 1g node:22-slim node -e "$heap"
+      - name: docker stats and what the processes hold
+        run: |
+          docker run --detach --quiet --name grafana grafana/grafana:13.4.1
+          cat > workers.py <<'PY'
+          import os, time
+          data = bytearray(b'x') * 200_000_000
+          for _ in range(9):
+              if os.fork() == 0:
+                  break
+          time.sleep(3600)
+          PY
+          docker run --detach --quiet --name workers -v "$PWD/workers.py:/workers.py:ro" python:3.13-slim python /workers.py
+          sleep 120
+          cat > held.sh <<'SH'
+          #!/bin/bash
+          # What the processes of one container hold. A page shared by several
+          # processes counts once.
+          group=/sys/fs/cgroup/system.slice/docker-$(docker inspect --format '{{.Id}}' "$1").scope
+          for process in $(cat "$group/cgroup.procs"); do
+            cat "/proc/$process/smaps_rollup"
+          done | awk '/^Pss:/ {pss += $2} /^Rss:/ {rss += $2} /^Pss_File:/ {file += $2}
+            END {printf "held %.0f MB, of which files %.0f MB. Rss added up: %.0f MB\n", pss * 1024 / 1e6, file * 1024 / 1e6, rss * 1024 / 1e6}'
+          SH
+          for name in grafana workers; do
+            echo "== $name"
+            docker stats --no-stream --format '{{.Name}} {{.MemUsage}}' "$name"
+            sudo bash held.sh "$name"
+            group=/sys/fs/cgroup/system.slice/docker-$(docker inspect --format '{{.Id}}' "$name").scope
+            cat "$group/memory.current"; grep -E '^(anon|file|file_mapped|active_file|inactive_file) ' "$group/memory.stat"; wc -l < "$group/cgroup.procs"
+          done
+      - name: Healthy, with a worker killed
+        run: |
+          cat > app.py <<'PY'
+          import http.server, multiprocessing
+
+          def work():
+              data = []
+              while True:
+                  data.append(bytearray(10_000_000))
+
+          if __name__ == '__main__':
+              multiprocessing.Process(target=work, daemon=True).start()
+              http.server.ThreadingHTTPServer(('', 8000), http.server.SimpleHTTPRequestHandler).serve_forever()
+          PY
+          docker run --detach --quiet --name app --memory 256m --memory-swap 256m -p 127.0.0.1:8000:8000 -v "$PWD/app.py:/app.py:ro" python:3.13-slim python /app.py
+          sleep 20
+          curl --silent --output /dev/null --write-out '%{http_code}\n' http://127.0.0.1:8000/
+          docker inspect --format 'status {{.State.Status}}, OOMKilled {{.State.OOMKilled}}, restarts {{.RestartCount}}' app
+          docker events --since 5m --until 0s --filter event=oom --format '{{.Type}} {{.Action}} {{.Actor.Attributes.name}}'
+          cat "/sys/fs/cgroup/system.slice/docker-$(docker inspect --format '{{.Id}}' app).scope/memory.events"
+          docker exec app cat /sys/fs/cgroup/memory.events
+          docker top app
+          echo "== the same with memory.oom.group"
+          docker logs app 2>&1 | tail -5
