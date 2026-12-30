@@ -45,7 +45,8 @@ const PLACES = [
   { col: 0, width: 12 }, { col: 12, width: 12 }, { col: 0, width: 12 }, { col: 12, width: 12 },
 ];
 const MIJASCOPE_HEIGHT = { scalar: 1, line: 2, bar: 2, pie: 3, table: 3 };
-const METABASE_HEIGHT = { scalar: 3, line: 6, bar: 6, pie: 9, table: 9 };
+// The table takes 11 so that all ten of its rows show without scrolling.
+const METABASE_HEIGHT = { scalar: 3, line: 6, bar: 6, pie: 9, table: 11 };
 const METABASE_ROW = { scalar: 0, line: 3, bar: 3, pie: 9, table: 9 };
 
 export const amountOf = index => ((100 + index * 25) / 100).toFixed(2);

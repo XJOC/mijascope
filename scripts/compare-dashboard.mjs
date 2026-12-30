@@ -255,10 +255,10 @@ function table(folders) {
   print('Whole runner (4 CPU, 16 GB, no limits)', visits.filter(row => row.server === 'whole'));
   print('Small server (1 CPU; MijaScope 1 GB, Metabase 2 GB)', [...visits.filter(row => row.server === 'small'), ...last]);
   console.log('\n### Where the time goes and what is transferred (medians of all jobs)\n');
-  console.log('| Server | Connection | Visit | Tool | n | done ms | first query sent ms | last query answered ms | bytes | requests | visits with problems |\n|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|');
+  console.log('| Server | Connection | Visit | Tool | n | done ms | all present, charts may still move, ms | first query sent ms | last query answered ms | bytes | requests | visits with problems |\n|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|');
   for (const [key, rows] of Map.groupBy(visits, row => `${row.server} | ${row.connection} | ${row.visit} | ${row.tool}`)) {
     const of = column => median(rows.map(row => Number(row[column])));
-    console.log(`| ${key} | ${rows.length} | ${of('done_ms')} | ${of('first_query_ms')} | ${of('last_query_ms')} | ${of('bytes')} | ${of('requests')} | ${rows.filter(row => row.problems).length} |`);
+    console.log(`| ${key} | ${rows.length} | ${of('done_ms')} | ${of('first_complete_ms')} | ${of('first_query_ms')} | ${of('last_query_ms')} | ${of('bytes')} | ${of('requests')} | ${rows.filter(row => row.problems).length} |`);
   }
   console.log('\n### Container after the visits on the small server\n\n| Job | Tool | Resident MiB after single visits | after five at once | State |\n|---|---|---:|---:|---|');
   for (const { job, mode, tools: measured } of facts) {
