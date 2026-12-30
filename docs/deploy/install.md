@@ -453,6 +453,7 @@ What to know about them:
 * **Filter values.** These servers read the values of a query only from its text. Mijhar writes each one as a quoted literal and then checks the finished query, so a value cannot become part of the SQL. The server's own query history shows the values.
 * **Queries that nobody waits for.** Mijhar tells the server to stop a query when its time is up, or when the person who asked has left.
 * **Dates and time zones.** A column with a time zone, as Iceberg and Delta tables have, is counted by the server's own zone, in charts and in filters alike. The server's zone is the one it was started with.
+* **A column named like its table.** When an answer shows the column `city` of a table that is called `city` too, these servers do not sort it by another column of that table, unless the answer shows that one as well. Add it to the columns of the question.
 * **Dates in your own SQL.** These servers do not compare a date with a text: write `DATE '2026-01-31'`. A date filter of Mijhar already is one.
 * **Names in Arabic.** They are read in quotes only: `SELECT "المبلغ" FROM orders`. The question builder writes the quotes itself. The names of the catalog and the schema may hold no letters but the English ones.
 * **SQL that these servers read and Mijhar refuses.** Its SQL check does not know every form they have, such as `MATCH_RECOGNIZE`, `FOR VERSION AS OF`, `ipaddress '10.0.0.1'` (write `CAST('10.0.0.1' AS ipaddress)`) and `VALUES 1, 2` (write `VALUES (1), (2)`). A column named `limit` or `offset` needs quotes.
