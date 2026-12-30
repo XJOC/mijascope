@@ -51,6 +51,7 @@ nav.row, footer.row { gap: clamp(20px, 2.5vw, 40px); }
 .brand svg { width: 2rem; height: 2rem; }
 .pupil { fill: var(--accent); }
 nav a, footer a:not(.brand) { color: var(--body); }
+nav a, .views button { min-width: 44px; justify-content: center; }
 header a:hover, footer a:hover, #theme:hover { color: var(--link); }
 nav a svg, .link svg { width: 1rem; height: 1rem; }
 .tools { gap: var(--s); }
@@ -130,7 +131,7 @@ h2:lang(ar) { line-height: 1.45; }
 figcaption { margin-block: var(--l) var(--xl); }
 figcaption p { max-width: 70ch; text-wrap: pretty; }
 p:not(.lead) { font-size: var(--copy); }
-.link, .install p a { color: var(--link); }
+.link { color: var(--link); }
 .link:hover, .install p a:hover { text-decoration: underline; text-underline-offset: var(--xs); }
 .link { width: fit-content; }
 #full { display: block; border-radius: var(--radius); }
@@ -153,7 +154,7 @@ main.article h1:lang(ar) { line-height: 1.35; }
 .article > p + p { margin-block-start: var(--l); }
 .article > :is(ul, ol) { display: grid; gap: var(--m); padding-inline-start: 1.25em; margin-block: var(--l); }
 .article strong { color: var(--ink); font-weight: 600; }
-.article > :is(p, ul, ol) a { color: var(--link); text-decoration: underline; text-underline-offset: var(--xs); }
+:is(.article > :is(p, ul, ol), .measured p, .install p) a { color: var(--link); text-decoration: underline; text-underline-offset: var(--xs); }
 .article > :is(p, ul, ol) a:hover { color: var(--ink); }
 .article .measured { border: 0; padding: 0; }
 .shot { display: block; max-width: 60rem; margin-block: var(--xl); }

@@ -4,9 +4,9 @@
 
 ## الرسالة
 
-> **Your company's numbers, without the wait.** Connect your database, build a dashboard, and share it with your whole team. MijaScope is free and open source, and a $5-a-month server is enough to run it.
+> **Your company's numbers, without the wait.** Connect your database, build a dashboard, and share it with your whole team. MijaScope is a free, open-source dashboard tool, and a server at $5 a month is enough to start.
 
-> **أرقام شركتك بلا انتظار.** اربط قاعدة بياناتك، وابنِ لوحتك، وشاركها مع من تشاء من فريقك. مِجهَر مجاني ومفتوح المصدر، ويكفي لتشغيله خادم بخمسة دولارات في الشهر.
+> **أرقام شركتك بلا انتظار.** اربط قاعدة بياناتك، وابنِ لوحتك، وشاركها مع من تشاء من فريقك. مِجهَر أداة لوحات مجانية مفتوحة المصدر، ويكفيك للبدء خادم بخمسة دولارات في الشهر.
 
 غيّرناها في ٣٠ ديسمبر بملاحظة المالك: كانت «لوحات بياناتك في 18 ميجا»، ولا يفهمها من لم يجرّب أداة مثل Metabase. نبدأ بما يكسبه القارئ، ثم نقول إنه مجاني وخفيف، ونذكر Metabase بعد ذلك لمن يعرفه.
 
