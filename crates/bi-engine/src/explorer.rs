@@ -11,6 +11,7 @@ use crate::executor::{self, Execution, Fetched, Format, Sink};
 use crate::limits::QueryLimiter;
 use crate::source::{ProjectSource, SourceKind, Sources};
 use crate::template::{BindValue, Rendered};
+use crate::trino;
 
 pub mod selected;
 
@@ -18,6 +19,8 @@ pub mod selected;
 mod clickhouse_tests;
 #[cfg(test)]
 mod selected_tests;
+#[cfg(test)]
+mod trino_tests;
 
 /// The project's tables and views, sorted by name.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -293,11 +296,11 @@ fn build(
     let columns = match kind {
         // `*` leaves out the columns that are computed when read, and an
         // account that may read some columns of a table cannot ask for `*`.
-        SourceKind::ClickHouse => {
+        SourceKind::ClickHouse | SourceKind::Trino | SourceKind::Presto => {
             let names = table.columns.iter().map(|column| quote(&column.name, kind));
             names.collect::<Vec<_>>().join(", ")
         }
-        _ => "*".to_owned(),
+        SourceKind::MySql | SourceKind::Postgres | SourceKind::Sqlite => "*".to_owned(),
     };
     let sql = format!("SELECT {columns} FROM {}", quote(&table.name, kind));
     complete(sql, table, query, limit, offset, kind)
@@ -315,62 +318,83 @@ fn complete(
     let mut keyword = " WHERE ";
     if let Some(search) = query.search.filter(|search| !search.text.is_empty()) {
         let column = column(table, search.column)?;
-        let name = quote(&column.name, kind);
-        // `!` and not the default `\`, whose meaning depends on the server's
-        // settings. Only ClickHouse knows no other than `\`.
-        let escape = match kind {
-            SourceKind::ClickHouse => '\\',
-            _ => '!',
-        };
-        let pattern = format!("%{}%", escape_like(search.text, escape));
-        let marker = bind(BindValue::Text(pattern), kind, &mut binds);
-        // MySQL compares case-insensitively by collation; PostgreSQL and
-        // ClickHouse need `ILIKE`, and a cast, since it takes only text.
-        // SQLite's `LIKE` ignores the case of ASCII letters and turns a number
-        // into text itself.
-        let condition = match kind {
-            SourceKind::MySql | SourceKind::Sqlite => format!("{name} LIKE {marker} ESCAPE '!'"),
-            SourceKind::Postgres => format!("CAST({name} AS text) ILIKE {marker} ESCAPE '!'"),
-            // As JSON it keeps the last zeros of `47.10`, which the page draws.
-            SourceKind::ClickHouse if column.data_type == "Decimal" => {
-                format!("toJSONString({name}) ILIKE {marker}")
-            }
-            SourceKind::ClickHouse => format!("toString({name}) ILIKE {marker}"),
-        };
         sql.push_str(keyword);
-        sql.push_str(&condition);
+        sql.push_str(&found(column, search.text, kind, &mut binds));
         keyword = " AND ";
     }
     if let Some(filter) = query.filter {
         let column = column(table, filter.column)?;
-        let name = quote(&column.name, kind);
-        let marker = bind(BindValue::Text(filter.value.to_owned()), kind, &mut binds);
-        match kind {
-            // SQLite gives the bound text the column's own affinity, so a number
-            // column compares it as the number, and ClickHouse reads a value
-            // as the type of the column it is compared with.
-            SourceKind::MySql | SourceKind::Sqlite | SourceKind::ClickHouse => {
-                sql.push_str(&format!("{keyword}{name} = {marker}"));
-            }
-            // A text value does not compare with a number or a date column
-            // in PostgreSQL, so the bound text is cast to the column's own
-            // type, which the server's catalog spelled. The column stays bare
-            // on its side, so an index on it still serves the lookup.
-            SourceKind::Postgres => sql.push_str(&format!(
-                "{keyword}{name} = CAST({marker} AS {})",
-                column.data_type
-            )),
-        }
+        sql.push_str(keyword);
+        sql.push_str(&equal(column, filter.value, kind, &mut binds));
     }
     order_by(&mut sql, table, query.sort, kind)?;
     let limit = BindValue::Int(i64::try_from(limit).unwrap_or(i64::MAX));
-    let limit = bind(limit, kind, &mut binds);
-    sql.push_str(&format!(" LIMIT {limit}"));
-    if let Some(offset) = offset {
-        let offset = bind(BindValue::Int(offset), kind, &mut binds);
-        sql.push_str(&format!(" OFFSET {offset}"));
+    let limit = format!(" LIMIT {}", bind(limit, kind, &mut binds));
+    let offset = offset.map(|offset| bind(BindValue::Int(offset), kind, &mut binds));
+    let offset = offset.map_or_else(String::new, |offset| format!(" OFFSET {offset}"));
+    // Trino and Presto take the offset first alone, and MySQL last alone.
+    if kind.is_trino() {
+        sql.push_str(&offset);
+        sql.push_str(&limit);
+    } else {
+        sql.push_str(&limit);
+        sql.push_str(&offset);
     }
     Ok(Rendered { sql, binds })
+}
+
+/// Whether the text of `column` holds `text` anywhere, in any letter case.
+fn found(column: &Column, text: &str, kind: SourceKind, binds: &mut Vec<BindValue>) -> String {
+    let name = quote(&column.name, kind);
+    // `!` and not the default `\`, whose meaning depends on the server's
+    // settings. Only ClickHouse knows no other than `\`.
+    let escape = match kind {
+        SourceKind::ClickHouse => '\\',
+        _ => '!',
+    };
+    let pattern = format!("%{}%", escape_like(text, escape));
+    let marker = bind(BindValue::Text(pattern), kind, binds);
+    // MySQL compares case-insensitively by collation; PostgreSQL and
+    // ClickHouse need `ILIKE`, and a cast, since it takes only text.
+    // SQLite's `LIKE` ignores the case of ASCII letters and turns a number
+    // into text itself. Trino and Presto have no `ILIKE`.
+    match kind {
+        SourceKind::MySql | SourceKind::Sqlite => format!("{name} LIKE {marker} ESCAPE '!'"),
+        SourceKind::Postgres => format!("CAST({name} AS text) ILIKE {marker} ESCAPE '!'"),
+        // As JSON it keeps the last zeros of `47.10`, which the page draws.
+        SourceKind::ClickHouse if column.data_type == "Decimal" => {
+            format!("toJSONString({name}) ILIKE {marker}")
+        }
+        SourceKind::ClickHouse => format!("toString({name}) ILIKE {marker}"),
+        SourceKind::Trino | SourceKind::Presto => {
+            let text = trino::dialect::text_of(&name, &column.data_type);
+            format!("lower({text}) LIKE lower({marker}) ESCAPE '!'")
+        }
+    }
+}
+
+/// Whether `column` holds `value` and nothing else.
+fn equal(column: &Column, value: &str, kind: SourceKind, binds: &mut Vec<BindValue>) -> String {
+    let name = quote(&column.name, kind);
+    let marker = bind(BindValue::Text(value.to_owned()), kind, binds);
+    match kind {
+        // SQLite gives the bound text the column's own affinity, so a number
+        // column compares it as the number, and ClickHouse reads a value
+        // as the type of the column it is compared with.
+        SourceKind::MySql | SourceKind::Sqlite | SourceKind::ClickHouse => {
+            format!("{name} = {marker}")
+        }
+        // A text value does not compare with a number or a date column
+        // in PostgreSQL, so the bound text is cast to the column's own
+        // type, which the server's catalog spelled. The column stays bare
+        // on its side, so an index on it still serves the lookup.
+        SourceKind::Postgres => format!("{name} = CAST({marker} AS {})", column.data_type),
+        // Nor in these, whose tables have no index to serve one.
+        SourceKind::Trino | SourceKind::Presto => {
+            let text = trino::dialect::text_of(&name, &column.data_type);
+            format!("{text} = {marker}")
+        }
+    }
 }
 
 /// The user's column first, then the primary key, so rows with equal values

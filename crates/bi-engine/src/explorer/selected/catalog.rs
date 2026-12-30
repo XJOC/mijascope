@@ -52,6 +52,8 @@ mod tests {
             SourceKind::Postgres,
             SourceKind::Sqlite,
             SourceKind::ClickHouse,
+            SourceKind::Trino,
+            SourceKind::Presto,
         ] {
             let project = ProjectSource {
                 id: 1,

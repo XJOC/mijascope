@@ -273,6 +273,7 @@ mod tests {
             SourceKind::Postgres,
             SourceKind::Sqlite,
             SourceKind::ClickHouse,
+            SourceKind::Trino,
         ] {
             for value in [
                 "paid",
@@ -287,6 +288,7 @@ mod tests {
                 "SAR  ",
                 "2024-05-06T07:08:09",
                 "2024-05-06T07:08:09Z",
+                "2024-05-06 07:08:09 Asia/Riyadh",
                 "10.0.0.1",
             ] {
                 let mark = [by("a", value), by("b", value)].concat();

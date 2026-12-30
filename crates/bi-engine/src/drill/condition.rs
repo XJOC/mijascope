@@ -12,6 +12,7 @@ use crate::source::SourceKind;
 use crate::template::{BindValue, is_valid_date};
 
 mod clickhouse;
+mod trino;
 
 /// `column` is quoted already. Each marker written adds one value to `binds`.
 pub(super) fn condition(
@@ -26,6 +27,7 @@ pub(super) fn condition(
         SourceKind::Postgres => postgres(column, value, bind),
         SourceKind::Sqlite => sqlite(column, value, bind),
         SourceKind::ClickHouse => clickhouse::condition(column, value, bind),
+        SourceKind::Trino | SourceKind::Presto => trino::condition(column, value, bind),
     }
 }
 

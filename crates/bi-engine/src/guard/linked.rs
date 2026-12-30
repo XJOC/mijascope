@@ -33,12 +33,16 @@ pub fn linked_filters(
     let child = source(child_sql, project_db, kind)?;
     let same_table = match kind {
         SourceKind::Sqlite => parent.table.eq_ignore_ascii_case(&child.table),
-        SourceKind::MySql | SourceKind::Postgres | SourceKind::ClickHouse => {
-            parent.table == child.table
-        }
+        SourceKind::MySql
+        | SourceKind::Postgres
+        | SourceKind::ClickHouse
+        | SourceKind::Trino
+        | SourceKind::Presto => parent.table == child.table,
     };
     let same_key = match kind {
-        SourceKind::Postgres | SourceKind::ClickHouse => parent.key == child.key,
+        SourceKind::Postgres | SourceKind::ClickHouse | SourceKind::Trino | SourceKind::Presto => {
+            parent.key == child.key
+        }
         SourceKind::MySql => parent.key.to_lowercase() == child.key.to_lowercase(),
         SourceKind::Sqlite => parent.key.eq_ignore_ascii_case(&child.key),
     };
@@ -69,7 +73,11 @@ impl Source {
             .label
             .as_ref()
             .map_or_else(String::new, |name| format!(", {}", quote(name, kind)));
-        let parent = quote(parent, kind);
+        let mut parent = quote(parent, kind);
+        if kind.is_trino() {
+            // A text is not compared with a number there.
+            parent = format!("CAST({parent} AS varchar)");
+        }
         let bind = "{{parent}}";
         format!(
             "SELECT DISTINCT {key}{label} FROM {table} WHERE {key} IS NOT NULL \
@@ -135,7 +143,7 @@ fn identifier(id: &Ident, kind: SourceKind) -> Result<String, EngineError> {
     let valid_style = match (kind, id.quote_style) {
         (_, None) => !name.starts_with(['@', '$', ':', '?']),
         (SourceKind::MySql, Some('`'))
-        | (SourceKind::Postgres, Some('"'))
+        | (SourceKind::Postgres | SourceKind::Trino | SourceKind::Presto, Some('"'))
         | (SourceKind::Sqlite, Some('"' | '`' | '['))
         | (SourceKind::ClickHouse, Some('"' | '`')) => true,
         _ => false,
@@ -153,6 +161,8 @@ fn identifier(id: &Ident, kind: SourceKind) -> Result<String, EngineError> {
         // different spellings can resolve to the same key.
         SourceKind::Postgres if name.len() > 63 => Err(SqlUnsupported),
         SourceKind::Postgres => Ok(postgres::dialect::folded(id)),
+        // Their catalogs keep every name in small letters, one in quotes too.
+        SourceKind::Trino | SourceKind::Presto => Ok(name.to_lowercase()),
         SourceKind::MySql | SourceKind::Sqlite | SourceKind::ClickHouse => Ok(name.to_owned()),
     }
 }

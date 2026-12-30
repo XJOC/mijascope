@@ -21,6 +21,7 @@ mod postgres;
 pub mod source;
 mod sqlite;
 pub mod template;
+mod trino;
 pub mod xlsx;
 
 pub use error::EngineError;

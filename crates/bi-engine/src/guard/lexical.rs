@@ -6,7 +6,7 @@
 
 use sqlparser::tokenizer::{Token, TokenWithSpan, Whitespace};
 
-use super::clickhouse;
+use super::{clickhouse, trino};
 use crate::EngineError;
 use crate::mysql;
 use crate::source::SourceKind;
@@ -23,6 +23,7 @@ pub(super) fn check(sql: &str, kind: SourceKind) -> Result<(), EngineError> {
         SourceKind::Postgres => check_postgres_code,
         SourceKind::Sqlite => check_sqlite_code,
         SourceKind::ClickHouse => clickhouse::check_code,
+        SourceKind::Trino | SourceKind::Presto => trino::check_code,
     };
     let mut i = 0;
     while let Some(rest) = sql.get(i..).filter(|rest| !rest.is_empty()) {
@@ -31,7 +32,10 @@ pub(super) fn check(sql: &str, kind: SourceKind) -> Result<(), EngineError> {
             match kind {
                 SourceKind::MySql => check_comment(text)?,
                 SourceKind::ClickHouse => clickhouse::check_quoted(text)?,
-                SourceKind::Postgres | SourceKind::Sqlite => {}
+                SourceKind::Postgres
+                | SourceKind::Sqlite
+                | SourceKind::Trino
+                | SourceKind::Presto => {}
             }
             end
         } else {
@@ -197,6 +201,13 @@ fn check_variable(text: &str) -> Result<(), EngineError> {
 fn split_word(text: &str) -> (&str, &str) {
     let end = text.bytes().position(|byte| !is_identifier_byte(byte));
     text.split_at(end.unwrap_or(text.len()))
+}
+
+/// How long the word is that `text` begins with, for the servers whose words
+/// are made of ASCII letters, digits and `_` alone.
+pub(super) fn word_length(text: &str) -> usize {
+    let is_in_word = |byte: &u8| byte.is_ascii_alphanumeric() || *byte == b'_';
+    text.bytes().take_while(|byte| is_in_word(byte)).count()
 }
 
 #[cfg(test)]

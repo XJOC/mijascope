@@ -18,9 +18,11 @@ use crate::EngineError;
 /// that the server is closing.
 const MAX_IDLE: Duration = Duration::from_secs(2);
 
-/// The ports a server takes TLS on. The connection's fields have no other
-/// place to say it.
-const TLS_PORTS: [u16; 2] = [443, 8443];
+/// Whether a server takes TLS on this port. The connection's fields have no
+/// other place to say it.
+pub(crate) fn is_tls_port(port: u16) -> bool {
+    matches!(port, 443 | 8443)
+}
 
 /// Where a server is, and the account for it. It has no `Debug`, since it
 /// holds the password.
@@ -60,11 +62,7 @@ impl Address {
         user: &str,
         password: Option<&str>,
     ) -> Result<Self, EngineError> {
-        let scheme = if TLS_PORTS.contains(&port) {
-            "https"
-        } else {
-            "http"
-        };
+        let scheme = if is_tls_port(port) { "https" } else { "http" };
         // An IPv6 address stands in brackets in a URL, and not in the field.
         let host = match host.parse::<IpAddr>() {
             Ok(IpAddr::V6(address)) => Cow::Owned(format!("[{address}]")),

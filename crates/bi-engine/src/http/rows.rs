@@ -12,7 +12,7 @@ use serde_json::value::RawValue;
 use crate::EngineError;
 use crate::executor::{Fetched, Format, Sink, Writer};
 use crate::limits::{Cell, Limits};
-use crate::moment::datetime;
+use crate::moment::{datetime, without_zero_fraction, zoned};
 use crate::template::is_valid_date;
 
 /// What a column holds. Each engine reads it from the names of its own types.
@@ -25,6 +25,12 @@ pub(crate) enum Kind {
     Float,
     Date,
     DateTime,
+    /// A time with its zone after it.
+    Zoned,
+    /// A time of day.
+    Time,
+    /// A list or an object. Presto sends it as a text that is laid out in lines.
+    Nested,
     /// A text that is filled up to its size with this character.
     Padded(char),
     /// Text, a nested value, and any type newer than the engine's table.
@@ -161,17 +167,46 @@ fn text_cell<'c>(
             let text = without_zero_fraction(text);
             datetime(text, format, buf).map_or(Cell::Text(text), Cell::DateTime)
         }
+        Kind::Zoned => Cell::Text(zoned(text, format, buf)),
+        Kind::Time => Cell::Text(without_zero_fraction(text)),
+        Kind::Nested => Cell::Text(in_one_line(text, buf)),
         Kind::Padded(filler) => Cell::Text(text.trim_end_matches(filler)),
         Kind::Date | Kind::Other => Cell::Text(text),
     })
 }
 
-/// These engines write the fraction of a time even when it is zero, and MySQL
-/// does not.
-fn without_zero_fraction(text: &str) -> &str {
-    match text.split_once('.') {
-        Some((whole, fraction)) if fraction.bytes().all(|digit| digit == b'0') => whole,
-        _ => text,
+/// A JSON text without the blanks between its parts.
+fn in_one_line<'c>(text: &str, buf: &'c mut String) -> &'c str {
+    let mut place = Place::default();
+    for c in text.chars() {
+        if place.in_text || !c.is_ascii_whitespace() {
+            buf.push(c);
+        }
+        place.pass(c);
+    }
+    buf
+}
+
+/// Where in a JSON text the reading stands.
+#[derive(Default)]
+pub(crate) struct Place {
+    /// How many lists and objects are open.
+    pub(crate) depth: usize,
+    in_text: bool,
+    is_escaped: bool,
+}
+
+impl Place {
+    pub(crate) fn pass(&mut self, c: char) {
+        match c {
+            _ if self.is_escaped => self.is_escaped = false,
+            '\\' => self.is_escaped = self.in_text,
+            '"' => self.in_text = !self.in_text,
+            _ if self.in_text => {}
+            '[' | '{' => self.depth += 1,
+            ']' | '}' => self.depth = self.depth.saturating_sub(1),
+            _ => {}
+        }
     }
 }
 

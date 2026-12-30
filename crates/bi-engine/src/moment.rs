@@ -27,6 +27,41 @@ pub(crate) fn datetime<'c>(text: &'c str, format: Format, buf: &'c mut String) -
     Some(buf)
 }
 
+/// A time with its zone after a blank, spelled as PostgreSQL's are: `Z` for UTC
+/// in JSON, which a browser reads, and an offset right behind the time. A zone
+/// with a name keeps it, since its offset changes in the year.
+pub(crate) fn zoned<'c>(text: &'c str, format: Format, buf: &'c mut String) -> &'c str {
+    let mut spelled = String::new();
+    let Some((time, zone)) = text.rsplit_once(' ') else {
+        return text;
+    };
+    let time = without_zero_fraction(time);
+    let Some(iso) = datetime(time, format, &mut spelled) else {
+        return text;
+    };
+    let (time, zone) = match (zone, format) {
+        ("UTC", Format::Json) => (iso, "Z"),
+        ("UTC", Format::Csv) => (iso, "+00"),
+        (zone, _) if zone.starts_with(['+', '-']) => (iso, zone),
+        (zone, _) => {
+            buf.push_str(time);
+            (" ", zone)
+        }
+    };
+    buf.push_str(time);
+    buf.push_str(zone);
+    buf
+}
+
+/// Some engines write the fraction of a time even when it is zero, and MySQL
+/// does not.
+pub(crate) fn without_zero_fraction(text: &str) -> &str {
+    match text.split_once('.') {
+        Some((whole, fraction)) if fraction.bytes().all(|digit| digit == b'0') => whole,
+        _ => text,
+    }
+}
+
 /// `HH:MM[:SS[.f]]` with a real hour, minute and second.
 pub(crate) fn is_time(text: &str) -> bool {
     let two = |part: Option<&str>, most: u32| {
@@ -83,6 +118,37 @@ mod tests {
             spelled("2024-05-06 07:08:09.123456789", Format::Csv).as_deref(),
             Some("2024-05-06 07:08:09.123456789")
         );
+    }
+
+    #[test]
+    fn a_time_with_a_zone_is_spelled_as_an_instant_unless_the_zone_has_a_name() {
+        for (text, as_json, as_csv) in [
+            (
+                "2024-05-06 07:08:09.000 UTC",
+                "2024-05-06T07:08:09Z",
+                "2024-05-06 07:08:09+00",
+            ),
+            (
+                "2024-05-06 07:08:09.123456 +03:00",
+                "2024-05-06T07:08:09.123456+03:00",
+                "2024-05-06 07:08:09.123456+03:00",
+            ),
+            (
+                "2024-05-06 07:08:09.000 Asia/Riyadh",
+                "2024-05-06 07:08:09 Asia/Riyadh",
+                "2024-05-06 07:08:09 Asia/Riyadh",
+            ),
+            (
+                "+12024-05-06 07:08:09 UTC",
+                "+12024-05-06 07:08:09 UTC",
+                "+12024-05-06 07:08:09 UTC",
+            ),
+            ("never", "never", "never"),
+        ] {
+            for (format, expected) in [(Format::Json, as_json), (Format::Csv, as_csv)] {
+                assert_eq!(zoned(text, format, &mut String::new()), expected);
+            }
+        }
     }
 
     #[test]

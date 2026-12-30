@@ -19,11 +19,14 @@ live-clickhouse = []
 [dependencies]
 futures-util.workspace = true
 libsqlite3-sys.workspace = true
-# ClickHouse is read over HTTP: the client that `bi-server` has already.
+# ClickHouse, Trino and Presto are read over HTTP: the client that `bi-server`
+# has already.
 reqwest.workspace = true
 rust_xlsxwriter.workspace = true
-# One row of a ClickHouse answer. `raw_value` lends each value of it as the
-# text it is, so a decimal keeps its digits and nothing is copied.
+# What stands around the rows of an answer of Trino.
+serde.workspace = true
+# One row of an answer in JSON. `raw_value` lends each value of it as the text
+# it is, so a decimal keeps its digits and nothing is copied.
 serde_json = { workspace = true, features = ["raw_value"] }
 sqlparser = { workspace = true, features = ["visitor"] }
 # DECIMAL and JSON are read as the text the server sends, so the
@@ -34,5 +37,4 @@ tokio.workspace = true
 tracing.workspace = true
 
 [dev-dependencies]
-serde.workspace = true
 tempfile.workspace = true

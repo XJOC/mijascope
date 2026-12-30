@@ -1,6 +1,6 @@
 use super::{check, check_for, linked_filters};
 use crate::EngineError;
-use crate::source::SourceKind::{MySql, Postgres, Sqlite};
+use crate::source::SourceKind::{MySql, Postgres, Sqlite, Trino};
 use crate::template::{BindValue, VarKind, Variable, render_for};
 
 const DB: &str = "demo";
@@ -92,6 +92,30 @@ fn filters_before_ordering_with_one_text_bind_in_each_dialect() {
         );
         assert_eq!(check_for(&out.sql, DB, kind), Ok(()));
     }
+}
+
+/// The key may be a number, which these servers compare with no text, and their
+/// catalogs keep every name in small letters.
+#[test]
+fn trino_compares_the_text_of_the_parent_and_keeps_names_in_small_letters() {
+    let db = "hive.demo";
+    let regions = REGIONS.replace("region_id", "\"Region_ID\"");
+    let pair = linked_filters(&regions, &CITIES.to_uppercase(), db, Trino).unwrap();
+    assert_eq!(pair.table, "branches");
+    assert_eq!(pair.parent_key, "region_id");
+    assert_eq!(pair.child_key, "city_id");
+    let values = ["west' OR 1=1 -- {{parent}}".to_owned()];
+    let out = render_for(&pair.child_sql, &[parent(&values)], Trino).unwrap();
+    assert_eq!(out.binds, []);
+    assert_eq!(
+        out.sql,
+        "SELECT DISTINCT \"city_id\" FROM \"branches\" WHERE \"city_id\" IS NOT NULL \
+         AND CAST(\"region_id\" AS varchar) =  'west'' OR 1=1 -- {{parent}}'  \
+         ORDER BY \"city_id\""
+    );
+    assert_eq!(check_for(&out.sql, db, Trino), Ok(()));
+    let same = REGIONS.replace("region_id", "\"REGION_ID\"");
+    assert!(linked_filters(REGIONS, &same, db, Trino).is_err());
 }
 
 #[tokio::test]

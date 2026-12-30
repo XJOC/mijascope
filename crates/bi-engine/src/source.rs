@@ -17,10 +17,10 @@ use tokio::time::Instant;
 use crate::EngineError;
 use crate::executor::{Fetched, Sink};
 use crate::explorer::Catalog;
-use crate::http::Address;
+use crate::http::{self, Address};
 use crate::limits::Limits;
 use crate::template::Rendered;
-use crate::{clickhouse, mysql, postgres, sqlite};
+use crate::{clickhouse, mysql, postgres, sqlite, trino};
 
 /// Engines a project can use. A variant is added when its engine is built.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -29,6 +29,9 @@ pub enum SourceKind {
     Postgres,
     Sqlite,
     ClickHouse,
+    /// Starburst too, which is Trino with more around it.
+    Trino,
+    Presto,
 }
 
 impl SourceKind {
@@ -40,6 +43,8 @@ impl SourceKind {
             "postgres" => Ok(Self::Postgres),
             "sqlite" => Ok(Self::Sqlite),
             "clickhouse" => Ok(Self::ClickHouse),
+            "trino" => Ok(Self::Trino),
+            "presto" => Ok(Self::Presto),
             _ => Err(EngineError::SourceKindUnsupported),
         }
     }
@@ -50,8 +55,37 @@ impl SourceKind {
     pub fn numeric_bool(self) -> bool {
         match self {
             Self::MySql | Self::Sqlite => true,
-            Self::Postgres | Self::ClickHouse => false,
+            Self::Postgres | Self::ClickHouse | Self::Trino | Self::Presto => false,
         }
+    }
+
+    /// Whether `db_name` can name what a project's queries read. The database
+    /// of a SQLite file is called `main`, and Trino and Presto keep their
+    /// schemas in catalogs.
+    pub fn takes_db_name(self, db_name: &str) -> bool {
+        match self {
+            Self::MySql | Self::Postgres | Self::ClickHouse => true,
+            Self::Sqlite => db_name == "main",
+            Self::Trino | Self::Presto => trino::dialect::place(db_name).is_some(),
+        }
+    }
+
+    /// Whether a server can be asked under this name. Trino and Presto read it
+    /// from a header, which holds no other letters.
+    pub fn takes_user(self, user: &str) -> bool {
+        !self.is_trino() || user.bytes().all(|byte| matches!(byte, b' '..=b'~'))
+    }
+
+    /// Whether a server on this port may be told a password. Without TLS Trino
+    /// refuses one, and Presto takes one that anyone on the way could read.
+    /// Both then go by the user's name alone.
+    pub fn takes_password(self, port: u16) -> bool {
+        !self.is_trino() || http::is_tls_port(port)
+    }
+
+    /// Presto was Trino once, and the two still read one SQL.
+    pub(crate) fn is_trino(self) -> bool {
+        matches!(self, Self::Trino | Self::Presto)
     }
 }
 
@@ -64,7 +98,8 @@ pub struct ProjectSource {
     pub connection: Connection,
     /// The only database the project's queries may name. For PostgreSQL the
     /// connection URL names the database, so this is the only schema. SQLite
-    /// has the one file, whose own name is `main`.
+    /// has the one file, whose own name is `main`. Trino and Presto keep their
+    /// schemas in catalogs, so this is `catalog.schema`.
     pub db_name: String,
     pub max_connections: u32,
     pub limits: Limits,
@@ -95,7 +130,8 @@ pub enum Connection {
     EnvUrl(String),
     /// The fields are used one by one, never joined into a URL, so a password
     /// with `@` or `/` works and no string holds it with the rest. A missing
-    /// password means the project is not configured yet.
+    /// password means the project is not configured yet, except on Trino and
+    /// Presto, which may know who asks by the name alone.
     Fields {
         host: String,
         port: u16,
@@ -111,6 +147,7 @@ pub(crate) enum Pool {
     Postgres(PgPool),
     Sqlite(SqlitePool),
     ClickHouse(clickhouse::session::Client),
+    Trino(trino::session::Client),
 }
 
 impl Pool {
@@ -138,6 +175,9 @@ impl Pool {
             Self::ClickHouse(client) => {
                 clickhouse::read::read(client, rendered, limits, sink, page_rows, deadline).await
             }
+            Self::Trino(client) => {
+                trino::read::read(client, rendered, limits, sink, page_rows, deadline).await
+            }
         }
     }
 
@@ -147,6 +187,7 @@ impl Pool {
             Self::Postgres(pool) => postgres::catalog::load(pool, db_name, deadline).await,
             Self::Sqlite(pool) => sqlite::catalog::load(pool, deadline).await,
             Self::ClickHouse(client) => clickhouse::catalog::load(client, db_name, deadline).await,
+            Self::Trino(client) => trino::catalog::load(client, db_name, deadline).await,
         }
     }
 
@@ -156,6 +197,7 @@ impl Pool {
             Self::Postgres(pool) => pool.close().await,
             Self::Sqlite(pool) => pool.close().await,
             Self::ClickHouse(client) => client.close(),
+            Self::Trino(client) => client.close(),
         }
     }
 }
@@ -342,6 +384,27 @@ fn open(project: &ProjectSource) -> Result<Pool, EngineError> {
             project.max_connections,
             project.query_timeout,
         )?)),
+        SourceKind::Trino | SourceKind::Presto => {
+            let address = match &project.connection {
+                Connection::EnvUrl(key) => Address::from_url(&env_url(project, key)?),
+                Connection::Fields {
+                    host,
+                    port,
+                    user,
+                    password,
+                } => {
+                    let password = password.as_ref().map(|password| password.0.as_str());
+                    Address::from_fields(host, *port, user, password)
+                }
+            };
+            Ok(Pool::Trino(trino::session::Client::new(
+                address?,
+                project.kind,
+                &project.db_name,
+                project.max_connections,
+                project.query_timeout,
+            )?))
+        }
     }
 }
 
@@ -424,11 +487,53 @@ mod tests {
             SourceKind::from_name("clickhouse"),
             Ok(SourceKind::ClickHouse)
         );
-        for kind in ["SQLite", "sqlite3", "MYSQL", "Postgres", "ClickHouse", ""] {
+        assert_eq!(SourceKind::from_name("trino"), Ok(SourceKind::Trino));
+        assert_eq!(SourceKind::from_name("presto"), Ok(SourceKind::Presto));
+        for kind in [
+            "SQLite",
+            "sqlite3",
+            "MYSQL",
+            "Postgres",
+            "ClickHouse",
+            "Trino",
+            "starburst",
+            "",
+        ] {
             assert_eq!(
                 SourceKind::from_name(kind),
                 Err(EngineError::SourceKindUnsupported)
             );
+        }
+    }
+
+    #[test]
+    fn a_kind_tells_what_can_be_asked_of_its_servers() {
+        for (kind, db_name, is_taken) in [
+            (SourceKind::MySql, "sales", true),
+            (SourceKind::Sqlite, "main", true),
+            (SourceKind::Sqlite, "sales", false),
+            (SourceKind::Trino, "hive.sales", true),
+            (SourceKind::Trino, "sales", false),
+            (SourceKind::Presto, "hive.مبيعات", false),
+        ] {
+            assert_eq!(kind.takes_db_name(db_name), is_taken, "{kind:?} {db_name}");
+        }
+        for (kind, user, is_taken) in [
+            (SourceKind::MySql, "قارئ", true),
+            (SourceKind::Trino, "reader@x.example", true),
+            (SourceKind::Trino, "قارئ", false),
+            (SourceKind::Presto, "a\nb", false),
+        ] {
+            assert_eq!(kind.takes_user(user), is_taken, "{kind:?} {user}");
+        }
+        for (kind, port, is_taken) in [
+            (SourceKind::ClickHouse, 8123, true),
+            (SourceKind::Trino, 8443, true),
+            (SourceKind::Presto, 443, true),
+            (SourceKind::Trino, 8080, false),
+            (SourceKind::Presto, 8080, false),
+        ] {
+            assert_eq!(kind.takes_password(port), is_taken, "{kind:?} {port}");
         }
     }
 
@@ -441,11 +546,11 @@ mod tests {
         assert!(!error.code().contains(key));
     }
 
-    fn with_fields(password: Option<&str>) -> ProjectSource {
+    fn with_fields(port: u16, password: Option<&str>) -> ProjectSource {
         ProjectSource {
             connection: Connection::Fields {
                 host: "127.0.0.1".to_owned(),
-                port: 1,
+                port,
                 user: "reader".to_owned(),
                 password: password.map(|p| Password::new(p.to_owned())),
             },
@@ -454,24 +559,41 @@ mod tests {
     }
 
     #[test]
-    fn a_connection_from_fields_without_a_password_is_not_configured() {
-        let error = Sources::new().pool(&with_fields(None)).unwrap_err();
-        assert_eq!(error, EngineError::SourceNotConfigured);
+    fn a_password_is_missing_only_where_every_account_has_one() {
+        for (kind, is_open) in [
+            (SourceKind::MySql, false),
+            (SourceKind::ClickHouse, false),
+            (SourceKind::Trino, true),
+            (SourceKind::Presto, true),
+        ] {
+            let source = ProjectSource {
+                kind,
+                db_name: "hive.sales".to_owned(),
+                ..with_fields(1, None)
+            };
+            assert_eq!(Sources::new().pool(&source).is_ok(), is_open, "{kind:?}");
+        }
     }
 
     #[tokio::test]
     async fn fields_open_a_pool_without_connecting() {
         // Port 1 refuses connections, so only a lazy pool can open here.
-        let source = with_fields(Some("p@ss/w:rd"));
+        let source = with_fields(1, Some("p@ss/w:rd"));
         assert!(Sources::new().pool(&source).is_ok());
     }
 
     #[tokio::test]
     async fn debug_never_shows_the_password() {
-        for kind in [SourceKind::MySql, SourceKind::ClickHouse] {
+        for (kind, port) in [
+            (SourceKind::MySql, 1),
+            (SourceKind::ClickHouse, 1),
+            // The usual port of TLS, without which a password goes nowhere.
+            (SourceKind::Trino, 8443),
+        ] {
             let source = ProjectSource {
                 kind,
-                ..with_fields(Some("marker-password"))
+                db_name: "hive.sales".to_owned(),
+                ..with_fields(port, Some("marker-password"))
             };
             let sources = Sources::new();
             let pool = sources.pool(&source).unwrap();
@@ -538,7 +660,7 @@ mod tests {
         for id in [1, 2] {
             let source = ProjectSource {
                 id,
-                ..with_fields(Some("password"))
+                ..with_fields(1, Some("password"))
             };
             assert!(sources.pool(&source).is_ok());
         }
