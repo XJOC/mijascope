@@ -1,6 +1,7 @@
 //! The same for Trino and Presto.
 
 use crate::moment::is_time;
+use crate::source::SourceKind;
 use crate::template::{BindValue, is_valid_date};
 use crate::trino::dialect::{any_text, is_drawn_as};
 
@@ -10,6 +11,7 @@ use crate::trino::dialect::{any_text, is_drawn_as};
 pub(super) fn condition(
     column: &str,
     value: &str,
+    kind: SourceKind,
     mut bind: impl FnMut(BindValue) -> String,
 ) -> String {
     let marker = bind(BindValue::Text(value.to_owned()));
@@ -27,11 +29,17 @@ pub(super) fn condition(
         format!(" OR regexp_replace({text}, '\\.0+( |$)', '$1') = {written}")
     } else if let Some(number) = number {
         // The text of such a number has a point or an exponent, and Trino ends
-        // that of a `real` at seven digits. `format` writes all of them.
+        // that of a `real` at seven digits. Its `format` writes all of them,
+        // and Presto, whose text has them all, does not know it.
         let number = bind(BindValue::Float(number));
+        let digits = if kind == SourceKind::Presto {
+            text
+        } else {
+            format!("format('%s', {column})")
+        };
         format!(
             " OR (typeof({column}) IN ('double', 'real') \
-             AND TRY_CAST(format('%s', {column}) AS double) = {number})"
+             AND TRY_CAST({digits} AS double) = {number})"
         )
     } else {
         String::new()
@@ -57,13 +65,13 @@ fn written_time(value: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::super::condition;
-    use crate::source::SourceKind::Trino;
+    use crate::source::SourceKind::{self, Presto, Trino};
 
     /// What the condition on the column `c` asks besides whether its text is the
     /// value. The values stand in the condition, and none is kept beside it.
-    fn asked_too(value: &str) -> String {
+    fn asked_too(value: &str, kind: SourceKind) -> String {
         let mut binds = Vec::new();
-        let sql = condition("c", value, Trino, &mut binds);
+        let sql = condition("c", value, kind, &mut binds);
         assert_eq!(binds, []);
         let sql = sql.replace("TRY_CAST(c AS varchar)", "TEXT");
         let equal = format!(
@@ -92,7 +100,7 @@ mod tests {
             "T07:08:09",
             "Total 07:08",
         ] {
-            assert_eq!(asked_too(value), "", "{value}");
+            assert_eq!(asked_too(value, Trino), "", "{value}");
         }
     }
 
@@ -104,11 +112,13 @@ mod tests {
             ("-47.10", "-47.1"),
             ("1e+21", "1e21"),
         ] {
-            let expected = format!(
-                " OR (typeof(c) IN ('double', 'real') \
-                 AND TRY_CAST(format('%s', c) AS double) =  ({number}) )"
-            );
-            assert_eq!(asked_too(value), expected);
+            for (kind, digits) in [(Trino, "format('%s', c)"), (Presto, "TEXT")] {
+                let expected = format!(
+                    " OR (typeof(c) IN ('double', 'real') \
+                     AND TRY_CAST({digits} AS double) =  ({number}) )"
+                );
+                assert_eq!(asked_too(value, kind), expected);
+            }
         }
     }
 
@@ -125,7 +135,7 @@ mod tests {
             ("07:08:09", "07:08:09"),
         ] {
             let expected = format!(" OR regexp_replace(TEXT, '\\.0+( |$)', '$1') =  '{written}' ");
-            assert_eq!(asked_too(value), expected);
+            assert_eq!(asked_too(value, Trino), expected);
         }
     }
 

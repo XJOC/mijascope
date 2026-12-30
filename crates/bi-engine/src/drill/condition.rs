@@ -27,7 +27,7 @@ pub(crate) fn condition(
         SourceKind::Postgres => postgres(column, value, bind),
         SourceKind::Sqlite => sqlite(column, value, bind),
         SourceKind::ClickHouse => clickhouse::condition(column, value, bind),
-        SourceKind::Trino | SourceKind::Presto => trino::condition(column, value, bind),
+        SourceKind::Trino | SourceKind::Presto => trino::condition(column, value, kind, bind),
     }
 }
 
