@@ -14,13 +14,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: [13.4.1]
-        plugins: [all, prometheus only]
+        version: [11.6.16, 12.4.18, 13.0.16, 13.1.13, 13.2.9, 13.3.4]
+        plugins: [all]
         machine: [1, 2, 3]
-        include:
-          - { version: 11.6.16, plugins: all, machine: 1 }
-          - { version: 12.4.18, plugins: all, machine: 1 }
-          - { version: 13.0.16, plugins: all, machine: 1 }
     steps:
       - env:
           VERSION: ${{ matrix.version }}
