@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Project } from '../../../api/types';
-import { EMPTY_PROJECT, keptFields, parseProjectForm, passwordRequired, projectToForm, suggestedSlug } from './projectInput';
+import type { Project, SourceKind } from '../../../api/types';
+import {
+  asTyped, EMPTY_PROJECT, keptFields, parseProjectForm, passwordRequired, projectToForm, shownForm, suggestedSlug,
+} from './projectInput';
 
 const screen = {
   ...EMPTY_PROJECT,
@@ -246,6 +248,23 @@ describe('a saved password is only kept for the address it was entered for', () 
     expect(moved.ok && moved.body.connection).toEqual({ host: 'other.example.com', port: 3307, user: 'reader', password: 'new' });
     const same = parseProjectForm({ ...form, name: 'Sales 2' }, stored);
     expect(same.ok && same.body.connection?.password).toBeNull();
+  });
+});
+
+describe('a form whose kind changes', () => {
+  const typed = asTyped(EMPTY_PROJECT);
+  const kinds: SourceKind[] = ['mysql', 'postgres', 'sqlite', 'clickhouse'];
+
+  it('takes the port of the new kind until somebody writes one', () => {
+    expect(kinds.map((kind) => shownForm({ ...typed, kind }, []).port)).toEqual(['3306', '', '', '8123']);
+    for (const port of ['8443', '']) expect(shownForm({ ...typed, kind: 'clickhouse', port }, []).port).toBe(port);
+    const usual = asTyped({ ...EMPTY_PROJECT, kind: 'clickhouse', port: '8123' });
+    expect(shownForm({ ...usual, kind: 'mysql' }, []).port).toBe('3306');
+  });
+
+  it('keeps the chosen method past the kinds that have no fields here', () => {
+    expect(kinds.map((kind) => shownForm({ ...typed, kind }, []).method)).toEqual(['screen', 'env', 'env', 'screen']);
+    expect(shownForm({ ...typed, method: 'env', kind: 'clickhouse' }, []).method).toBe('env');
   });
 });
 

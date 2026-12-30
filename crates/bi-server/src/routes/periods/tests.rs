@@ -87,6 +87,7 @@ fn catalog(day: &str, amount: &str) -> Catalog {
             name: "orders".into(),
             view: false,
             approx_rows: None,
+            sorted_by: Vec::new(),
             columns,
             relations: vec![],
         }],

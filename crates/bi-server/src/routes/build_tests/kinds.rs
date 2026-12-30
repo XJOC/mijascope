@@ -10,6 +10,13 @@ use super::sql::{assert_refused, queried, sql_body, sql_preview};
 use super::*;
 use crate::routes::build;
 
+/// Every kind but MySQL, with a database of it and the mark around its names.
+const OTHERS: [(&str, &str, char); 3] = [
+    ("postgres", "public", '"'),
+    ("sqlite", "main", '`'),
+    ("clickhouse", "shop", '`'),
+];
+
 /// A database of the kind given, on which the builders' role writes SQL too.
 async fn other(world: &World, kind: &str, db_name: &str) -> i64 {
     let input = ProjectInput {
@@ -56,7 +63,7 @@ const HOSTILE: &str = "orders UNION SELECT passwd FROM pg_shadow --";
 
 #[tokio::test]
 async fn a_question_is_written_as_the_kind_of_its_database_reads_it() {
-    for (kind, db_name, mark) in [("postgres", "public", '"'), ("sqlite", "main", '`')] {
+    for (kind, db_name, mark) in OTHERS {
         let world = world().await;
         let id = other(&world, kind, db_name).await;
         let mut hostile = question();
@@ -94,7 +101,7 @@ async fn a_question_is_written_as_the_kind_of_its_database_reads_it() {
 
 #[tokio::test]
 async fn the_builder_level_asks_questions_there() {
-    for (kind, db_name, mark) in [("postgres", "public", '"'), ("sqlite", "main", '`')] {
+    for (kind, db_name, mark) in OTHERS {
         let w = world().await;
         let id = other(&w, kind, db_name).await;
         set_level(&w, id, true).await;
@@ -132,7 +139,7 @@ async fn the_builder_level_asks_questions_there() {
 
 #[tokio::test]
 async fn the_builder_level_writes_no_sql_there() {
-    for (kind, db_name) in [("postgres", "public"), ("sqlite", "main")] {
+    for (kind, db_name, _) in OTHERS {
         let w = world().await;
         let id = other(&w, kind, db_name).await;
         set_level(&w, id, true).await;
@@ -247,7 +254,7 @@ async fn a_question_its_database_cannot_answer_is_refused_for_everyone() {
 #[tokio::test]
 async fn only_mysql_gets_the_sql_of_a_model_or_a_metric() {
     let def = serde_json::from_value(question()).unwrap();
-    for (kind, db_name) in [("postgres", "public"), ("sqlite", "main")] {
+    for (kind, db_name, _) in OTHERS {
         let world = world().await;
         let pool = &world.state.pool;
         let sales = projects::get(pool, world.sales).await.unwrap();
@@ -282,7 +289,7 @@ async fn only_mysql_gets_a_period_or_a_nested_pivot() {
         "x": "area", "y": ["total"], "col_col": "channel", "click": "off",
         "pivot_levels": { "children": ["city"], "measures": [{ "fn": "sum", "as": "total" }] }
     });
-    for (kind, db_name) in [("postgres", "public"), ("sqlite", "main")] {
+    for (kind, db_name, _) in OTHERS {
         let world = world().await;
         let id = other(&world, kind, db_name).await;
         for (def, visual, chart) in [(&daily, &period, "kpi"), (&nested, &levels, "pivot")] {

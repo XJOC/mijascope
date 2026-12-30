@@ -29,7 +29,17 @@ pub fn generate_sql(def: &BuilderDef) -> Result<String, BuilderIssue> {
 pub fn generate_sql_for(d: &Dialect, def: &BuilderDef) -> Result<String, BuilderIssue> {
     validate(def)?;
     d.check(def)?;
-    Ok(clauses(d, def).join("\n"))
+    let mut lines = clauses(d, def);
+    // Said once, of the whole query, whichever stage has the join.
+    let unpaired = d.unpaired.filter(|_| keeps_unpaired(def));
+    lines.extend(unpaired.map(str::to_owned));
+    Ok(lines.join("\n"))
+}
+
+/// Whether a stage of the question keeps the rows that a join has no pair for.
+fn keeps_unpaired(def: &BuilderDef) -> bool {
+    def.joins.iter().any(|join| join.kind != JoinKind::Inner)
+        || def.source.as_deref().is_some_and(keeps_unpaired)
 }
 
 /// The clauses one by one, each item of a list on its own. An earlier stage's
@@ -111,30 +121,45 @@ fn aggregate_sql(d: &Dialect, def: &BuilderDef, measure: &Measure) -> String {
     let function = match measure.func {
         MeasureFn::Count => return "COUNT(*)".to_owned(),
         MeasureFn::Distinct => return format!("COUNT(DISTINCT {column})"),
-        MeasureFn::Sum => "SUM",
-        MeasureFn::Avg => "AVG",
+        MeasureFn::Sum => d.sum,
+        MeasureFn::Avg => d.avg,
         // `Dialect::check` refuses it where there is none.
         MeasureFn::Stddev => d.stddev.unwrap_or("STDDEV"),
-        MeasureFn::Min => "MIN",
-        MeasureFn::Max => "MAX",
+        MeasureFn::Min => d.min,
+        MeasureFn::Max => d.max,
     };
     format!("{function}({column})")
 }
 
-fn row_items(d: &Dialect, def: &BuilderDef) -> Vec<String> {
-    if def.columns.is_empty() {
-        return vec![format!("{}.*", quote_name(d, &def.table))];
+/// What a chosen column is called in the answer.
+fn own_name(column: &ColumnRef) -> &str {
+    match column {
+        ColumnRef::Computed(column) => &column.computed,
+        ColumnRef::Table(column) => &column.name,
     }
-    def.columns
-        .iter()
-        .map(|column| match column {
-            ColumnRef::Computed(computed) => {
-                let name = quote_name(d, &computed.computed);
-                format!("{} AS {name}", column_sql(d, def, column))
-            }
-            ColumnRef::Table(_) => column_sql(d, def, column),
-        })
-        .collect()
+}
+
+fn row_items(d: &Dialect, def: &BuilderDef) -> Vec<String> {
+    let is_joined = !def.joins.is_empty();
+    if def.columns.is_empty() {
+        let every = if is_joined { "{x}.*" } else { d.every };
+        return vec![fill(every, &[("x", &quote_name(d, &def.table))])];
+    }
+    // Two columns of one name cannot both be given it.
+    let is_only = |name: &str| {
+        let mut same = def.columns.iter().filter(|other| own_name(other) == name);
+        same.nth(1).is_none()
+    };
+    let items = def.columns.iter().map(|column| {
+        let (value, name) = (column_sql(d, def, column), own_name(column));
+        let is_computed = matches!(column, ColumnRef::Computed(_));
+        if is_computed || (d.renames && is_joined && is_only(name)) {
+            format!("{value} AS {}", quote_name(d, name))
+        } else {
+            value
+        }
+    });
+    items.collect()
 }
 
 fn select_items(d: &Dialect, def: &BuilderDef) -> Vec<String> {

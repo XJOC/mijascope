@@ -2,7 +2,7 @@
 //! text, byte for byte.
 
 use super::dialect::{Dialect, fill};
-use super::sql_text::{column_sql, period_start_sql, quote_text};
+use super::sql_text::{column_sql, quote_text};
 use super::{BuilderDef, Condition, LastUnit, Op, text};
 
 /// The parts of a condition that always apply, and the parts that apply only
@@ -68,10 +68,10 @@ fn last_condition(d: &Dialect, column: &str, condition: &Condition) -> Condition
     else {
         return ConditionParts::default();
     };
-    let start = period_start_sql(d, unit);
+    let start = d.this.of(unit);
     let earlier = |periods: u32| {
         let (n, n3) = (periods.to_string(), periods.saturating_mul(3).to_string());
-        fill(d.back.of(unit), &[("x", &start), ("n", &n), ("n3", &n3)])
+        fill(d.back.of(unit), &[("x", start), ("n", &n), ("n3", &n3)])
     };
     if !current {
         return fixed(vec![
@@ -83,11 +83,11 @@ fn last_condition(d: &Dialect, column: &str, condition: &Condition) -> Condition
     // earlier ones come before it.
     let back = count.saturating_sub(1);
     let from = if back == 0 {
-        start.clone()
+        start.to_owned()
     } else {
         earlier(back)
     };
-    let end = fill(d.next.of(unit), &[("x", &start)]);
+    let end = fill(d.next.of(unit), &[("x", start)]);
     fixed(vec![
         format!("{column} >= {from}"),
         format!("{column} < {end}"),
@@ -95,7 +95,8 @@ fn last_condition(d: &Dialect, column: &str, condition: &Condition) -> Condition
 }
 
 fn day_after(d: &Dialect, day: &str) -> String {
-    fill(d.day_after, &[("x", &quote_text(day))])
+    let next = quote_text(&text::next_day(day));
+    fill(d.day_after, &[("x", &quote_text(day)), ("next", &next)])
 }
 
 fn between_condition(d: &Dialect, column: &str, first: &str, second: &str) -> ConditionParts {
@@ -144,6 +145,7 @@ pub(super) fn condition_parts(
     let negate = matches!(condition.op, Op::IsNot | Op::Ne);
     let compare = |sign: &str| one(format!("{column} {sign} {first}"));
     let like = |text: String| one(fill(d.like, &[("x", column), ("p", &quote_text(&text))]));
+    let text = || fill(d.text, &[("x", column)]);
     match condition.op {
         Op::Is | Op::IsNot => {
             let quoted: Vec<String> = all_values(condition).map(|v| quote_text(v)).collect();
@@ -155,8 +157,8 @@ pub(super) fn condition_parts(
         }
         Op::Contains => like(format!("%{first}%")),
         Op::StartsWith => like(format!("{first}%")),
-        Op::Empty => one(format!("({column} IS NULL OR {column} = '')")),
-        Op::NotEmpty => one(format!("({column} IS NOT NULL AND {column} <> '')")),
+        Op::Empty => one(format!("({column} IS NULL OR {} = '')", text())),
+        Op::NotEmpty => one(format!("({column} IS NOT NULL AND {} <> '')", text())),
         Op::Null => one(format!("{column} IS NULL")),
         Op::NotNull => one(format!("{column} IS NOT NULL")),
         Op::Gt => compare(">"),

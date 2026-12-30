@@ -41,7 +41,7 @@ function source(draft: FilterDraft, kind: SourceKind) {
   const table = identifier(from, kind);
   if (!key.trim() || !table.trim() || (label && !identifier(label, kind).trim())) return;
   if (kind === 'sqlite') return { table: sqliteName(table), key: sqliteName(key) };
-  return { table, key: kind === 'postgres' ? key : key.toLowerCase() };
+  return { table, key: kind === 'mysql' ? key.toLowerCase() : key };
 }
 
 export function filterLabel(draft: FilterDraft): string {

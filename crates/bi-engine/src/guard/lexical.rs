@@ -6,6 +6,7 @@
 
 use sqlparser::tokenizer::{Token, TokenWithSpan, Whitespace};
 
+use super::clickhouse;
 use crate::EngineError;
 use crate::mysql;
 use crate::source::SourceKind;
@@ -21,12 +22,16 @@ pub(super) fn check(sql: &str, kind: SourceKind) -> Result<(), EngineError> {
         SourceKind::MySql => check_mysql_code,
         SourceKind::Postgres => check_postgres_code,
         SourceKind::Sqlite => check_sqlite_code,
+        SourceKind::ClickHouse => clickhouse::check_code,
     };
     let mut i = 0;
     while let Some(rest) = sql.get(i..).filter(|rest| !rest.is_empty()) {
         i = if let Some(end) = cut_end(sql, i, kind) {
-            if kind == SourceKind::MySql {
-                check_comment(sql.get(i..end).unwrap_or_default())?;
+            let text = sql.get(i..end).unwrap_or_default();
+            match kind {
+                SourceKind::MySql => check_comment(text)?,
+                SourceKind::ClickHouse => clickhouse::check_quoted(text)?,
+                SourceKind::Postgres | SourceKind::Sqlite => {}
             }
             end
         } else {

@@ -2,7 +2,7 @@
 //! `sqlText.ts` writes the same text, byte for byte.
 
 use super::dialect::{Dialect, fill};
-use super::{Bucket, BuilderDef, ColumnRef, LastUnit};
+use super::{Bucket, BuilderDef, ColumnRef};
 
 /// Every name goes between quotes, so there is no list of reserved words.
 pub(super) fn quote_name(d: &Dialect, name: &str) -> String {
@@ -55,15 +55,4 @@ pub(super) fn bucket_sql(d: &Dialect, bucket: Bucket, column: &str) -> String {
         Bucket::Year => d.year,
     };
     fill(text, &[("x", column)])
-}
-
-/// The first day of the current day, month, quarter or year.
-pub(super) fn period_start_sql(d: &Dialect, unit: LastUnit) -> String {
-    let bucket = match unit {
-        LastUnit::Day => return d.today.to_owned(),
-        LastUnit::Month => Bucket::Month,
-        LastUnit::Quarter => Bucket::Quarter,
-        LastUnit::Year => Bucket::Year,
-    };
-    bucket_sql(d, bucket, d.today)
 }

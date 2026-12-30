@@ -1,10 +1,15 @@
 import type { SchemaTable, SourceKind } from '../../../api/types';
 
-const ENGINES: Record<SourceKind, string> = { mysql: 'MySQL', postgres: 'PostgreSQL', sqlite: 'SQLite' };
+const ENGINES: Record<SourceKind, string> = { mysql: 'MySQL', postgres: 'PostgreSQL', sqlite: 'SQLite', clickhouse: 'ClickHouse' };
 
 /** The engine's name from a database's `kind`; the server does not say the version. */
 export function engineLabel(kind: SourceKind): string {
   return ENGINES[kind];
+}
+
+/** Whether a value from outside names one of the kinds. */
+export function isSourceKind(value: unknown): value is SourceKind {
+  return typeof value === 'string' && Object.hasOwn(ENGINES, value);
 }
 
 /**

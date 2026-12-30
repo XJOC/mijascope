@@ -132,6 +132,7 @@ fn orders_catalog() -> bi_engine::explorer::Catalog {
             name: "orders".into(),
             view: false,
             approx_rows: None,
+            sorted_by: Vec::new(),
             columns: vec![Column {
                 name: "id".into(),
                 data_type: "int".into(),

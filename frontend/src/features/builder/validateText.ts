@@ -84,3 +84,11 @@ export function isDateText(value: string): boolean {
   date.setUTCFullYear(year, month - 1, day);
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
+
+/** The day after `day`, as the server writes it: a year of five digits has no sign. A day not typed to its end has none. */
+export function nextDay(day: string): string {
+  if (!isDateText(day)) return '';
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + 1);
+  return (date.toISOString().split('T')[0] ?? '').replace(/^\+0/, '');
+}

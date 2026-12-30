@@ -9,7 +9,7 @@ use crate::EngineError;
 use crate::EngineError::{
     SqlExecutableComment, SqlForbiddenFunction, SqlForeignDatabase, SqlUnsupported,
 };
-use crate::source::SourceKind::{self, MySql, Postgres, Sqlite};
+use crate::source::SourceKind::{self, ClickHouse, MySql, Postgres, Sqlite};
 
 fn rejects(kind: SourceKind, expected: &EngineError, queries: &[&str]) {
     for sql in queries {
@@ -88,7 +88,11 @@ fn no_word_hides_what_comes_after_it() {
     ] {
         for word in ALL_KEYWORDS {
             let sql = place.replace("{}", word);
-            for kind in [MySql, Postgres, Sqlite] {
+            for kind in [MySql, Postgres, Sqlite, ClickHouse] {
+                // A column and not a table: `ARRAY JOIN` takes values.
+                if kind == ClickHouse && sql.contains("ARRAY JOIN") {
+                    continue;
+                }
                 assert!(check_for(&sql, "db_x", kind).is_err(), "{kind:?} {sql}");
             }
         }

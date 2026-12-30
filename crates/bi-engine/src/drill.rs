@@ -4,6 +4,7 @@
 //! the shape of the query.
 
 use crate::EngineError;
+use crate::clickhouse;
 use crate::dialect::quote;
 use crate::source::SourceKind;
 use crate::template::Rendered;
@@ -26,16 +27,25 @@ pub struct RowsBy<'a> {
 /// the closing parenthesis ends a `--` comment on the source's last line,
 /// which would otherwise swallow it.
 ///
-/// The markers follow the source's own variables, so PostgreSQL numbers them
-/// after the last of those. A column the source does not return is the
-/// database's error.
+/// The markers follow the source's own variables, so PostgreSQL and ClickHouse
+/// number them after the last of those. A column the source does not return is
+/// the database's error.
 pub(crate) fn wrap(
     rendered: Rendered,
     by: &[RowsBy<'_>],
     kind: SourceKind,
 ) -> Result<Rendered, EngineError> {
     let Rendered { sql, mut binds } = rendered;
-    let source = sql.trim_end_matches(|c: char| c.is_whitespace() || c == ';');
+    let is_end = |c: char| c.is_whitespace() || c == ';';
+    // Settings stand at the end of the whole query and nowhere else in it.
+    let (source, settings) = match kind {
+        SourceKind::ClickHouse => clickhouse::dialect::split_settings(&sql),
+        _ => (sql.as_str(), ""),
+    };
+    let (source, settings) = (
+        source.trim_end_matches(is_end),
+        settings.trim_end_matches(is_end),
+    );
     if source.trim().is_empty() {
         return Err(EngineError::SqlEmpty);
     }
@@ -45,8 +55,15 @@ pub(crate) fn wrap(
         conditions.push(condition::condition(&column, value, kind, &mut binds));
     }
     let conditions = conditions.join(" AND ");
-    let sql = format!("SELECT * FROM (\n{source}\n) AS {ALIAS} WHERE {conditions}");
-    Ok(Rendered { sql, binds })
+    let mut wrapped = format!("SELECT * FROM (\n{source}\n) AS {ALIAS} WHERE {conditions}");
+    if !settings.is_empty() {
+        wrapped.push('\n');
+        wrapped.push_str(settings);
+    }
+    Ok(Rendered {
+        sql: wrapped,
+        binds,
+    })
 }
 
 #[cfg(test)]
@@ -227,15 +244,45 @@ mod tests {
     }
 
     #[test]
+    fn the_settings_of_a_clickhouse_source_stand_after_the_whole_query() {
+        let source = "SELECT city FROM a LEFT JOIN b ON a.id = b.id WHERE n = {p1:Int64}";
+        for settings in ["", "\nSETTINGS join_use_nulls = 1"] {
+            let out = wrap(
+                rendered(&format!("{source}{settings} ;\n"), vec![BindValue::Int(1)]),
+                &by("city", "الرياض"),
+                SourceKind::ClickHouse,
+            )
+            .unwrap();
+            assert_eq!(
+                out.sql,
+                format!(
+                    "SELECT * FROM (\n{source}\n) AS mijhar_rows WHERE \
+                     toString(mijhar_rows.`city`) = {{p2:String}}{settings}"
+                )
+            );
+            assert_eq!(out.binds, [BindValue::Int(1), text("الرياض")]);
+            let checked = guard::check_for(&out.sql, "shop", SourceKind::ClickHouse);
+            assert_eq!(checked, Ok(()), "{}", out.sql);
+        }
+    }
+
+    #[test]
     fn the_guard_accepts_the_condition_of_every_value() {
-        for kind in [SourceKind::MySql, SourceKind::Postgres, SourceKind::Sqlite] {
+        for kind in [
+            SourceKind::MySql,
+            SourceKind::Postgres,
+            SourceKind::Sqlite,
+            SourceKind::ClickHouse,
+        ] {
             for value in [
                 "paid",
                 "true",
                 "false",
                 "80",
                 "0.1",
+                "47.10",
                 "1000000",
+                "1e+21",
                 "{\"a\": 1}",
                 "SAR  ",
                 "2024-05-06T07:08:09",

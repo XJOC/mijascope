@@ -11,6 +11,7 @@ fn table(name: &str, column: &str) -> Table {
         name: name.into(),
         view: false,
         approx_rows: None,
+        sorted_by: Vec::new(),
         columns: vec![Column {
             name: column.into(),
             data_type: "int".into(),

@@ -74,7 +74,7 @@ Only this computer can reach MijaScope with these settings. The `mijhar-data` vo
 
 ## What you can do
 
-- **Build one dashboard from several databases.** Write SQL for any supported database, or use the visual builder: with MySQL and MariaDB today, and with PostgreSQL and SQLite from the next release. Save questions, choose from 15 visualizations and arrange cards across tabs.
+- **Build one dashboard from several databases.** Write SQL for any supported database, or use the visual builder: with MySQL and MariaDB today, and with PostgreSQL, SQLite and ClickHouse from the next release. Save questions, choose from 15 visualizations and arrange cards across tabs.
 - **Explore a number.** Click a chart to filter the dashboard or inspect its rows. Follow relationships in the table explorer, then send a link with your filters intact.
 - **Work in your language.** The interface ships complete in English and Arabic, with machine translations in German, Spanish, French, Portuguese, Italian, Turkish, Russian, Japanese, Korean, Simplified Chinese, Indonesian and Persian. A new language is one translation file. Right-to-left layouts are first class, and dates follow the chosen language. Amounts carry your organization’s currency, chosen from twenty, with the drawn Saudi riyal symbol as the default. SQL stays left to right.
 - **Keep the team informed.** Eligible dashboards support email alerts, scheduled reports, public links and exports to Excel, PDF and CSV. [Check sharing limits](docs/analytics.md#sharing-and-revocation)
@@ -137,7 +137,7 @@ Review the report before adding `--apply`. MijaScope understands `{{variable}}` 
 
 | Area | Status on `main` |
 | --- | --- |
-| Database support | MySQL and MariaDB share a driver. PostgreSQL and SQLite have dedicated drivers. [Connect a database](docs/deploy/install.md) |
+| Database support | MySQL and MariaDB share a driver. PostgreSQL and SQLite have dedicated drivers, and ClickHouse is read over HTTP. [Connect a database](docs/deploy/install.md) |
 | Dashboards and reports | Dashboard tabs, visual questions, database-backed filters, chart drill-through, alerts, Excel and PDF export, and public links are available. [See what the importer supports](docs/deploy/metabase-en.md#1-preview-a-content-import) |
 | Installation and access | Docker and Linux binaries, browser setup, password and Google sign-in, and role-based access for folders and databases. |
 | Version 2 workspace | Drag and resize cards, customize your organization’s branding, schedule reports, inspect query history and search with ⌘K. Draft dashboards across databases and tabs. [2.10.0 release notes](docs/releases/v2.10.0.md) |

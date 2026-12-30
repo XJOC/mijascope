@@ -9,9 +9,9 @@ use crate::{open, question};
 /// What is not the same, on purpose: each database compares text in its own
 /// way, and making them agree would keep its indexes out of the question.
 /// MySQL's collations take no notice of capitals nor of the accents of Latin
-/// letters. PostgreSQL and SQLite compare a text as it is written, and look
-/// past capitals only in a search for a part of it, which SQLite does for
-/// the English letters alone.
+/// letters. The others compare a text as it is written, and look past capitals
+/// only in a search for a part of it, which SQLite does for the English letters
+/// alone.
 #[tokio::test]
 async fn each_kind_reads_text_in_its_own_way() {
     let word = json!({ "table": "words", "name": "word" });
@@ -25,20 +25,20 @@ async fn each_kind_reads_text_in_its_own_way() {
         "measures": [{ "fn": "count", "as": "n" }],
         "breakdowns": [{ "column": word, "bucket": null, "as": "word" }],
     });
-    // The rows on MySQL and MariaDB, on PostgreSQL and on SQLite.
+    // The rows on MySQL and MariaDB, on PostgreSQL, on SQLite and on ClickHouse.
     let questions = [
-        (ask("is", "pending"), [2, 1, 1]),
-        (counted, [1, 2, 2]),
-        (ask("contains", "pend"), [2, 2, 2]),
-        (ask("is", "cafe"), [2, 1, 1]),
-        (ask("contains", "CAFÉ"), [2, 1, 0]),
+        (ask("is", "pending"), [2, 1, 1, 1]),
+        (counted, [1, 2, 2, 2]),
+        (ask("contains", "pend"), [2, 2, 2, 2]),
+        (ask("is", "cafe"), [2, 1, 1, 1]),
+        (ask("contains", "CAFÉ"), [2, 1, 0, 1]),
         // No kind takes one for the other.
-        (ask("contains", "احمد"), [1, 1, 1]),
+        (ask("contains", "احمد"), [1, 1, 1, 1]),
     ];
     let every = json!({ "columns": [word], "sort": sort });
     for asked in open().await.unwrap() {
         let (name, dialect) = (asked.server.name, asked.server.dialect().unwrap());
-        let kinds = ["mysql", "postgres", "sqlite"];
+        let kinds = ["mysql", "postgres", "sqlite", "clickhouse"];
         let at = kinds.iter().position(|kind| *kind == asked.server.kind);
         let at = at.unwrap();
         for (value, rows) in &questions {
@@ -46,18 +46,18 @@ async fn each_kind_reads_text_in_its_own_way() {
             let got = asked.rows(&sql, &[]).await.unwrap();
             assert_eq!(got.len(), rows[at], "{name}: {sql}");
         }
-        // SQLite puts every capital before the first small letter.
+        // SQLite and ClickHouse put every capital before the first small letter.
         let sql = generate_sql_for(dialect, &question("words", &every).unwrap()).unwrap();
         let got = asked.rows(&sql, &[]).await.unwrap();
-        let first = ["apple", "apple", "Café"][at];
+        let first = ["apple", "apple", "Café", "Café"][at];
         assert_eq!(got[0], json!([first]), "{name}");
     }
 }
 
 /// SQLite keeps a time as the text it was given, with its zone when it names
-/// one. It is counted under the day written there, by which a condition finds
-/// it too: in UTC an order made in Riyadh at half past midnight is of the day
-/// before.
+/// one, and a column of ClickHouse may have a zone of its own. A time is counted
+/// under the day written there, by which a condition finds it too: in UTC an
+/// order made in Riyadh at half past midnight is of the day before.
 #[tokio::test]
 async fn a_time_that_names_its_zone_is_of_the_day_it_says() {
     let at = json!({ "table": "zoned", "name": "at" });
@@ -68,7 +68,7 @@ async fn a_time_that_names_its_zone_is_of_the_day_it_says() {
         ("quarter", ["2024-01-01", "2024-10-01"]),
     ];
     for asked in open().await.unwrap() {
-        if asked.server.kind != "sqlite" {
+        if !["sqlite", "clickhouse"].contains(&asked.server.kind) {
             continue;
         }
         let dialect = asked.server.dialect().unwrap();
@@ -85,5 +85,71 @@ async fn a_time_that_names_its_zone_is_of_the_day_it_says() {
         let of = json!({ "conditions": [{ "column": at, "op": "on", "values": ["2024-03-01"] }] });
         let sql = generate_sql_for(dialect, &question("zoned", &of).unwrap()).unwrap();
         assert_eq!(asked.rows(&sql, &[]).await.unwrap().len(), 2, "{sql}");
+    }
+}
+
+/// ClickHouse has more than one type for a text. An enum is compared with its
+/// own members alone, and a text of a fixed length ends in the bytes that fill
+/// it up.
+#[tokio::test]
+async fn a_text_is_found_whatever_clickhouse_keeps_it_in() {
+    let conditions = [
+        (json!({ "op": "is", "values": ["late"] }), vec![1]),
+        (json!({ "op": "is_not", "values": ["late"] }), vec![2, 3]),
+        (json!({ "op": "contains", "values": ["LATE"] }), vec![1, 2]),
+        (json!({ "op": "starts_with", "values": ["la"] }), vec![1, 2]),
+        (json!({ "op": "empty" }), vec![3]),
+        (json!({ "op": "not_empty" }), vec![1, 2]),
+    ];
+    let id = json!({ "table": "texts", "name": "id" });
+    for asked in open().await.unwrap() {
+        if asked.server.kind != "clickhouse" {
+            continue;
+        }
+        for column in ["choice", "code", "known"] {
+            for (condition, ids) in &conditions {
+                let mut condition = condition.clone();
+                condition["column"] = json!({ "table": "texts", "name": column });
+                let asks = json!({
+                    "conditions": [condition], "columns": [id], "sort": [{ "by": id, "dir": "asc" }]
+                });
+                let def = question("texts", &asks).unwrap();
+                let sql = generate_sql_for(asked.server.dialect().unwrap(), &def).unwrap();
+                let got = asked.rows(&sql, &[]).await.unwrap();
+                let wanted: Vec<_> = ids.iter().map(|id| json!([id])).collect();
+                assert_eq!(got, wanted, "{}: {sql}", asked.server.name);
+            }
+        }
+    }
+}
+
+/// A `Date` of ClickHouse begins in 1970, and the other types of a day reach
+/// back. What is counted back from today has to reach as far.
+#[tokio::test]
+async fn the_last_years_go_back_before_1970() {
+    // The rows are of 1901, of 1965 and of 2024.
+    let periods = [
+        ("year", 100, 2),
+        ("quarter", 400, 2),
+        ("month", 1000, 2),
+        ("day", 1000, 1),
+        ("year", 1000, 3),
+    ];
+    for asked in open().await.unwrap() {
+        if asked.server.kind != "clickhouse" {
+            continue;
+        }
+        for column in ["day", "moment"] {
+            for (unit, count, rows) in periods {
+                let last = json!({ "conditions": [{
+                    "column": { "table": "old", "name": column },
+                    "op": "last", "unit": unit, "count": count, "current": true,
+                }] });
+                let def = question("old", &last).unwrap();
+                let sql = generate_sql_for(asked.server.dialect().unwrap(), &def).unwrap();
+                let got = asked.rows(&sql, &[]).await.unwrap();
+                assert_eq!(got.len(), rows, "{}: {sql}", asked.server.name);
+            }
+        }
     }
 }

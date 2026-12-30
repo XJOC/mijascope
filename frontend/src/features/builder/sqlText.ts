@@ -1,4 +1,4 @@
-import type { BuilderDef, Bucket, ColumnRef, LastUnit } from '../../api/builder';
+import type { BuilderDef, Bucket, ColumnRef } from '../../api/builder';
 import { fill, type Dialect } from './dialect';
 import { isComputedRef } from './refs';
 
@@ -33,9 +33,4 @@ export function measureColumnSql(d: Dialect, def: BuilderDef, ref: ColumnRef): s
 /** The first day of the period that holds `column`, as a date (the week starts on Sunday). */
 export function bucketSql(d: Dialect, bucket: Bucket, column: string): string {
   return fill(d[bucket], { x: column });
-}
-
-/** The first day of the current day, month, quarter or year, by the database's clock. */
-export function periodStartSql(d: Dialect, unit: LastUnit): string {
-  return unit === 'day' ? d.today : bucketSql(d, unit, d.today);
 }
