@@ -62,11 +62,16 @@ await must('POST', `${base}/${provider('openai')}/credentials`, { name: 'test', 
 await must('POST', `${base}/${provider('moonshot')}/credentials`, { name: 'test', credentials: { api_key: 'sk-not-a-real-key', endpoint_url: 'http://fake-llm:8000/v1' } });
 await must('POST', `${base}/${provider('openai_api_compatible')}/models/credentials`, { name: 'test', model: 'local-llama', model_type: 'llm', credentials: { api_key: 'sk-not-a-real-key', endpoint_url: 'http://fake-llm:8000/v1', mode: 'chat', context_size: '8192', max_tokens_to_sample: '4096' } });
 check('three model providers accept the stand-in model server', true);
+// As most installations do: a default model, which Dify also uses on its own
+// (to name a conversation, for instance).
+await must('POST', '/console/api/workspaces/current/default-model', { model_settings: [{ model_type: 'llm', provider: provider('openai'), model: 'gpt-4o-mini' }] });
+// Dify's own statistics are cut by the account's time zone.
+await must('POST', '/console/api/account/timezone', { timezone: 'UTC' });
 
 // ---- apps ----
 const MODELS = {
   mini: { provider: provider('openai'), name: 'gpt-4o-mini', mode: 'chat', completion_params: {} },
-  big: { provider: provider('openai'), name: 'gpt-4o', mode: 'chat', completion_params: {} },
+  big: { provider: provider('openai'), name: 'gpt-4.1', mode: 'chat', completion_params: {} },
   kimi: { provider: provider('moonshot'), name: 'kimi-k3', mode: 'chat', completion_params: {} },
   local: { provider: provider('openai_api_compatible'), name: 'local-llama', mode: 'chat', completion_params: {} },
 };
@@ -165,7 +170,7 @@ say('editor test run:', draft.status, '| single step:', step.status, step.ok ? '
 await sleep(20000);
 // Dify's own figures for today, app by app, before any row is copied.
 const stamp = back => `${new Date(Date.now() - back * 86400000).toISOString().slice(0, 10)} 00:00`;
-const range = `?start=${encodeURIComponent(stamp(0))}&end=${encodeURIComponent(stamp(-1))}`;
+const range = `?start=${encodeURIComponent(stamp(1))}&end=${encodeURIComponent(stamp(-2))}`;
 const own = {};
 for (const [name, app] of Object.entries(made)) {
   const base = `/console/api/apps/${app.id}`;

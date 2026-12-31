@@ -1,7 +1,7 @@
 // A model server that speaks the OpenAI chat format on the job's own machine.
 // The test says in the prompt what each call should cost: "in=1200 out=300",
-// "slow=4" (seconds), "fail" (always 500), "flaky=2 id=abc" (500 twice, then
-// answers). Every call is written down: this ledger is what a provider would bill.
+// "slow=4" (seconds), "fail" (always 500, which the model SDK retries by
+// itself), "flaky=1 id=abc" (400 once, which only Dify retries, then answers). Every call is written down: this ledger is what a provider would bill.
 import { createServer } from 'node:http';
 
 const ledger = [];
@@ -24,9 +24,10 @@ createServer((req, res) => {
     const entry = { model: ask.model, id: id ?? null, asked: /in=\d+/.test(text), stream: !!ask.stream, at: Date.now() };
     await new Promise(done => setTimeout(done, 1000 * num(text, 'slow', 0.05)));
     const flaky = num(text, 'flaky', 0);
-    if (/\bfail\b/.test(text) || (flaky && attempt <= flaky)) {
-      ledger.push({ ...entry, status: 500 });
-      return send(500, { error: { message: 'Generated failure.', type: 'server_error' } });
+    const status = /\bfail\b/.test(text) ? 500 : flaky && attempt <= flaky ? 400 : 200;
+    if (status !== 200) {
+      ledger.push({ ...entry, status });
+      return send(status, { error: { message: 'Generated failure.', type: 'server_error' } });
     }
     const usage = { prompt_tokens: num(text, 'in', 11), completion_tokens: num(text, 'out', 7) };
     usage.total_tokens = usage.prompt_tokens + usage.completion_tokens;
