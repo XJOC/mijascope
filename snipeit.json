@@ -277,7 +277,7 @@
       "ref": "licences",
       "title": "Licences with 10% or fewer seats free",
       "chart_type": "table",
-      "sql_query": "SELECT l.name AS `Licence`, l.seats AS `Seats`, CAST(SUM(t.assigned_to IS NULL AND t.asset_id IS NULL AND t.unreassignable_seat = 0) AS UNSIGNED) AS `Free` FROM licenses AS l JOIN license_seats AS t ON t.license_id = l.id AND t.deleted_at IS NULL WHERE l.deleted_at IS NULL AND (l.expiration_date IS NULL OR l.expiration_date >= CURDATE()) AND (l.termination_date IS NULL OR l.termination_date >= CURDATE()) [[AND l.company_id IN (SELECT id FROM companies WHERE name = {{company}})]] GROUP BY l.id, l.name, l.seats HAVING SUM(t.assigned_to IS NULL AND t.asset_id IS NULL AND t.unreassignable_seat = 0) <= l.seats * 0.1 ORDER BY SUM(t.assigned_to IS NULL AND t.asset_id IS NULL AND t.unreassignable_seat = 0), l.name LIMIT 100",
+      "sql_query": "SELECT l.name AS `Licence`, l.seats AS `Seats`, CAST(SUM(t.assigned_to IS NULL AND t.asset_id IS NULL AND t.unreassignable_seat = 0) AS UNSIGNED) AS `Free` FROM licenses AS l JOIN license_seats AS t ON t.license_id = l.id AND t.deleted_at IS NULL WHERE l.deleted_at IS NULL AND (l.expiration_date IS NULL OR l.expiration_date > CURDATE()) AND (l.termination_date IS NULL OR l.termination_date > CURDATE()) [[AND l.company_id IN (SELECT id FROM companies WHERE name = {{company}})]] GROUP BY l.id, l.name, l.seats HAVING SUM(t.assigned_to IS NULL AND t.asset_id IS NULL AND t.unreassignable_seat = 0) <= l.seats * 0.1 ORDER BY SUM(t.assigned_to IS NULL AND t.asset_id IS NULL AND t.unreassignable_seat = 0), l.name LIMIT 100",
       "builder": null,
       "rows_sql": null,
       "visual_config": {

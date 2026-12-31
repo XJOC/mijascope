@@ -132,10 +132,11 @@ export async function seed(token) {
   for (const [name, seats, used, company, expires] of licences) {
     const body = { name, seats, category_id: software };
     if (company !== null) body.company_id = companies[company];
-    if (expires) body.expiration_date = expires;
     const id = await add('/licenses', body);
     const rows = (await api('GET', `/licenses/${id}/seats?limit=100`)).rows;
     for (const [i, row] of rows.slice(0, used).entries()) await api('PATCH', `/licenses/${id}/seats/${row.id}`, { assigned_to: users[i % users.length] });
+    // Snipe-IT gives no seat of an expired licence, so the date goes on afterwards.
+    if (expires) await api('PATCH', `/licenses/${id}`, { name, seats, category_id: software, expiration_date: expires });
   }
   return { assets: assets.length, checkouts, deleted: spare.length, licences: licences.length };
 }

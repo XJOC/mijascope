@@ -227,7 +227,7 @@ function expected(data, values) {
     category: folded(top(count(live, (a) => data.categories.get(data.models.get(a.model)?.[1])?.[0] ?? 'No category'))),
     value: [...money].sort((a, b) => b[1][0] - a[1][0] || a[0].localeCompare(b[0])).map(([c, [n, cents]]) => [c, n, cents / 100]),
     checkouts: monthly(data.checkouts.filter(([id]) => mine(companyOf.get(id))).map(([, d]) => d), values),
-    licences: data.licences.filter(([, seats, c, expires, ends, free]) => mine(c) && (expires === '-' || expires >= TODAY) && (ends === '-' || ends >= TODAY) && Number(free) <= Number(seats) * 0.1)
+    licences: data.licences.filter(([, seats, c, expires, ends, free]) => mine(c) && (expires === '-' || expires > TODAY) && (ends === '-' || ends > TODAY) && Number(free) <= Number(seats) * 0.1)
       .map(([name, seats, , , , free]) => [name, Number(seats), Number(free)]).sort((a, b) => a[2] - b[2] || a[0].localeCompare(b[0])),
   };
 }
@@ -278,7 +278,7 @@ async function theirs(own, data, values) {
     category: folded(top(count(assets, (a) => a.category?.name ?? 'No category'))),
     value: [...money].sort((a, b) => b[1][0] - a[1][0] || a[0].localeCompare(b[0])).map(([c, [n, cents]]) => [c, n, cents / 100]),
     checkouts: monthly(own.activity.filter((r) => id === undefined || companyOf.get(r.item.id) === id).map((r) => r.action_date.datetime.slice(0, 10)), values),
-    licences: own.licences.filter(mine).filter((l) => (!l.expiration_date || l.expiration_date.date >= TODAY) && l.free_seats_count <= l.seats * 0.1)
+    licences: own.licences.filter(mine).filter((l) => (!l.expiration_date || l.expiration_date.date > TODAY) && l.free_seats_count <= l.seats * 0.1)
       .map((l) => [l.name, l.seats, l.free_seats_count]).sort((a, b) => a[2] - b[2] || a[0].localeCompare(b[0])),
   };
 }

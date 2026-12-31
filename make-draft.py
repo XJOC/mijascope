@@ -99,8 +99,8 @@ CARDS = [
     ("licences", "Licences with 10% or fewer seats free", "table", None, [], 12, 2, NOW_F,
      f"SELECT l.name AS `Licence`, l.seats AS `Seats`, CAST({FREE} AS UNSIGNED) AS `Free` FROM licenses AS l "
      "JOIN license_seats AS t ON t.license_id = l.id AND t.deleted_at IS NULL WHERE l.deleted_at IS NULL "
-     "AND (l.expiration_date IS NULL OR l.expiration_date >= CURDATE()) "
-     "AND (l.termination_date IS NULL OR l.termination_date >= CURDATE()) "
+     "AND (l.expiration_date IS NULL OR l.expiration_date > CURDATE()) "
+     "AND (l.termination_date IS NULL OR l.termination_date > CURDATE()) "
      f"[[AND l.company_id IN {CHOSEN}]] GROUP BY l.id, l.name, l.seats HAVING {FREE} <= l.seats * 0.1 "
      f"ORDER BY {FREE}, l.name LIMIT 100"),
 ]
