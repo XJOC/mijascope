@@ -22,6 +22,16 @@ GRANT SELECT (id, app_id, workflow_run_id, created_at, status, invoke_from, prov
               message_tokens, answer_tokens, total_price, currency, model_provider, model_id)
   ON messages TO mijascope_reader;
 
+-- How many times each step was retried. Dify keeps the earlier tries in the same
+-- field as the prompts; this view gives their number and nothing else of them.
+-- To remove it: DROP VIEW mijascope_step_retries;
+CREATE VIEW mijascope_step_retries WITH (security_barrier) AS
+  SELECT app_id, title, created_at,
+         COALESCE(json_array_length(CAST(process_data AS json) -> '__dify_retry_history'), 0) AS retries
+  FROM workflow_node_executions
+  WHERE process_data LIKE '%"__dify_retry_history"%';
+GRANT SELECT ON mijascope_step_retries TO mijascope_reader;
+
 -- Dify keeps a step's model in the same field as its prompts. This function hands
 -- out the model's name only. To remove it: DROP FUNCTION mijascope_step_model(uuid);
 CREATE FUNCTION mijascope_step_model(step uuid) RETURNS text

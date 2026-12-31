@@ -164,6 +164,11 @@ function againstProvider(got) {
     const [c, t] = recorded.get(model) ?? [0, 0];
     say(`${model}: served ${calls} calls, ${tokens} tokens | Dify recorded ${c} calls, ${t} tokens | not recorded ${calls - c} calls, ${tokens - t} tokens`);
   }
+  // The stand-in also answers Dify's request for a conversation title, with the
+  // default model. Dify keeps no row for it, so the gap is one call per new conversation.
+  const titles = (billed.get('gpt-4o-mini')?.[0] ?? 0) - (recorded.get('gpt-4o-mini')?.[0] ?? 0);
+  const conversations = Number(psql('SELECT count(*) FROM conversations;'));
+  check('calls Dify recorded nowhere equal the new conversations (one title call each)', titles === conversations, `${titles} unrecorded calls, ${conversations} conversations`);
   say('failed calls the model server saw:', ledger.filter(c => c.status !== 200).map(c => `${c.status}`).join(' '));
 }
 
@@ -183,6 +188,9 @@ function readerLimits() {
     check(`refused: ${sql}`, /permission denied/.test(answer), answer);
   }
   say('the function returns:', asReader(`SELECT DISTINCT mijascope_step_model(id) FROM workflow_node_executions WHERE node_type = 'llm'`).replace(/\n/g, ' ; '));
+  const view = asReader("SELECT string_agg(column_name, ',' ORDER BY ordinal_position) FROM information_schema.columns WHERE table_name = 'mijascope_step_retries'");
+  check('the retry view has four columns and no text of a try', view === 'allowed: app_id,title,created_at,retries', view);
+  say('the view returns (steps retried, tries):', asReader('SELECT count(*), sum(retries) FROM mijascope_step_retries'));
 }
 
 // Today's rows copied to the 59 days before: fewer at weekends, slow growth,
@@ -191,11 +199,23 @@ function copyHistory() {
   const keep = key => `abs(hashtext(${key}::text || '-' || n)) % 100 < 100 * (CASE WHEN extract(isodow FROM current_date - n) IN (6, 7) THEN 0.3 ELSE 0.85 END) * (1 - 0.35 * n / 59.0) * (CASE WHEN n < 18 THEN 1.0 ELSE 0.6 END)`;
   const moved = 'CASE WHEN t.workflow_run_id IS NOT NULL THEN CAST(md5(t.workflow_run_id::text || n) AS uuid) END';
   const fresh = `'id', CAST(md5(t.id::text || n) AS uuid), 'created_at', t.created_at - n * INTERVAL '1 day'`;
+  // Each copied run is scaled by its own factor, so the copies are not ten equal
+  // runs on ten days. All rows of one run share the factor.
+  const factor = key => `(0.35 + (abs(hashtext(${key}::text || '#' || n)) % 1000) / 700.0)`;
+  const scaled = (column, key) => `'${column}', round((t.${column} * ${factor(key)})::numeric, 7)`;
+  const counted = (column, key) => `'${column}', round(t.${column} * ${factor(key)})::bigint`;
+  const run = 'COALESCE(t.workflow_run_id, t.id)';
+  const step = `'execution_metadata', CASE WHEN t.execution_metadata LIKE '%"total_price"%' THEN
+    (t.execution_metadata::jsonb || jsonb_build_object(
+      'total_price', round((t.execution_metadata::jsonb ->> 'total_price')::numeric * ${factor(run)}, 7)::text,
+      'total_tokens', round((t.execution_metadata::jsonb ->> 'total_tokens')::numeric * ${factor(run)})))::text
+    ELSE t.execution_metadata END`;
   const copy = (table, key, extra) => psql(`INSERT INTO ${table} SELECT (jsonb_populate_record(t, jsonb_build_object(${fresh}${extra}))).*
     FROM ${table} t CROSS JOIN generate_series(1, 59) AS n WHERE t.created_at >= '${today}' AND ${keep(key)};`);
-  copy('workflow_runs', 't.id', '');
-  copy('workflow_node_executions', 'COALESCE(t.workflow_run_id, t.id)', `, 'workflow_run_id', ${moved}`);
-  copy('messages', 'COALESCE(t.workflow_run_id, t.id)', `, 'workflow_run_id', ${moved}`);
+  copy('workflow_runs', 't.id', `, ${counted('total_tokens', 't.id')}, ${scaled('elapsed_time', 't.id')}`);
+  copy('workflow_node_executions', 'COALESCE(t.workflow_run_id, t.id)', `, 'workflow_run_id', ${moved}, ${step}`);
+  copy('messages', 'COALESCE(t.workflow_run_id, t.id)', `, 'workflow_run_id', ${moved}, ${scaled('total_price', run)},
+    ${counted('message_tokens', run)}, ${counted('answer_tokens', run)}, ${scaled('provider_response_latency', run)}`);
   say('after the copy:', psql(`SELECT (SELECT count(*) FROM workflow_runs), (SELECT count(*) FROM workflow_node_executions), (SELECT count(*) FROM messages), (SELECT min(created_at) FROM workflow_runs);`));
 }
 

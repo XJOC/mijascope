@@ -19,6 +19,11 @@ def app_name(ref):
     return f"COALESCE((SELECT name FROM apps WHERE id = {ref}), 'Deleted app')"
 
 
+def steps_run(run):
+    """Step rows of one run, so each round of a loop counts; Dify's total_steps does not count them."""
+    return f"NULLIF((SELECT count(*) FROM workflow_node_executions n WHERE n.workflow_run_id = {run}), 0)"
+
+
 # What a model was billed for, one row per model call Dify wrote down. Workflow
 # and chatflow runs carry it on their steps (an iteration or loop step repeats
 # the sum of its children, so it is left out); chat apps without a workflow
@@ -37,12 +42,12 @@ CALLS = f"""calls AS (
 )"""
 # A run: one workflow run, or one answer of a chat app that has no workflow.
 RUNS = f"""runs AS (
-  SELECT id, app_id, created_at, status, total_steps AS steps, elapsed_time AS seconds, total_tokens AS tokens,
+  SELECT id, app_id, created_at, status, elapsed_time AS seconds, total_tokens AS tokens,
          triggered_from = 'debugging' AS test
   FROM workflow_runs
   WHERE 1 = 1 {where()}
   UNION ALL
-  SELECT id, app_id, created_at, CASE WHEN status = 'error' THEN 'failed' ELSE 'succeeded' END, NULL,
+  SELECT id, app_id, created_at, CASE WHEN status = 'error' THEN 'failed' ELSE 'succeeded' END,
          provider_response_latency, message_tokens + answer_tokens, invoke_from = 'debugger'
   FROM messages
   WHERE workflow_run_id IS NULL {where()}
@@ -52,7 +57,7 @@ CURRENCY = "COALESCE(NULLIF(currency, ''), 'Unknown')"
 
 TOTAL_COST = f"""WITH {CALLS},
 c AS (SELECT {CURRENCY} AS currency, sum(cost) AS cost FROM calls GROUP BY 1 HAVING sum(cost) > 0)
-SELECT COALESCE(string_agg(currency || ' ' || to_char(cost, 'FM999999999990.00'), ' + ' ORDER BY currency DESC), '0') AS "Cost"
+SELECT COALESCE(string_agg(currency || chr(160) || to_char(cost, 'FM999999999990.00'), chr(160) || '+ ' ORDER BY currency DESC), '0') AS "Cost"
 FROM c"""
 
 RUN_COUNT = f"""WITH {RUNS}
@@ -72,15 +77,15 @@ c AS (
   FROM calls WHERE run_id IS NOT NULL GROUP BY 1, 2
 ),
 ranked AS (
-  SELECT r.created_at, r.app_id, r.status, r.steps, r.seconds, r.test, c.currency, c.cost, c.tokens,
+  SELECT r.id, r.created_at, r.app_id, r.status, r.seconds, r.test, c.currency, c.cost, c.tokens,
          row_number() OVER (PARTITION BY c.currency ORDER BY c.cost DESC, r.created_at DESC) AS place
   FROM c JOIN runs r ON r.id = c.run_id
   WHERE c.cost > 0
 )
-SELECT to_char(created_at, 'YYYY-MM-DD HH24:MI') AS "Started (UTC)",
-  {app_name('ranked.app_id')} || CASE WHEN test THEN ' (test run)' ELSE '' END AS "App",
+SELECT {app_name('ranked.app_id')} || CASE WHEN test THEN ' (test run)' ELSE '' END AS "App",
   CAST(round(cost, 4) AS float8) AS "Cost", currency AS "Currency",
-  CAST(tokens AS bigint) AS "Tokens", steps AS "Steps",
+  to_char(created_at, 'YYYY-MM-DD HH24:MI') AS "Started (UTC)",
+  CAST(tokens AS bigint) AS "Tokens", {steps_run('ranked.id')} AS "Steps run",
   CAST(round(CAST(seconds AS numeric), 1) AS float8) AS "Seconds", status AS "Result"
 FROM ranked WHERE place <= 10
 ORDER BY currency DESC, place"""
@@ -136,26 +141,32 @@ GROUP BY model, currency
 ORDER BY currency DESC, sum(cost) DESC, model
 LIMIT 50"""
 
-# Steps that did not work the first time. Dify keeps the failed tries, but no
-# tokens or price for them.
-TROUBLE = f"""SELECT {app_name('s.app_id')} AS "App", s.title AS "Step",
-  CAST(count(*) FILTER (WHERE s.status = 'retry') AS bigint) AS "Retries",
-  CAST(count(*) FILTER (WHERE s.status IN ('failed', 'exception')) AS bigint) AS "Failures",
-  CAST(count(*) FILTER (WHERE s.execution_metadata LIKE '%"total_price"%') AS bigint) AS "With a cost recorded"
-FROM workflow_node_executions s
-WHERE s.status IN ('retry', 'failed', 'exception') AND s.node_type NOT IN ('iteration', 'loop') {where('s.created_at', 's.app_id')}
-GROUP BY s.app_id, s.title
-ORDER BY count(*) DESC, 1, 2
+# Steps that did not work the first time. Dify keeps each earlier try inside the
+# step's process_data, which also holds prompts, so the view of reader.sql gives
+# only how many tries there were. No tokens or price are kept for them.
+TROUBLE = f"""WITH bad AS (
+  SELECT app_id, title, retries, 0 AS failed
+  FROM mijascope_step_retries
+  WHERE 1 = 1 {where()}
+  UNION ALL
+  SELECT app_id, title, 0, 1
+  FROM workflow_node_executions
+  WHERE status IN ('failed', 'exception') AND node_type NOT IN ('iteration', 'loop') {where()}
+)
+SELECT {app_name('bad.app_id')} || ': ' || title AS "App and step",
+  CAST(sum(retries) AS bigint) AS "Retries", CAST(sum(failed) AS bigint) AS "Failures"
+FROM bad
+GROUP BY app_id, title
+ORDER BY sum(retries) + sum(failed) DESC, 1
 LIMIT 20"""
 
 LONGEST = f"""WITH {RUNS}
-SELECT to_char(created_at, 'YYYY-MM-DD HH24:MI') AS "Started (UTC)",
-  {app_name('runs.app_id')} AS "App",
-  CAST(round(CAST(seconds AS numeric), 1) AS float8) AS "Seconds", steps AS "Steps",
+SELECT {app_name('slow.app_id')} AS "App",
+  CAST(round(CAST(seconds AS numeric), 1) AS float8) AS "Seconds", {steps_run('slow.id')} AS "Steps run",
+  to_char(created_at, 'YYYY-MM-DD HH24:MI') AS "Started (UTC)",
   CAST(tokens AS bigint) AS "Tokens", status AS "Result"
-FROM runs
-ORDER BY seconds DESC NULLS LAST, created_at DESC
-LIMIT 10"""
+FROM (SELECT * FROM runs ORDER BY seconds DESC NULLS LAST, created_at DESC LIMIT 10) AS slow
+ORDER BY seconds DESC NULLS LAST, created_at DESC"""
 
 
 def card(ref, title, chart, sql, x, y, width, height):
@@ -173,8 +184,8 @@ CARDS = [
     card("per_day", "Cost per day, USD and RMB", "line", PER_DAY, "Day", ["USD", "RMB"], 24, 2),
     card("by_app", "Cost by app", "table", BY_APP, None, [], 12, 3),
     card("by_model", "Cost by model", "table", BY_MODEL, None, [], 12, 3),
-    card("trouble", "Retried and failed steps", "table", TROUBLE, None, [], 12, 3),
-    card("longest", "Longest runs", "table", LONGEST, None, [], 12, 3),
+    card("trouble", "Retried and failed steps", "table", TROUBLE, None, [], 24, 2),
+    card("longest", "Longest runs", "table", LONGEST, None, [], 24, 3),
 ]
 
 placements = [{"dashboard_ref": "dify", "question_ref": c["ref"], "tab_id": None, "position": i,
@@ -183,7 +194,7 @@ draft = {
     "version": 1, "grid": 24, "engine": "postgres",
     "dashboard": {
         "ref": "dify", "title": "Dify: model cost across all apps",
-        "description": "Cost as Dify wrote it down, each currency on its own. Days are UTC. Test runs from the editor are included. The app filter takes an app's name.",
+        "description": "Cost as Dify wrote it down, each currency on its own. Dify stores no cost for a failed or retried try. Days are UTC. Test runs from the editor are included. The app filter takes an app's name.",
         "filters": ALL,
     },
     "questions": CARDS,

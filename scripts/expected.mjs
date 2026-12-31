@@ -35,9 +35,11 @@ export function expected(raw, filters) {
       app_id: m.app_id, run_id: m.id, created_at: m.created_at, known: [short(m.model_provider), m.model_id].filter(Boolean).join('/'),
       tokens: m.message_tokens + m.answer_tokens, cost: Number(m.total_price), currency: money(m.currency) })),
   ];
+  const stepsOf = group(raw.steps.filter(s => s.workflow_run_id), s => s.workflow_run_id);
+  const stepsRun = id => stepsOf.get(id)?.length ?? null;
   const runs = [
-    ...raw.runs.filter(kept).map(r => ({ id: r.id, app_id: r.app_id, created_at: r.created_at, status: r.status, steps: r.total_steps, seconds: r.elapsed_time, tokens: r.total_tokens, test: r.triggered_from === 'debugging' })),
-    ...raw.messages.filter(m => !m.workflow_run_id && kept(m)).map(m => ({ id: m.id, app_id: m.app_id, created_at: m.created_at, status: m.status === 'error' ? 'failed' : 'succeeded', steps: null, seconds: m.provider_response_latency, tokens: m.message_tokens + m.answer_tokens, test: m.invoke_from === 'debugger' })),
+    ...raw.runs.filter(kept).map(r => ({ id: r.id, app_id: r.app_id, created_at: r.created_at, status: r.status, seconds: r.elapsed_time, tokens: r.total_tokens, test: r.triggered_from === 'debugging' })),
+    ...raw.messages.filter(m => !m.workflow_run_id && kept(m)).map(m => ({ id: m.id, app_id: m.app_id, created_at: m.created_at, status: m.status === 'error' ? 'failed' : 'succeeded', seconds: m.provider_response_latency, tokens: m.message_tokens + m.answer_tokens, test: m.invoke_from === 'debugger' })),
   ];
 
   const totals = [...group(calls, c => c.currency)].map(([currency, list]) => [currency, sum(list, c => c.cost)]).filter(([, v]) => v > 0).sort((a, b) => byCurrency(a[0], b[0]));
@@ -48,7 +50,7 @@ export function expected(raw, filters) {
   }).filter(r => r.cost > 0);
   const dearest = [...group(top, r => r.currency)].sort((a, b) => byCurrency(a[0], b[0]))
     .flatMap(([, list]) => list.sort((a, b) => b.cost - a.cost || text(b.run.created_at, a.run.created_at)).slice(0, 10))
-    .map(r => [slice(r.run.created_at), name(r.run.app_id) + (r.run.test ? ' (test run)' : ''), round(r.cost, 4), r.currency, r.tokens, r.run.steps, round(r.run.seconds, 1), r.run.status]);
+    .map(r => [name(r.run.app_id) + (r.run.test ? ' (test run)' : ''), round(r.cost, 4), r.currency, slice(r.run.created_at), r.tokens, stepsRun(r.run.id), round(r.run.seconds, 1), r.run.status]);
 
   const days = [...calls.map(c => c.created_at.slice(0, 10)), start, end].filter(Boolean).sort();
   const perDay = [];
@@ -77,19 +79,21 @@ export function expected(raw, filters) {
     .sort((a, b) => byCurrency(a.currency, b.currency) || b.cost - a.cost || text(a.model, b.model))
     .map(r => [r.model, round(r.cost, 4), r.currency, r.calls, r.tokens]);
 
-  const bad = steps.filter(s => ['retry', 'failed', 'exception'].includes(s.status) && !['iteration', 'loop'].includes(s.node_type));
+  const tries = s => (s.process_data ? JSON.parse(s.process_data).__dify_retry_history?.length ?? 0 : 0);
+  const bad = steps.flatMap(s => {
+    const failed = ['failed', 'exception'].includes(s.status) && !['iteration', 'loop'].includes(s.node_type) ? 1 : 0;
+    return tries(s) || failed ? [{ app_id: s.app_id, title: s.title, retries: tries(s), failed }] : [];
+  });
   const trouble = [...group(bad, s => `${s.app_id}|${s.title}`)].map(([, list]) => ({
-    app: name(list[0].app_id), step: list[0].title, all: list.length,
-    retries: list.filter(s => s.status === 'retry').length, failures: list.filter(s => s.status !== 'retry').length,
-    priced: list.filter(s => s.execution_metadata?.includes('"total_price"')).length }))
-    .sort((a, b) => b.all - a.all || text(a.app, b.app) || text(a.step, b.step)).slice(0, 20)
-    .map(r => [r.app, r.step, r.retries, r.failures, r.priced]);
+    step: `${name(list[0].app_id)}: ${list[0].title}`, retries: sum(list, s => s.retries), failures: sum(list, s => s.failed) }))
+    .sort((a, b) => b.retries + b.failures - a.retries - a.failures || text(a.step, b.step)).slice(0, 20)
+    .map(r => [r.step, r.retries, r.failures]);
 
   const longest = [...runs].sort((a, b) => b.seconds - a.seconds || text(b.created_at, a.created_at)).slice(0, 10)
-    .map(r => [slice(r.created_at), name(r.app_id), round(r.seconds, 1), r.steps, r.tokens, r.status]);
+    .map(r => [name(r.app_id), round(r.seconds, 1), stepsRun(r.id), slice(r.created_at), r.tokens, r.status]);
 
   return {
-    'Model cost': [[totals.length ? totals.map(([c, v]) => `${c} ${v.toFixed(2)}`).join(' + ') : '0']],
+    'Model cost': [[totals.length ? totals.map(([c, v]) => `${c}\u00a0${v.toFixed(2)}`).join('\u00a0+ ') : '0']],
     'Runs': [[runs.length]],
     'Failed runs (%)': [[runs.length ? round((100 * runs.filter(r => r.status === 'failed').length) / runs.length, 1) : 0]],
     'Tokens': [[sum(calls, c => c.tokens)]],
