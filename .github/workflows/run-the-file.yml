@@ -1,0 +1,31 @@
+name: run the file
+
+on:
+  push:
+    branches: [qa/run-the-file]
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["ubuntu:22.04", "ubuntu:24.04", "debian:12", "debian:13", "fedora:latest", "archlinux:latest"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Download, extract and start as an ordinary user
+        run: |
+          curl -fsSLO https://github.com/XJOC/mijhar/releases/download/v2.20.2/mijhar-v2.20.2-linux-amd64.tar.gz
+          cat > try.sh <<'SH'
+          cd "$HOME" && tar -xzf /w/mijhar-v2.20.2-linux-amd64.tar.gz && cd mijhar-v2.20.2-linux-amd64 || exit 1
+          ./mijhar --version || exit 2
+          ./mijhar > log 2>&1 &
+          sleep 3
+          cat log
+          (exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /api/v1/health HTTP/1.0\r\nHost: localhost:8080\r\n\r\n' >&3 && cat <&3) || exit 3
+          echo; ls -la
+          SH
+          docker run --rm -v "$PWD:/w:ro" "${{ matrix.image }}" bash -c 'useradd -m someone && su someone -c "bash /w/try.sh"'
