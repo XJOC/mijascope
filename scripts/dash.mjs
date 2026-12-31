@@ -126,6 +126,54 @@ const phone = { viewport: { width: 390, height: 760 }, deviceScaleFactor: 3, isM
 const tallDesktop = { viewport: { width: 1600, height: 2600 } };
 const tallPhone = { viewport: { width: 390, height: 5600 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 
+// ---- the public link ----
+async function publicLink() {
+  say('\n== public link ==');
+  await page.goto(`${ORIGIN}/dashboards/${board}`, { waitUntil: 'networkidle' });
+  // The link keeps the filters the dashboard shows when it is made.
+  await page.getByRole('button', { name: /^Period/ }).click();
+  await page.getByRole('radio', { name: /^Last 30 days/ }).click();
+  await page.waitForLoadState('networkidle');
+  await sleep(1500);
+  await page.getByRole('button', { name: 'Share', exact: true }).click();
+  await page.getByText('I understand that anyone with the link will see this data').waitFor();
+  await page.getByLabel('I understand that anyone with the link will see this data').check();
+  await page.getByRole('button', { name: 'Create public link' }).click();
+  await page.getByText('The public link is ready').waitFor();
+  const url = await page.evaluate(() => [...document.querySelectorAll('input, textarea')].map(e => e.value).concat(document.body.innerText.split(/\s+/)).find(v => /\/p\/[0-9a-f]{64}/.test(v)));
+  const token = url.match(/\/p\/([0-9a-f]{64})/)[1];
+  const saved = JSON.stringify((await api('GET', '/admin/public-links')).body);
+  check('public link: it stores a moving period, not two fixed dates', saved.includes('@day:29') && saved.includes('@day:0'));
+
+  const visitor = await browser.newContext({ viewport: { width: 1600, height: 2600 }, locale: 'en-US' });
+  const p = await visitor.newPage();
+  const ran = {};
+  p.on('response', async r => {
+    const found = r.url().match(/\/public\/[0-9a-f]+\/widgets\/(\d+)\/run/);
+    if (found) ran[widgets.find(w => w.id === Number(found[1])).title] = r.ok() ? (await r.json()).rows : { error: r.status() };
+  });
+  await p.goto(url, { waitUntil: 'networkidle' });
+  await sleep(4000);
+  for (let i = 0; i < 6; i += 1) { await p.mouse.wheel(0, 900); await sleep(500); }
+  await sleep(2000);
+  await p.screenshot({ path: 'out/public-link.png', fullPage: true });
+  const seen = await words(p.locator('body'));
+  check('public link: a browser with no cookie opens it without signing in', seen.includes('Public, read-only view') && (await visitor.cookies()).length === 0);
+  const want = expected(load(), { start: [day(29)], end: [today] });
+  const wrong = titles.filter(t => !Array.isArray(ran[t]) || !same(ran[t], want[t]));
+  check('public link: the visitor gets the last 30 days on every card', wrong.length === 0, wrong.map(t => `${t}: ${JSON.stringify(ran[t])?.slice(0, 200)}`).join(' ; '));
+  say('public link: the visitor reads these names:', JSON.stringify([...new Set([...(ran['Cost by app'] ?? []).map(r => r[0]), ...(ran['Retried and failed steps'] ?? []).map(r => r[0]), ...(ran['Cost by model'] ?? []).map(r => r[0])])]));
+  const runs = widgets.find(w => w.title === 'Runs');
+  const forced = await visitor.request.post(`${ORIGIN}/api/v1/public/${token}/widgets/${runs.id}/run`, { data: { filters: { app: ['Support triage'] } }, headers: { origin: ORIGIN } });
+  check('public link: a filter sent by hand is ignored', forced.ok() && Number((await forced.json()).rows[0][0]) === want.Runs[0][0], `${forced.status()}`);
+  const closed = [await visitor.request.get(`${ORIGIN}/api/v1/dashboards/${board}`), await visitor.request.get(`${ORIGIN}/api/v1/admin/projects`),
+    await visitor.request.post(`${ORIGIN}/api/v1/widgets/${runs.id}/run`, { data: { filters: {} }, headers: { origin: ORIGIN } })].map(r => r.status());
+  check('public link: it opens nothing else without a sign-in', closed.every(s => s === 401), closed.join(' '));
+  const definition = await (await visitor.request.get(`${ORIGIN}/api/v1/public/${token}`)).text();
+  check('public link: the page definition carries no SQL', !definition.includes('workflow_node_executions'));
+  await visitor.close();
+}
+
 // ---- Dify's own statistics, today's real traffic only ----
 function againstDify(seed) {
   const raw = load();
@@ -246,6 +294,17 @@ async function large() {
     say(`${q.title} | ${took.join(' | ')}`);
   }
   say(`slowest card on the large installation: ${worst.toFixed(2)} s`);
+  say('average length of process_data on model steps here:', psql("SELECT round(avg(length(process_data))) FROM workflow_node_executions WHERE node_type = 'llm';"));
+  for (const [what, sql] of [['retry function, one call', 'SELECT count(*), sum(retries) FROM mijascope_step_retries()'],
+    ['model function, 100 calls', "SELECT count(mijascope_step_model(id)) FROM (SELECT id FROM workflow_node_executions WHERE node_type = 'llm' LIMIT 100) AS s"]]) {
+    const took = [];
+    for (let i = 0; i < 3; i += 1) {
+      const began = performance.now();
+      const answer = await api('POST', `/projects/${project}/preview-sql`, { sql: `${sql} /* ${i} */`, filters: [], values: {} });
+      took.push(answer.status === 200 ? ((performance.now() - began) / 1000).toFixed(2) : `ERROR ${answer.status}`);
+    }
+    say(`${what}: ${took.join(' | ')} seconds`);
+  }
 }
 
 if (MODE === 'empty') {
@@ -271,6 +330,7 @@ if (MODE === 'empty') {
   }
   await screen('light', tallDesktop, 'review-desktop-tall');
   await screen('light', tallPhone, 'review-phone-tall');
+  await publicLink();
   await large();
 }
 await browser.close();
