@@ -18,9 +18,10 @@ jobs:
     steps:
       - name: Download, extract and start as an ordinary user
         run: |
+          chmod 755 .
           curl -fsSLO https://github.com/XJOC/mijhar/releases/download/v2.20.2/mijhar-v2.20.2-linux-amd64.tar.gz
           cat > try.sh <<'SH'
-          cd "$HOME" && tar -xzf /w/mijhar-v2.20.2-linux-amd64.tar.gz && cd mijhar-v2.20.2-linux-amd64 || exit 1
+          cd "$HOME" && id -u && tar -xzf /w/mijhar-v2.20.2-linux-amd64.tar.gz && cd mijhar-v2.20.2-linux-amd64 || exit 1
           ./mijhar --version || exit 2
           ./mijhar > log 2>&1 &
           sleep 3
@@ -28,4 +29,4 @@ jobs:
           (exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /api/v1/health HTTP/1.0\r\nHost: localhost:8080\r\n\r\n' >&3 && cat <&3) || exit 3
           echo; ls -la
           SH
-          docker run --rm -v "$PWD:/w:ro" "${{ matrix.image }}" bash -c 'useradd -m someone && su someone -c "bash /w/try.sh"'
+          docker run --rm --user 1000:1000 --tmpfs /home/someone:uid=1000,gid=1000,exec -e HOME=/home/someone -v "$PWD:/w:ro" "${{ matrix.image }}" bash /w/try.sh
