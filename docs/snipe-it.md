@@ -79,6 +79,12 @@ docker run -d --name mijascope --restart unless-stopped \
 
 MijaScope opens in your browser's language, and these are its English names. After you create your account, you can change the language from your account menu.
 
+If Docker runs on another machine, first open a tunnel from your own computer, and keep it open while you use MijaScope:
+
+```sh
+ssh -L 8080:localhost:8080 you@your-server
+```
+
 1. Open `http://localhost:8080`. Enter your name, email and password, and select **Create admin account**.
 2. Select **Add database**. Enter a **Name** and choose **MySQL or MariaDB** as the **Database type**.
 3. Keep **Enter the connection here**. Fill in the **Host** (`db`), the **Port** (3306), the **User** (`mijascope`) and **Password** of the reading account, and the **Database name** (`snipeit`).
@@ -90,6 +96,7 @@ MijaScope opens in your browser's language, and these are its English names. Aft
 2. Select **New**, then **Import a dashboard draft**.
 3. Choose a project or folder and your Snipe-IT database. Select **Open JSON file** and pick the file you downloaded.
 4. Select **Preview draft**. Open each question once to see the query it runs. After the last one you can select **Approve and save**.
+5. The dashboard opens and shows your assets as they stand now. Bookmark the page.
 
 ## Share it with people who are not admins
 

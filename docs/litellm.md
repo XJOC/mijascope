@@ -101,6 +101,12 @@ docker compose up -d mijascope
 
 MijaScope opens in your browser's language, and these are its English names. After you create your account, you can change the language from your account menu.
 
+If Docker runs on another machine, first open a tunnel from your own computer, and keep it open while you use MijaScope:
+
+```sh
+ssh -L 8080:localhost:8080 you@your-server
+```
+
 1. Open `http://localhost:8080`. Enter your name, email and password, and select **Create admin account**.
 2. Select **Add database**. Enter a **Name** and choose **PostgreSQL** as the **Database type**.
 3. In **Environment variable name for the connection URL**, enter `LITELLM_DB_URL`. In **Schema name**, enter `public`.
