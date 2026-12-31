@@ -237,9 +237,14 @@ const snipe = client(token);
 const all = async (path) => {
   const rows = [];
   for (;;) {
-    const answer = await snipe('GET', `${path}${path.includes('?') ? '&' : '?'}limit=500&offset=${rows.length}`);
+    // Without a unique sort key Snipe-IT's pages overlap when rows share a created_at.
+    const answer = await snipe('GET', `${path}${path.includes('?') ? '&' : '?'}sort=id&order=asc&limit=500&offset=${rows.length}`);
     rows.push(...answer.rows);
-    if (rows.length >= answer.total || answer.rows.length === 0) return rows;
+    if (rows.length >= answer.total || answer.rows.length === 0) {
+      const ids = rows.map((r) => r.id).filter((id) => id !== undefined);
+      if (new Set(ids).size !== ids.length) throw new Error(`${path}: Snipe-IT's pages repeat rows`);
+      return rows;
+    }
   }
 };
 const total = async (path) => (await snipe('GET', `${path}&limit=1`)).total;
