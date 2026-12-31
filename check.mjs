@@ -157,7 +157,6 @@ await healthy();
 const day = (ago) => new Date(Date.now() - ago * 86400e3).toISOString().slice(0, 10);
 const TODAY = day(0);
 const plus = (date, days) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86400e3).toISOString().slice(0, 10);
-const gap = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400e3);
 const addMonths = (date, months) => {
   const [y, m, d] = date.split('-').map(Number);
   const last = new Date(Date.UTC(y, m - 1 + months + 1, 0)).getUTCDate();
@@ -222,8 +221,8 @@ function expected(data, values) {
     out: [[live.filter((a) => a.out).length]],
     ready: [[live.filter((a) => !a.out && label(a)?.deployable && !label(a).pending && !label(a).archived).length]],
     held: [[live.filter((a) => label(a) && !label(a).deployable && !label(a).archived).length]],
-    warranty: warranty.slice(0, 100).map(({ a, ends }) => [a.tag, item(a), place(a), ends, gap(TODAY, ends)]),
-    audits: audits.slice(0, 100).map((a) => [a.tag, item(a), place(a), a.audit, gap(a.audit, TODAY)]),
+    warranty: warranty.slice(0, 100).map(({ a, ends }) => [a.tag, item(a), place(a), ends]),
+    audits: audits.slice(0, 100).map((a) => [a.tag, item(a), place(a), a.audit]),
     status: top(count(live, (a) => label(a)?.name ?? 'No status')),
     category: folded(top(count(kept, (a) => data.categories.get(data.models.get(a.model)?.[1])?.[0] ?? 'No category'))),
     value: [...money].sort((a, b) => b[1][0] - a[1][0] || a[0].localeCompare(b[0])).map(([c, [n, cents]]) => [c, n, cents / 100]),

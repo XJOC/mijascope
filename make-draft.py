@@ -74,40 +74,40 @@ CARDS = [
      f"SELECT COUNT(*) AS `Assets` FROM assets AS a {STATUS} WHERE {ASSET} AND s.deployable = 0 AND s.archived = 0"),
     ("warranty", "Warranties ending in the next 90 days", "table", None, [], 12, 3, NOW_F,
      # The 100 rows are picked first; names are looked up only for those.
-     f"SELECT a.asset_tag AS `Asset tag`, {ITEM} AS `Item`, {PLACE} AS `Location`, CAST(w.ends AS CHAR) AS `Ends`, "
-     "DATEDIFF(w.ends, CURDATE()) AS `Days left` FROM ("
+     f"SELECT a.asset_tag AS `Asset tag`, {ITEM} AS `Item`, {PLACE} AS `Location`, CAST(w.ends AS CHAR) AS `Ends` "
+     "FROM ("
      f"SELECT a.id, {ENDS} AS ends FROM assets AS a WHERE {ASSET} AND {KEPT} AND a.warranty_months > 0 "
      f"AND {ENDS} BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 90 DAY) ORDER BY ends, a.id LIMIT 100"
      f") AS w JOIN assets AS a ON a.id = w.id {NAMED} ORDER BY w.ends, w.id"),
     ("audits", "Audits overdue", "table", None, [], 12, 3, NOW_F,
      f"SELECT a.asset_tag AS `Asset tag`, {ITEM} AS `Item`, {PLACE} AS `Location`, "
-     "CAST(DATE(a.next_audit_date) AS CHAR) AS `Due`, DATEDIFF(CURDATE(), a.next_audit_date) AS `Days late` "
+     "CAST(DATE(a.next_audit_date) AS CHAR) AS `Due` "
      f"FROM assets AS a {STATUS} AND s.archived = 0 {NAMED} "
      f"WHERE {ASSET} AND a.archived = 0 AND a.next_audit_date < CURDATE() ORDER BY a.next_audit_date, a.id LIMIT 100"),
-    ("status", "Assets by status", "hbar", "Status", ["Assets"], 8, 2, NOW_F,
+    ("status", "Assets by status", "hbar", "Status", ["Assets"], 8, 3, NOW_F,
      "SELECT COALESCE(s.name, 'No status') AS `Status`, COUNT(*) AS `Assets` FROM assets AS a "
      f"LEFT JOIN status_labels AS s ON s.id = a.status_id WHERE {ASSET} GROUP BY s.id, s.name "
      "ORDER BY COUNT(*) DESC, `Status` LIMIT 20"),
-    ("category", "Assets by category", "hbar", "Category", ["Assets"], 8, 2, NOW_F,
+    ("category", "Assets by category", "hbar", "Category", ["Assets"], 8, 3, NOW_F,
      "SELECT IF(r.place <= 7, r.name, 'Other categories') AS `Category`, CAST(SUM(r.n) AS UNSIGNED) AS `Assets` FROM ("
      "SELECT COALESCE(c.name, 'No category') AS name, COUNT(*) AS n, "
      "ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC, COALESCE(c.name, 'No category')) AS place "
      "FROM assets AS a LEFT JOIN models AS m ON m.id = a.model_id LEFT JOIN categories AS c ON c.id = m.category_id "
      f"WHERE {ASSET} AND {KEPT} GROUP BY c.id, c.name) AS r GROUP BY `Category` ORDER BY MIN(r.place)"),
-    ("value", "Purchase cost by currency", "table", None, [], 8, 2, NOW_F,
-     "SELECT COALESCE(NULLIF(l.currency, ''), d.default_currency, 'Not set') AS `Currency`, COUNT(*) AS `Assets`, "
-     "ROUND(SUM(a.purchase_cost), 2) AS `Purchase cost` FROM assets AS a "
-     "LEFT JOIN locations AS l ON l.id = a.location_id "
-     "CROSS JOIN (SELECT default_currency FROM settings ORDER BY id LIMIT 1) AS d "
-     f"WHERE {ASSET} AND {KEPT} AND a.purchase_cost IS NOT NULL GROUP BY 1 ORDER BY 2 DESC, 1"),
-    ("checkouts", "Check-outs per month (up to 12 months)", "bar", "Month", ["Check-outs"], 12, 2, PERIOD_F, PER_MONTH),
-    ("licences", "Licences with 10% or fewer seats free", "table", None, [], 12, 2, NOW_F,
+    ("licences", "Licences with 10% or fewer seats free", "table", None, [], 8, 3, NOW_F,
      f"SELECT l.name AS `Licence`, l.seats AS `Seats`, CAST({FREE} AS UNSIGNED) AS `Free` FROM licenses AS l "
      "JOIN license_seats AS t ON t.license_id = l.id AND t.deleted_at IS NULL WHERE l.deleted_at IS NULL "
      "AND (l.expiration_date IS NULL OR l.expiration_date > CURDATE()) "
      "AND (l.termination_date IS NULL OR l.termination_date > CURDATE()) "
      f"[[AND l.company_id IN {CHOSEN}]] GROUP BY l.id, l.name, l.seats HAVING {FREE} <= l.seats * 0.1 "
      f"ORDER BY {FREE}, l.name LIMIT 100"),
+    ("checkouts", "Check-outs per month (up to 12 months)", "bar", "Month", ["Check-outs"], 16, 2, PERIOD_F, PER_MONTH),
+    ("value", "Purchase cost by currency", "table", None, [], 8, 2, NOW_F,
+     "SELECT COALESCE(NULLIF(l.currency, ''), d.default_currency, 'Not set') AS `Currency`, COUNT(*) AS `Assets`, "
+     "ROUND(SUM(a.purchase_cost), 2) AS `Purchase cost` FROM assets AS a "
+     "LEFT JOIN locations AS l ON l.id = a.location_id "
+     "CROSS JOIN (SELECT default_currency FROM settings ORDER BY id LIMIT 1) AS d "
+     f"WHERE {ASSET} AND {KEPT} AND a.purchase_cost IS NOT NULL GROUP BY 1 ORDER BY 2 DESC, 1"),
 ]
 
 
