@@ -64,9 +64,12 @@ export async function seed(token) {
     }
   }
   const labels = {};
+  const own = new Map((await api('GET', '/statuslabels?limit=100')).rows.map((row) => [row.name.toLowerCase(), row.id]));
+  console.log(`Snipe-IT's own status labels before seeding: ${[...own.keys()].join(', ') || 'none'}`);
   for (const [name, type] of [['Ready to deploy', 'deployable'], ['Waiting for setup', 'pending'], ['Out for repair', 'pending'],
     ['Broken', 'undeployable'], ['Lost or stolen', 'archived'], ['Retired', 'archived']]) {
-    labels[name] = await add('/statuslabels', { name, type });
+    // A fresh Snipe-IT already has some labels of its own; reuse those.
+    labels[name] = own.get(name.toLowerCase()) ?? await add('/statuslabels', { name, type });
   }
   const users = [];
   const password = `Synthetic-${date(0)}-only`;
