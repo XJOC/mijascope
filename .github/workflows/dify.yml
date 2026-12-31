@@ -76,7 +76,7 @@ jobs:
       - name: The account blocks no change to Dify's tables, and can be removed
         run: |
           cd "$STACK"
-          q() { docker compose exec -T db_postgres psql -U postgres -d dify -v ON_ERROR_STOP=1; }
+          q() { docker compose exec -T db_postgres psql -U postgres -d dify -v ON_ERROR_STOP=1 "$@"; }
           printf '%s\n' 'BEGIN;' \
             'ALTER TABLE workflow_node_executions ALTER COLUMN title TYPE varchar(300);' \
             'ALTER TABLE workflow_node_executions DROP COLUMN process_data;' \
