@@ -58,7 +58,7 @@ for (let i = 0; !install.all_installed; i += 1) {
 }
 const provider = name => `langgenius/${name}/${name}`;
 const base = `/console/api/workspaces/current/model-providers`;
-await must('POST', `${base}/${provider('openai')}/credentials`, { name: 'test', credentials: { openai_api_key: 'sk-not-a-real-key', openai_api_base: 'http://fake-llm:8000', api_protocol: 'chat_completions' } });
+await must('POST', `${base}/${provider('openai')}/credentials`, { name: 'test', credentials: { openai_api_key: 'sk-not-a-real-key', openai_api_base: 'http://fake-llm:8000', api_protocol: 'chat' } });
 await must('POST', `${base}/${provider('moonshot')}/credentials`, { name: 'test', credentials: { api_key: 'sk-not-a-real-key', endpoint_url: 'http://fake-llm:8000/v1' } });
 await must('POST', `${base}/${provider('openai_api_compatible')}/models/credentials`, { name: 'test', model: 'local-llama', model_type: 'llm', credentials: { api_key: 'sk-not-a-real-key', endpoint_url: 'http://fake-llm:8000/v1', mode: 'chat', context_size: '8192', max_tokens_to_sample: '4096' } });
 check('three model providers accept the stand-in model server', true);
@@ -163,5 +163,17 @@ const step = await call('POST', `/console/api/apps/${made['Support triage'].id}/
 say('editor test run:', draft.status, '| single step:', step.status, step.ok ? '' : step.text.slice(0, 300));
 // Dify writes run records in the background.
 await sleep(20000);
-writeFileSync('out/seed.json', JSON.stringify({ apps: Object.fromEntries(Object.entries(made).map(([name, a]) => [name, a.id])), sent }, null, 1));
+// Dify's own figures for today, app by app, before any row is copied.
+const stamp = back => `${new Date(Date.now() - back * 86400000).toISOString().slice(0, 10)} 00:00`;
+const range = `?start=${encodeURIComponent(stamp(0))}&end=${encodeURIComponent(stamp(-1))}`;
+const own = {};
+for (const [name, app] of Object.entries(made)) {
+  const base = `/console/api/apps/${app.id}`;
+  const flow = !app.chat && name !== 'Report writer';
+  own[name] = flow
+    ? { runs: (await call('GET', `${base}/workflow/statistics/daily-conversations${range}`)).json, tokens: (await call('GET', `${base}/workflow/statistics/token-costs${range}`)).json }
+    : { costs: (await call('GET', `${base}/statistics/token-costs${range}`)).json };
+  say(`Dify's own figures, ${name}:`, JSON.stringify(own[name]));
+}
+writeFileSync('out/seed.json', JSON.stringify({ apps: Object.fromEntries(Object.entries(made).map(([name, a]) => [name, a.id])), sent, own }, null, 1));
 finish();
