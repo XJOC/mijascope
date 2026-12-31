@@ -14,6 +14,7 @@
 - أي الفرق والنماذج والمفاتيح أكثر إنفاقًا؟
 - أي الفرق اقترب من حد ميزانيته؟
 - أي النماذج يفشل أو يتأخر في الرد؟
+- ما المفاتيح الجديدة؟ وكم ميزانية كل منها؟
 
 تستطيع تصفية اللوحة بالتاريخ وبالفريق.
 
@@ -31,19 +32,24 @@ ALTER ROLE mijascope_reader SET default_transaction_read_only = on;
 GRANT CONNECT ON DATABASE litellm TO mijascope_reader;
 GRANT USAGE ON SCHEMA public TO mijascope_reader;
 GRANT SELECT (date, api_key, model, model_group, spend, prompt_tokens, completion_tokens,
-    api_requests, failed_requests, total_response_time_ms, timed_requests)
+    api_requests, failed_requests)
   ON "LiteLLM_DailyUserSpend" TO mijascope_reader;
 GRANT SELECT (team_id, date, api_key, model, model_group, spend, prompt_tokens, completion_tokens,
-    api_requests, failed_requests, total_response_time_ms, timed_requests)
+    api_requests, failed_requests)
   ON "LiteLLM_DailyTeamSpend" TO mijascope_reader;
 GRANT SELECT (team_id, team_alias, spend, max_budget, budget_duration)
   ON "LiteLLM_TeamTable" TO mijascope_reader;
 GRANT SELECT (team_id, team_alias, deleted_at)
   ON "LiteLLM_DeletedTeamTable" TO mijascope_reader;
-GRANT SELECT (token, key_alias, key_name, team_id)
+GRANT SELECT (token, key_alias, key_name, team_id, created_at, expires, max_budget, budget_id, spend)
   ON "LiteLLM_VerificationToken" TO mijascope_reader;
-GRANT SELECT (token, key_alias, key_name, team_id, deleted_at)
+GRANT SELECT (token, key_alias, key_name, team_id, created_at, expires, max_budget, budget_id, spend, deleted_at)
   ON "LiteLLM_DeletedVerificationToken" TO mijascope_reader;
+GRANT SELECT (budget_id, max_budget)
+  ON "LiteLLM_BudgetTable" TO mijascope_reader;
+-- LiteLLM v1.104 or later. On an older release these two lines fail, and the rest still works.
+GRANT SELECT (total_response_time_ms, timed_requests) ON "LiteLLM_DailyUserSpend" TO mijascope_reader;
+GRANT SELECT (total_response_time_ms, timed_requests) ON "LiteLLM_DailyTeamSpend" TO mijascope_reader;
 ```
 
 ثم نفّذ هذا الأمر مرة واحدة، وغيّر مستخدم القاعدة واسمها إن كانا مختلفين عندك:
@@ -115,9 +121,10 @@ docker compose up -d mijascope
 
 ## قبل أن تعتمد عليها
 
-- جرّبناها يوم 30 ديسمبر 2026 مع LiteLLM v1.116.0 وPostgreSQL 16 ومِجهَر v2.20.2، على بوابة حقيقية بطلبات وهمية. وجاءت أرقام الإنفاق والطلبات والفشل [مطابقة لأرقام LiteLLM نفسه](https://github.com/XJOC/mijhar/actions/runs/52712612490).
-- مع 502,160 صفًا في كل جدول من جداول LiteLLM اليومية، ظهرت أبطأ بطاقة في 0.16 ثانية.
+- جرّبناها يوم 30 ديسمبر 2026 مع LiteLLM v1.116.0 وPostgreSQL 16 ومِجهَر v2.20.2، على بوابة حقيقية بطلبات وهمية. وجاءت أرقام الإنفاق والطلبات والفشل [مطابقة لأرقام LiteLLM نفسه](https://github.com/XJOC/mijhar/actions/runs/52716871023).
+- تعمل اللوحة مع الإصدارات الأقدم أيضًا، وجرّبنا منها v1.92.0. وقبل v1.104 تُظهر بطاقة **Slowest models** خطأ، لأن LiteLLM لم يكن يسجّل أوقات الرد، فاحذفها. لكن حدّث LiteLLM أولًا، فإصداراته منذ 18 ديسمبر [تسدّ ثغرات خطيرة](https://github.com/BerriAI/litellm/security/advisories).
+- مع 502,160 صفًا في كل جدول من جداول LiteLLM اليومية، ظهرت أبطأ بطاقة في 0.21 ثانية.
 - تُحسب الأيام بالتوقيت العالمي (UTC) كما يحفظها LiteLLM.
 - اكتب اسم الفريق كاملًا في مرشّح **Team**، ولا فرق بين الحروف الكبيرة والصغيرة.
-- يعرض جدول الميزانيات ما يحسبه LiteLLM الآن على كل ميزانية، فلا يتغيّر بتغيير الفترة.
+- يعرض جدول الميزانيات وجدول أحدث المفاتيح الوضع الآن، فلا يتغيّران بتغيير الفترة.
 - لا تعرض اللوحة بعد إنفاق كل مستخدم أو كل عميل. إن احتجت رقمًا غير موجود، أو تعطّلت بطاقة مع إصدار جديد من LiteLLM، [فأخبرنا](https://github.com/XJOC/mijhar/issues).

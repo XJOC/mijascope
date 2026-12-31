@@ -14,6 +14,7 @@ MijaScope is a small open-source dashboard tool. It runs as one more container b
 - Which teams, models and keys spend the most?
 - Which teams are close to their budget?
 - Which models fail or answer slowly?
+- Which keys are new, and how large is their budget?
 
 You can filter by dates and by team.
 
@@ -31,19 +32,24 @@ ALTER ROLE mijascope_reader SET default_transaction_read_only = on;
 GRANT CONNECT ON DATABASE litellm TO mijascope_reader;
 GRANT USAGE ON SCHEMA public TO mijascope_reader;
 GRANT SELECT (date, api_key, model, model_group, spend, prompt_tokens, completion_tokens,
-    api_requests, failed_requests, total_response_time_ms, timed_requests)
+    api_requests, failed_requests)
   ON "LiteLLM_DailyUserSpend" TO mijascope_reader;
 GRANT SELECT (team_id, date, api_key, model, model_group, spend, prompt_tokens, completion_tokens,
-    api_requests, failed_requests, total_response_time_ms, timed_requests)
+    api_requests, failed_requests)
   ON "LiteLLM_DailyTeamSpend" TO mijascope_reader;
 GRANT SELECT (team_id, team_alias, spend, max_budget, budget_duration)
   ON "LiteLLM_TeamTable" TO mijascope_reader;
 GRANT SELECT (team_id, team_alias, deleted_at)
   ON "LiteLLM_DeletedTeamTable" TO mijascope_reader;
-GRANT SELECT (token, key_alias, key_name, team_id)
+GRANT SELECT (token, key_alias, key_name, team_id, created_at, expires, max_budget, budget_id, spend)
   ON "LiteLLM_VerificationToken" TO mijascope_reader;
-GRANT SELECT (token, key_alias, key_name, team_id, deleted_at)
+GRANT SELECT (token, key_alias, key_name, team_id, created_at, expires, max_budget, budget_id, spend, deleted_at)
   ON "LiteLLM_DeletedVerificationToken" TO mijascope_reader;
+GRANT SELECT (budget_id, max_budget)
+  ON "LiteLLM_BudgetTable" TO mijascope_reader;
+-- LiteLLM v1.104 or later. On an older release these two lines fail, and the rest still works.
+GRANT SELECT (total_response_time_ms, timed_requests) ON "LiteLLM_DailyUserSpend" TO mijascope_reader;
+GRANT SELECT (total_response_time_ms, timed_requests) ON "LiteLLM_DailyTeamSpend" TO mijascope_reader;
 ```
 
 Then run it once, with your own database user and name if they differ:
@@ -115,9 +121,10 @@ It starts with the address you opened MijaScope at, so a link made on `localhost
 
 ## Good to know
 
-- We tested it on 30 December 2026 with LiteLLM v1.116.0, PostgreSQL 16 and MijaScope v2.20.2, on a real proxy with made-up requests. Spend, requests, failures and tokens [matched LiteLLM's own figures](https://github.com/XJOC/mijhar/actions/runs/52712612490).
-- With 502,160 rows in each of LiteLLM's daily tables, the slowest card took 0.16 seconds.
+- We tested it on 30 December 2026 with LiteLLM v1.116.0, PostgreSQL 16 and MijaScope v2.20.2, on a real proxy with made-up requests. Spend, requests, failures and tokens [matched LiteLLM's own figures](https://github.com/XJOC/mijhar/actions/runs/52716871023).
+- It works on older releases too, and we tried v1.92.0. Before v1.104 the **Slowest models** card shows an error, because LiteLLM did not record those times yet: delete that card. Update LiteLLM first, though: its releases since 18 December [close serious holes](https://github.com/BerriAI/litellm/security/advisories).
+- With 502,160 rows in each of LiteLLM's daily tables, the slowest card took 0.21 seconds.
 - Days are in UTC, as LiteLLM stores them.
 - In the **Team** filter, type a team's full name. Capital letters do not matter.
-- The budget table shows what LiteLLM counts against each budget now, so the period does not change it.
+- The tables of budgets and of the newest keys show how things stand now, so the period does not change them.
 - Spend by user and by end customer is not in it yet. If you miss a figure, or a new LiteLLM release breaks a card, [tell us](https://github.com/XJOC/mijhar/issues).

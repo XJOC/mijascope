@@ -87,6 +87,7 @@ MijaScope opens in your browser's language, and these are its English names. Aft
 ## Good to know
 
 - We tested it on 30 December 2026 with GLPI 12.0.3 on MySQL 8.4, GLPI 11.0.14 on MariaDB 11.8, and MijaScope v2.20.2, on made-up tickets. The figures [matched GLPI's own](https://github.com/XJOC/mijhar/actions/runs/52713762234).
+- It is not ready for GLPI 10: names with `&`, `<` or `>` show as codes there, and the **Entity** filter misses them.
 - With 502,040 tickets, no card took more than 2 seconds. A long range of dates can take longer.
 - Late means past its time to resolve and not pending, as GLPI counts it.
 - The cards about open tickets show how things stand now, so the period does not change them. The weekly chart shows at most 26 weeks.
