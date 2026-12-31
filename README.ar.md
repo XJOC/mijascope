@@ -104,6 +104,7 @@ docker run -d --name mijhar --restart unless-stopped -p 127.0.0.1:8080:8080 -v m
 إن كنت تستعمل أحد هذه البرامج فلا تبنِ شيئًا. استورد ملفًا واحدًا وشاهد أرقامك:
 
 - **[LiteLLM](https://mijascope.pages.dev/ar/litellm/):** كم تكلّفك النماذج، وأي فريق ينفق، وما الذي يفشل.
+- **[Dify](https://mijascope.pages.dev/ar/dify/):** أي تشغيل كان غاليًا، وأي نموذج استعمل، وأي خطوة يتكرر فشلها.
 - **[GLPI](https://mijascope.pages.dev/ar/glpi/):** هل تُحلّ التذاكر بسرعة ورودها، وما المتأخر منها، ومن المسؤول عنه.
 - **[Snipe-IT](https://mijascope.pages.dev/ar/snipe-it/):** ما سُلّم من الأجهزة، وأي ضمان ينتهي قريبًا، وأي جرد تأخر.
 

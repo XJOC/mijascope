@@ -100,6 +100,7 @@ Only this computer can reach MijaScope with these settings. The `mijhar-data` vo
 If you run one of these, there is nothing to build. Import one file and see your own figures:
 
 - **[LiteLLM](https://mijascope.pages.dev/litellm/):** what your models cost, which team spends it and what fails.
+- **[Dify](https://mijascope.pages.dev/dify/):** which runs were expensive, which model they used and which steps keep failing.
 - **[GLPI](https://mijascope.pages.dev/glpi/):** whether tickets are solved as fast as they come in, what is late and who has it.
 - **[Snipe-IT](https://mijascope.pages.dev/snipe-it/):** what is checked out, which warranties end soon and which audits are late.
 

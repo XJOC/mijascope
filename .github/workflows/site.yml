@@ -19,11 +19,13 @@ on:
       - 'docs/litellm*.md'
       - 'docs/glpi*.md'
       - 'docs/snipe-it*.md'
+      - 'docs/dify*.md'
       - 'docs/ready/**'
       - 'docs/assets/dolt*.png'
       - 'docs/assets/litellm*.png'
       - 'docs/assets/glpi*.png'
       - 'docs/assets/snipe-it*.png'
+      - 'docs/assets/dify*.png'
       - '.github/workflows/site.yml'
   workflow_dispatch:
 

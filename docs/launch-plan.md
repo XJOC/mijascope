@@ -103,7 +103,7 @@
 | --- | --- | --- |
 | [LiteLLM](https://mijascope.pages.dev/litellm/)، ٦٦ ألف نجمة | سؤال مفتوح عن [لوحة تكاليف لمن لا حساب له](https://github.com/BerriAI/litellm/discussions/18823)، وآخر عن [تقرير إنفاق بلا رخصة المؤسسات](https://github.com/BerriAI/litellm/discussions/39018) | نُشرت في ٣١ ديسمبر: [منشور في قسم Show and tell](https://github.com/BerriAI/litellm/discussions/62777)، ثم [رد على السؤال المفتوح](https://github.com/BerriAI/litellm/discussions/18823#discussioncomment-20934866) |
 | [GLPI](https://mijascope.pages.dev/glpi/) | نُزّلت [إضافته الرسمية لـMetabase](https://github.com/pluginsGLPI/metabase/releases) نحو ٢٠٣ آلاف مرة | جاهزة. منتداهم يحتاج حسابًا ويمنع الإعلان، فتصل الصفحة إلى الناس من البحث |
-| Dify، ١٦٤ ألف نجمة | سؤال فيه ١٢ تعليقًا: [كيف تتابعون تكلفة الوكلاء؟](https://github.com/langgenius/dify/discussions/43595) | التالية |
+| [Dify](https://mijascope.pages.dev/dify/)، ١٦٤ ألف نجمة | سؤال فيه ١٢ تعليقًا: [كيف تتابعون تكلفة الوكلاء؟](https://github.com/langgenius/dify/discussions/43595) | جاهزة. مكانها في مجتمعهم قسم Show and tell ثم الرد على السؤال، ولا ننشر فيه قبل موافقة المالك |
 | [Snipe-IT](https://mijascope.pages.dev/snipe-it/)، ١٥ ألف نجمة | طلب فيه ٢٨ تعليقًا: [فتح اللوحة لمن ليس مديرًا](https://github.com/grokability/snipe-it/issues/12190) | جاهزة. مكانها في مجتمعهم قسم Show and tell، ولا ننشر فيه قبل موافقة المالك |
 | Firefly III | سأل أصحابه أكثر من مرة عن ربطه بأداة لوحات | لا نكتب لهم: [قواعدهم](https://docs.firefly-iii.org/explanation/contributing/) تمنع ما تكتبه البرامج الآلية |
 | n8n | يستعمله كثيرون | مجتمعه يحذف ما يكتبه الذكاء الاصطناعي، فلا ننشر فيه |

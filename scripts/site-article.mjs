@@ -5,7 +5,7 @@ const DOCS = 'https://github.com/XJOC/mijhar/blob/main/docs/';
 /** The folder of each article on the site, and its document in `docs/`. */
 export const ARTICLES = {
   metabase: 'metabase-comparison', compare: 'dashboard-tools-compared', dolt: 'dolt', litellm: 'litellm', glpi: 'glpi',
-  'snipe-it': 'snipe-it',
+  'snipe-it': 'snipe-it', dify: 'dify',
 };
 
 const plain = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
