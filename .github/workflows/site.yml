@@ -18,10 +18,12 @@ on:
       - 'docs/dolt*.md'
       - 'docs/litellm*.md'
       - 'docs/glpi*.md'
+      - 'docs/snipe-it*.md'
       - 'docs/ready/**'
       - 'docs/assets/dolt*.png'
       - 'docs/assets/litellm*.png'
       - 'docs/assets/glpi*.png'
+      - 'docs/assets/snipe-it*.png'
       - '.github/workflows/site.yml'
   workflow_dispatch:
 

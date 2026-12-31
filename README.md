@@ -101,6 +101,7 @@ If you run one of these, there is nothing to build. Import one file and see your
 
 - **[LiteLLM](https://mijascope.pages.dev/litellm/):** what your models cost, which team spends it and what fails.
 - **[GLPI](https://mijascope.pages.dev/glpi/):** whether tickets are solved as fast as they come in, what is late and who has it.
+- **[Snipe-IT](https://mijascope.pages.dev/snipe-it/):** what is checked out, which warranties end soon and which audits are late.
 
 ## What you can do
 

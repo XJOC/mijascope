@@ -1,0 +1,389 @@
+{
+  "version": 1,
+  "grid": 24,
+  "engine": "mysql",
+  "dashboard": {
+    "ref": "snipeit",
+    "title": "Snipe-IT assets",
+    "description": "Archived assets show only under Assets by status. The period applies to check-outs.",
+    "filters": [
+      {
+        "name": "start",
+        "label": "Start date",
+        "kind": "date",
+        "multiple": false,
+        "allowed_values": [],
+        "range_to": "end"
+      },
+      {
+        "name": "end",
+        "label": "End date",
+        "kind": "date",
+        "multiple": false,
+        "allowed_values": []
+      },
+      {
+        "name": "company",
+        "label": "Company",
+        "kind": "text",
+        "multiple": false,
+        "allowed_values": []
+      }
+    ]
+  },
+  "questions": [
+    {
+      "ref": "total",
+      "title": "Assets",
+      "chart_type": "kpi",
+      "sql_query": "SELECT COUNT(*) AS `Assets` FROM assets AS a WHERE a.deleted_at IS NULL [[AND a.company_id IN (SELECT id FROM companies WHERE name = {{company}})]] AND a.status_id NOT IN (SELECT id FROM status_labels WHERE archived = 1 OR deleted_at IS NOT NULL)",
+      "builder": null,
+      "rows_sql": null,
+      "visual_config": {
+        "x": null,
+        "y": [],
+        "money": []
+      },
+      "filters": [
+        {
+          "name": "company",
+          "label": "Company",
+          "kind": "text",
+          "multiple": false,
+          "allowed_values": []
+        }
+      ]
+    },
+    {
+      "ref": "out",
+      "title": "Checked out now",
+      "chart_type": "kpi",
+      "sql_query": "SELECT COUNT(*) AS `Checked out` FROM assets AS a WHERE a.deleted_at IS NULL [[AND a.company_id IN (SELECT id FROM companies WHERE name = {{company}})]] AND a.assigned_to IS NOT NULL",
+      "builder": null,
+      "rows_sql": null,
+      "visual_config": {
+        "x": null,
+        "y": [],
+        "money": []
+      },
+      "filters": [
+        {
+          "name": "company",
+          "label": "Company",
+          "kind": "text",
+          "multiple": false,
+          "allowed_values": []
+        }
+      ]
+    },
+    {
+      "ref": "ready",
+      "title": "Ready to deploy",
+      "chart_type": "kpi",
+      "sql_query": "SELECT COUNT(*) AS `Ready` FROM assets AS a JOIN status_labels AS s ON s.id = a.status_id AND s.deleted_at IS NULL WHERE a.deleted_at IS NULL [[AND a.company_id IN (SELECT id FROM companies WHERE name = {{company}})]] AND a.assigned_to IS NULL AND s.deployable = 1 AND s.pending = 0 AND s.archived = 0",
+      "builder": null,
+      "rows_sql": null,
+      "visual_config": {
+        "x": null,
+        "y": [],
+        "money": []
+      },
+      "filters": [
+        {
+          "name": "company",
+          "label": "Company",
+          "kind": "text",
+          "multiple": false,
+          "allowed_values": []
+        }
+      ]
+    },
+    {
+      "ref": "held",
+      "title": "Pending or undeployable",
+      "chart_type": "kpi",
+      "sql_query": "SELECT COUNT(*) AS `Assets` FROM assets AS a JOIN status_labels AS s ON s.id = a.status_id AND s.deleted_at IS NULL WHERE a.deleted_at IS NULL [[AND a.company_id IN (SELECT id FROM companies WHERE name = {{company}})]] AND s.deployable = 0 AND s.archived = 0",
+      "builder": null,
+      "rows_sql": null,
+      "visual_config": {
+        "x": null,
+        "y": [],
+        "money": []
+      },
+      "filters": [
+        {
+          "name": "company",
+          "label": "Company",
+          "kind": "text",
+          "multiple": false,
+          "allowed_values": []
+        }
+      ]
+    },
+    {
+      "ref": "warranty",
+      "title": "Warranties ending in the next 90 days",
+      "chart_type": "table",
+      "sql_query": "SELECT a.asset_tag AS `Asset tag`, COALESCE(NULLIF(a.name, ''), m.name, 'No name') AS `Item`, COALESCE(l.name, 'No location') AS `Location`, CAST(w.ends AS CHAR) AS `Ends` FROM (SELECT a.id, DATE_ADD(a.purchase_date, INTERVAL a.warranty_months MONTH) AS ends FROM assets AS a WHERE a.deleted_at IS NULL [[AND a.company_id IN (SELECT id FROM companies WHERE name = {{company}})]] AND a.status_id NOT IN (SELECT id FROM status_labels WHERE archived = 1 OR deleted_at IS NOT NULL) AND a.warranty_months > 0 AND DATE_ADD(a.purchase_date, INTERVAL a.warranty_months MONTH) BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 90 DAY) ORDER BY ends, a.id LIMIT 100) AS w JOIN assets AS a ON a.id = w.id LEFT JOIN models AS m ON m.id = a.model_id LEFT JOIN locations AS l ON l.id = a.location_id ORDER BY w.ends, w.id",
+      "builder": null,
+      "rows_sql": null,
+      "visual_config": {
+        "x": null,
+        "y": [],
+        "money": []
+      },
+      "filters": [
+        {
+          "name": "company",
+          "label": "Company",
+          "kind": "text",
+          "multiple": false,
+          "allowed_values": []
+        }
+      ]
+    },
+    {
+      "ref": "audits",
+      "title": "Audits overdue",
+      "chart_type": "table",
+      "sql_query": "SELECT a.asset_tag AS `Asset tag`, COALESCE(NULLIF(a.name, ''), m.name, 'No name') AS `Item`, COALESCE(l.name, 'No location') AS `Location`, CAST(DATE(a.next_audit_date) AS CHAR) AS `Due` FROM assets AS a JOIN status_labels AS s ON s.id = a.status_id AND s.deleted_at IS NULL AND s.archived = 0 LEFT JOIN models AS m ON m.id = a.model_id LEFT JOIN locations AS l ON l.id = a.location_id WHERE a.deleted_at IS NULL [[AND a.company_id IN (SELECT id FROM companies WHERE name = {{company}})]] AND a.archived = 0 AND a.next_audit_date < CURDATE() ORDER BY a.next_audit_date, a.id LIMIT 100",
+      "builder": null,
+      "rows_sql": null,
+      "visual_config": {
+        "x": null,
+        "y": [],
+        "money": []
+      },
+      "filters": [
+        {
+          "name": "company",
+          "label": "Company",
+          "kind": "text",
+          "multiple": false,
+          "allowed_values": []
+        }
+      ]
+    },
+    {
+      "ref": "status",
+      "title": "Assets by status",
+      "chart_type": "hbar",
+      "sql_query": "SELECT COALESCE(s.name, 'No status') AS `Status`, COUNT(*) AS `Assets` FROM assets AS a LEFT JOIN status_labels AS s ON s.id = a.status_id WHERE a.deleted_at IS NULL [[AND a.company_id IN (SELECT id FROM companies WHERE name = {{company}})]] GROUP BY s.id, s.name ORDER BY COUNT(*) DESC, `Status` LIMIT 20",
+      "builder": null,
+      "rows_sql": null,
+      "visual_config": {
+        "x": "Status",
+        "y": [
+          "Assets"
+        ],
+        "money": []
+      },
+      "filters": [
+        {
+          "name": "company",
+          "label": "Company",
+          "kind": "text",
+          "multiple": false,
+          "allowed_values": []
+        }
+      ]
+    },
+    {
+      "ref": "category",
+      "title": "Assets by category",
+      "chart_type": "hbar",
+      "sql_query": "SELECT IF(r.place <= 7, r.name, 'Other categories') AS `Category`, CAST(SUM(r.n) AS UNSIGNED) AS `Assets` FROM (SELECT COALESCE(c.name, 'No category') AS name, COUNT(*) AS n, ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC, COALESCE(c.name, 'No category')) AS place FROM assets AS a LEFT JOIN models AS m ON m.id = a.model_id LEFT JOIN categories AS c ON c.id = m.category_id WHERE a.deleted_at IS NULL [[AND a.company_id IN (SELECT id FROM companies WHERE name = {{company}})]] AND a.status_id NOT IN (SELECT id FROM status_labels WHERE archived = 1 OR deleted_at IS NOT NULL) GROUP BY c.id, c.name) AS r GROUP BY `Category` ORDER BY MIN(r.place)",
+      "builder": null,
+      "rows_sql": null,
+      "visual_config": {
+        "x": "Category",
+        "y": [
+          "Assets"
+        ],
+        "money": []
+      },
+      "filters": [
+        {
+          "name": "company",
+          "label": "Company",
+          "kind": "text",
+          "multiple": false,
+          "allowed_values": []
+        }
+      ]
+    },
+    {
+      "ref": "licences",
+      "title": "Licences with 10% or fewer seats free",
+      "chart_type": "table",
+      "sql_query": "SELECT l.name AS `Licence`, l.seats AS `Seats`, CAST(SUM(t.assigned_to IS NULL AND t.asset_id IS NULL AND t.unreassignable_seat = 0) AS UNSIGNED) AS `Free` FROM licenses AS l JOIN license_seats AS t ON t.license_id = l.id AND t.deleted_at IS NULL WHERE l.deleted_at IS NULL AND (l.expiration_date IS NULL OR l.expiration_date > CURDATE()) AND (l.termination_date IS NULL OR l.termination_date > CURDATE()) [[AND l.company_id IN (SELECT id FROM companies WHERE name = {{company}})]] GROUP BY l.id, l.name, l.seats HAVING SUM(t.assigned_to IS NULL AND t.asset_id IS NULL AND t.unreassignable_seat = 0) <= l.seats * 0.1 ORDER BY SUM(t.assigned_to IS NULL AND t.asset_id IS NULL AND t.unreassignable_seat = 0), l.name LIMIT 100",
+      "builder": null,
+      "rows_sql": null,
+      "visual_config": {
+        "x": null,
+        "y": [],
+        "money": []
+      },
+      "filters": [
+        {
+          "name": "company",
+          "label": "Company",
+          "kind": "text",
+          "multiple": false,
+          "allowed_values": []
+        }
+      ]
+    },
+    {
+      "ref": "checkouts",
+      "title": "Check-outs per month (up to 12 months)",
+      "chart_type": "bar",
+      "sql_query": "WITH RECURSIVE chosen AS (\n  SELECT CAST(COALESCE(NULL [[, {{start}}]], '1970-01-02') AS DATE) AS start_day,\n    CAST(COALESCE(NULL [[, {{end}}]], CURDATE()) AS DATE) AS end_day\n),\nupto AS (\n  SELECT start_day, IF(end_day >= CURDATE() AND start_day < DATE_SUB(DATE(CURDATE()), INTERVAL DAYOFMONTH(CURDATE()) - 1 DAY), DATE_SUB(DATE(CURDATE()), INTERVAL DAYOFMONTH(CURDATE()) - 1 DAY), DATE_ADD(end_day, INTERVAL 1 DAY)) AS next_day FROM chosen\n),\nlatest AS (\n  SELECT start_day, next_day, DATE_SUB(next_day, INTERVAL 1 DAY) AS last_day FROM upto\n),\nshown AS (\n  SELECT GREATEST(start_day, DATE_SUB(DATE_SUB(DATE(last_day), INTERVAL DAYOFMONTH(last_day) - 1 DAY), INTERVAL 11 MONTH)) AS first_day, next_day FROM latest\n),\nmonths AS (\n  SELECT DATE_SUB(DATE(first_day), INTERVAL DAYOFMONTH(first_day) - 1 DAY) AS month_start, next_day FROM shown\n  UNION ALL\n  SELECT DATE_ADD(month_start, INTERVAL 1 MONTH), next_day FROM months WHERE DATE_ADD(month_start, INTERVAL 1 MONTH) < next_day\n),\ndone AS (\n  SELECT DATE_SUB(DATE(x.action_date), INTERVAL DAYOFMONTH(x.action_date) - 1 DAY) AS month_start, COUNT(*) AS n FROM action_logs AS x\n  JOIN shown AS s ON x.action_date >= s.first_day AND x.action_date < s.next_day\n  JOIN assets AS a ON a.id = x.item_id\n  WHERE x.action_type = 'checkout' AND x.item_type LIKE 'App_Models_Asset' AND x.deleted_at IS NULL [[AND a.company_id IN (SELECT id FROM companies WHERE name = {{company}})]]\n  GROUP BY 1\n)\nSELECT LEFT(CAST(w.month_start AS CHAR), 7) AS `Month`, COALESCE(d.n, 0) AS `Check-outs`\nFROM months AS w LEFT JOIN done AS d ON d.month_start = w.month_start\nORDER BY w.month_start",
+      "builder": null,
+      "rows_sql": null,
+      "visual_config": {
+        "x": "Month",
+        "y": [
+          "Check-outs"
+        ],
+        "money": []
+      },
+      "filters": [
+        {
+          "name": "start",
+          "label": "Start date",
+          "kind": "date",
+          "multiple": false,
+          "allowed_values": [],
+          "range_to": "end"
+        },
+        {
+          "name": "end",
+          "label": "End date",
+          "kind": "date",
+          "multiple": false,
+          "allowed_values": []
+        },
+        {
+          "name": "company",
+          "label": "Company",
+          "kind": "text",
+          "multiple": false,
+          "allowed_values": []
+        }
+      ]
+    },
+    {
+      "ref": "value",
+      "title": "Purchase cost by currency",
+      "chart_type": "table",
+      "sql_query": "SELECT COALESCE(NULLIF(l.currency, ''), d.default_currency, 'Not set') AS `Currency`, COUNT(*) AS `Assets`, ROUND(SUM(a.purchase_cost), 2) AS `Purchase cost` FROM assets AS a LEFT JOIN locations AS l ON l.id = a.location_id CROSS JOIN (SELECT default_currency FROM settings ORDER BY id LIMIT 1) AS d WHERE a.deleted_at IS NULL [[AND a.company_id IN (SELECT id FROM companies WHERE name = {{company}})]] AND a.status_id NOT IN (SELECT id FROM status_labels WHERE archived = 1 OR deleted_at IS NOT NULL) AND a.purchase_cost IS NOT NULL GROUP BY 1 ORDER BY 2 DESC, 1",
+      "builder": null,
+      "rows_sql": null,
+      "visual_config": {
+        "x": null,
+        "y": [],
+        "money": []
+      },
+      "filters": [
+        {
+          "name": "company",
+          "label": "Company",
+          "kind": "text",
+          "multiple": false,
+          "allowed_values": []
+        }
+      ]
+    }
+  ],
+  "placements": [
+    {
+      "dashboard_ref": "snipeit",
+      "question_ref": "total",
+      "tab_id": null,
+      "position": 0,
+      "width": 6,
+      "height": 1
+    },
+    {
+      "dashboard_ref": "snipeit",
+      "question_ref": "out",
+      "tab_id": null,
+      "position": 1,
+      "width": 6,
+      "height": 1
+    },
+    {
+      "dashboard_ref": "snipeit",
+      "question_ref": "ready",
+      "tab_id": null,
+      "position": 2,
+      "width": 6,
+      "height": 1
+    },
+    {
+      "dashboard_ref": "snipeit",
+      "question_ref": "held",
+      "tab_id": null,
+      "position": 3,
+      "width": 6,
+      "height": 1
+    },
+    {
+      "dashboard_ref": "snipeit",
+      "question_ref": "warranty",
+      "tab_id": null,
+      "position": 4,
+      "width": 12,
+      "height": 3
+    },
+    {
+      "dashboard_ref": "snipeit",
+      "question_ref": "audits",
+      "tab_id": null,
+      "position": 5,
+      "width": 12,
+      "height": 3
+    },
+    {
+      "dashboard_ref": "snipeit",
+      "question_ref": "status",
+      "tab_id": null,
+      "position": 6,
+      "width": 8,
+      "height": 3
+    },
+    {
+      "dashboard_ref": "snipeit",
+      "question_ref": "category",
+      "tab_id": null,
+      "position": 7,
+      "width": 8,
+      "height": 3
+    },
+    {
+      "dashboard_ref": "snipeit",
+      "question_ref": "licences",
+      "tab_id": null,
+      "position": 8,
+      "width": 8,
+      "height": 3
+    },
+    {
+      "dashboard_ref": "snipeit",
+      "question_ref": "checkouts",
+      "tab_id": null,
+      "position": 9,
+      "width": 16,
+      "height": 2
+    },
+    {
+      "dashboard_ref": "snipeit",
+      "question_ref": "value",
+      "tab_id": null,
+      "position": 10,
+      "width": 8,
+      "height": 2
+    }
+  ]
+}
