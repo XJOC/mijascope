@@ -5,7 +5,7 @@
   "dashboard": {
     "ref": "snipeit",
     "title": "Snipe-IT assets",
-    "description": "The period applies to check-outs. Everything else is the state now.",
+    "description": "Archived assets show only under Assets by status. The period applies to check-outs.",
     "filters": [
       {
         "name": "start",
@@ -36,7 +36,7 @@
       "ref": "total",
       "title": "Assets",
       "chart_type": "kpi",
-      "sql_query": "SELECT COUNT(*) AS `Assets` FROM assets AS a WHERE a.deleted_at IS NULL [[AND a.company_id IN (SELECT id FROM companies WHERE name = {{company}})]]",
+      "sql_query": "SELECT COUNT(*) AS `Assets` FROM assets AS a WHERE a.deleted_at IS NULL [[AND a.company_id IN (SELECT id FROM companies WHERE name = {{company}})]] AND a.status_id NOT IN (SELECT id FROM status_labels WHERE archived = 1 OR deleted_at IS NOT NULL)",
       "builder": null,
       "rows_sql": null,
       "visual_config": {
@@ -124,7 +124,7 @@
       "ref": "warranty",
       "title": "Warranties ending in the next 90 days",
       "chart_type": "table",
-      "sql_query": "SELECT a.asset_tag AS `Asset tag`, COALESCE(NULLIF(a.name, ''), m.name, 'No name') AS `Item`, COALESCE(l.name, 'No location') AS `Location`, CAST(DATE_ADD(a.purchase_date, INTERVAL a.warranty_months MONTH) AS CHAR) AS `Ends`, DATEDIFF(DATE_ADD(a.purchase_date, INTERVAL a.warranty_months MONTH), CURDATE()) AS `Days left` FROM assets AS a JOIN status_labels AS s ON s.id = a.status_id AND s.deleted_at IS NULL AND s.archived = 0 LEFT JOIN models AS m ON m.id = a.model_id LEFT JOIN locations AS l ON l.id = a.location_id WHERE a.deleted_at IS NULL [[AND a.company_id IN (SELECT id FROM companies WHERE name = {{company}})]] AND a.warranty_months > 0 AND DATE_ADD(a.purchase_date, INTERVAL a.warranty_months MONTH) BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 90 DAY) ORDER BY DATE_ADD(a.purchase_date, INTERVAL a.warranty_months MONTH), a.id LIMIT 100",
+      "sql_query": "SELECT a.asset_tag AS `Asset tag`, COALESCE(NULLIF(a.name, ''), m.name, 'No name') AS `Item`, COALESCE(l.name, 'No location') AS `Location`, CAST(w.ends AS CHAR) AS `Ends`, DATEDIFF(w.ends, CURDATE()) AS `Days left` FROM (SELECT a.id, DATE_ADD(a.purchase_date, INTERVAL a.warranty_months MONTH) AS ends FROM assets AS a WHERE a.deleted_at IS NULL [[AND a.company_id IN (SELECT id FROM companies WHERE name = {{company}})]] AND a.status_id NOT IN (SELECT id FROM status_labels WHERE archived = 1 OR deleted_at IS NOT NULL) AND a.warranty_months > 0 AND DATE_ADD(a.purchase_date, INTERVAL a.warranty_months MONTH) BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 90 DAY) ORDER BY ends, a.id LIMIT 100) AS w JOIN assets AS a ON a.id = w.id LEFT JOIN models AS m ON m.id = a.model_id LEFT JOIN locations AS l ON l.id = a.location_id ORDER BY w.ends, w.id",
       "builder": null,
       "rows_sql": null,
       "visual_config": {
@@ -192,7 +192,7 @@
       "ref": "category",
       "title": "Assets by category",
       "chart_type": "hbar",
-      "sql_query": "SELECT IF(r.place <= 7, r.name, 'Other categories') AS `Category`, CAST(SUM(r.n) AS UNSIGNED) AS `Assets` FROM (SELECT COALESCE(c.name, 'No category') AS name, COUNT(*) AS n, ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC, COALESCE(c.name, 'No category')) AS place FROM assets AS a LEFT JOIN models AS m ON m.id = a.model_id LEFT JOIN categories AS c ON c.id = m.category_id WHERE a.deleted_at IS NULL [[AND a.company_id IN (SELECT id FROM companies WHERE name = {{company}})]] GROUP BY c.id, c.name) AS r GROUP BY `Category` ORDER BY MIN(r.place)",
+      "sql_query": "SELECT IF(r.place <= 7, r.name, 'Other categories') AS `Category`, CAST(SUM(r.n) AS UNSIGNED) AS `Assets` FROM (SELECT COALESCE(c.name, 'No category') AS name, COUNT(*) AS n, ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC, COALESCE(c.name, 'No category')) AS place FROM assets AS a LEFT JOIN models AS m ON m.id = a.model_id LEFT JOIN categories AS c ON c.id = m.category_id WHERE a.deleted_at IS NULL [[AND a.company_id IN (SELECT id FROM companies WHERE name = {{company}})]] AND a.status_id NOT IN (SELECT id FROM status_labels WHERE archived = 1 OR deleted_at IS NOT NULL) GROUP BY c.id, c.name) AS r GROUP BY `Category` ORDER BY MIN(r.place)",
       "builder": null,
       "rows_sql": null,
       "visual_config": {
@@ -216,7 +216,7 @@
       "ref": "value",
       "title": "Purchase cost by currency",
       "chart_type": "table",
-      "sql_query": "SELECT COALESCE(NULLIF(l.currency, ''), d.default_currency, 'Not set') AS `Currency`, COUNT(*) AS `Assets`, ROUND(SUM(a.purchase_cost), 2) AS `Purchase cost` FROM assets AS a LEFT JOIN locations AS l ON l.id = a.location_id CROSS JOIN (SELECT default_currency FROM settings ORDER BY id LIMIT 1) AS d WHERE a.deleted_at IS NULL [[AND a.company_id IN (SELECT id FROM companies WHERE name = {{company}})]] AND a.purchase_cost IS NOT NULL GROUP BY 1 ORDER BY 2 DESC, 1",
+      "sql_query": "SELECT COALESCE(NULLIF(l.currency, ''), d.default_currency, 'Not set') AS `Currency`, COUNT(*) AS `Assets`, ROUND(SUM(a.purchase_cost), 2) AS `Purchase cost` FROM assets AS a LEFT JOIN locations AS l ON l.id = a.location_id CROSS JOIN (SELECT default_currency FROM settings ORDER BY id LIMIT 1) AS d WHERE a.deleted_at IS NULL [[AND a.company_id IN (SELECT id FROM companies WHERE name = {{company}})]] AND a.status_id NOT IN (SELECT id FROM status_labels WHERE archived = 1 OR deleted_at IS NOT NULL) AND a.purchase_cost IS NOT NULL GROUP BY 1 ORDER BY 2 DESC, 1",
       "builder": null,
       "rows_sql": null,
       "visual_config": {

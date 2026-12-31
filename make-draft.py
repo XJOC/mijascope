@@ -10,6 +10,9 @@ FILTERS = {
 
 CHOSEN = "(SELECT id FROM companies WHERE name = {{company}})"
 ASSET = f"a.deleted_at IS NULL [[AND a.company_id IN {CHOSEN}]]"
+# Snipe-IT's own lists and front page leave archived statuses out. NOT IN keeps the
+# large case a single pass over assets instead of a lookup per status.
+KEPT = "a.status_id NOT IN (SELECT id FROM status_labels WHERE archived = 1 OR deleted_at IS NOT NULL)"
 STATUS = "JOIN status_labels AS s ON s.id = a.status_id AND s.deleted_at IS NULL"
 ITEM = "COALESCE(NULLIF(a.name, ''), m.name, 'No name')"
 PLACE = "COALESCE(l.name, 'No location')"
@@ -61,7 +64,7 @@ PERIOD_F = ["start", "end", "company"]
 # ref, title, chart, x, y, width, height, filters, sql
 CARDS = [
     ("total", "Assets", "kpi", None, [], 6, 1, NOW_F,
-     f"SELECT COUNT(*) AS `Assets` FROM assets AS a WHERE {ASSET}"),
+     f"SELECT COUNT(*) AS `Assets` FROM assets AS a WHERE {ASSET} AND {KEPT}"),
     ("out", "Checked out now", "kpi", None, [], 6, 1, NOW_F,
      f"SELECT COUNT(*) AS `Checked out` FROM assets AS a WHERE {ASSET} AND a.assigned_to IS NOT NULL"),
     ("ready", "Ready to deploy", "kpi", None, [], 6, 1, NOW_F,
@@ -70,10 +73,12 @@ CARDS = [
     ("held", "Pending or undeployable", "kpi", None, [], 6, 1, NOW_F,
      f"SELECT COUNT(*) AS `Assets` FROM assets AS a {STATUS} WHERE {ASSET} AND s.deployable = 0 AND s.archived = 0"),
     ("warranty", "Warranties ending in the next 90 days", "table", None, [], 12, 3, NOW_F,
-     f"SELECT a.asset_tag AS `Asset tag`, {ITEM} AS `Item`, {PLACE} AS `Location`, CAST({ENDS} AS CHAR) AS `Ends`, "
-     f"DATEDIFF({ENDS}, CURDATE()) AS `Days left` FROM assets AS a {STATUS} AND s.archived = 0 {NAMED} "
-     f"WHERE {ASSET} AND a.warranty_months > 0 AND {ENDS} BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 90 DAY) "
-     f"ORDER BY {ENDS}, a.id LIMIT 100"),
+     # The 100 rows are picked first; names are looked up only for those.
+     f"SELECT a.asset_tag AS `Asset tag`, {ITEM} AS `Item`, {PLACE} AS `Location`, CAST(w.ends AS CHAR) AS `Ends`, "
+     "DATEDIFF(w.ends, CURDATE()) AS `Days left` FROM ("
+     f"SELECT a.id, {ENDS} AS ends FROM assets AS a WHERE {ASSET} AND {KEPT} AND a.warranty_months > 0 "
+     f"AND {ENDS} BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 90 DAY) ORDER BY ends, a.id LIMIT 100"
+     f") AS w JOIN assets AS a ON a.id = w.id {NAMED} ORDER BY w.ends, w.id"),
     ("audits", "Audits overdue", "table", None, [], 12, 3, NOW_F,
      f"SELECT a.asset_tag AS `Asset tag`, {ITEM} AS `Item`, {PLACE} AS `Location`, "
      "CAST(DATE(a.next_audit_date) AS CHAR) AS `Due`, DATEDIFF(CURDATE(), a.next_audit_date) AS `Days late` "
@@ -88,13 +93,13 @@ CARDS = [
      "SELECT COALESCE(c.name, 'No category') AS name, COUNT(*) AS n, "
      "ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC, COALESCE(c.name, 'No category')) AS place "
      "FROM assets AS a LEFT JOIN models AS m ON m.id = a.model_id LEFT JOIN categories AS c ON c.id = m.category_id "
-     f"WHERE {ASSET} GROUP BY c.id, c.name) AS r GROUP BY `Category` ORDER BY MIN(r.place)"),
+     f"WHERE {ASSET} AND {KEPT} GROUP BY c.id, c.name) AS r GROUP BY `Category` ORDER BY MIN(r.place)"),
     ("value", "Purchase cost by currency", "table", None, [], 8, 2, NOW_F,
      "SELECT COALESCE(NULLIF(l.currency, ''), d.default_currency, 'Not set') AS `Currency`, COUNT(*) AS `Assets`, "
      "ROUND(SUM(a.purchase_cost), 2) AS `Purchase cost` FROM assets AS a "
      "LEFT JOIN locations AS l ON l.id = a.location_id "
      "CROSS JOIN (SELECT default_currency FROM settings ORDER BY id LIMIT 1) AS d "
-     f"WHERE {ASSET} AND a.purchase_cost IS NOT NULL GROUP BY 1 ORDER BY 2 DESC, 1"),
+     f"WHERE {ASSET} AND {KEPT} AND a.purchase_cost IS NOT NULL GROUP BY 1 ORDER BY 2 DESC, 1"),
     ("checkouts", "Check-outs per month (up to 12 months)", "bar", "Month", ["Check-outs"], 12, 2, PERIOD_F, PER_MONTH),
     ("licences", "Licences with 10% or fewer seats free", "table", None, [], 12, 2, NOW_F,
      f"SELECT l.name AS `Licence`, l.seats AS `Seats`, CAST({FREE} AS UNSIGNED) AS `Free` FROM licenses AS l "
@@ -121,7 +126,7 @@ def build():
         "version": 1, "grid": 24, "engine": "mysql",
         "dashboard": {
             "ref": "snipeit", "title": "Snipe-IT assets",
-            "description": "The period applies to check-outs. Everything else is the state now.",
+            "description": "Archived assets show only under Assets by status. The period applies to check-outs.",
             "filters": list(FILTERS.values()),
         },
         "questions": questions,

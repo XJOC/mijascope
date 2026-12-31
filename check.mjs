@@ -211,20 +211,21 @@ function expected(data, values) {
   const audits = live.filter((a) => label(a) && !label(a).archived && !a.archived && a.audit !== '-' && a.audit < TODAY)
     .sort((x, y) => x.audit.localeCompare(y.audit) || x.id - y.id);
   const money = new Map();
-  for (const a of live.filter((x) => x.cost !== '-')) {
+  for (const a of kept.filter((x) => x.cost !== '-')) {
     const [n, cents] = money.get(currency(a)) ?? [0, 0];
     money.set(currency(a), [n + 1, cents + Math.round(Number(a.cost) * 100)]);
   }
+  const kept = live.filter((a) => label(a) && !label(a).archived);
   const companyOf = new Map(data.assets.map((a) => [String(a.id), a.company]));
   return {
-    total: [[live.length]],
+    total: [[kept.length]],
     out: [[live.filter((a) => a.out).length]],
     ready: [[live.filter((a) => !a.out && label(a)?.deployable && !label(a).pending && !label(a).archived).length]],
     held: [[live.filter((a) => label(a) && !label(a).deployable && !label(a).archived).length]],
     warranty: warranty.slice(0, 100).map(({ a, ends }) => [a.tag, item(a), place(a), ends, gap(TODAY, ends)]),
     audits: audits.slice(0, 100).map((a) => [a.tag, item(a), place(a), a.audit, gap(a.audit, TODAY)]),
     status: top(count(live, (a) => label(a)?.name ?? 'No status')),
-    category: folded(top(count(live, (a) => data.categories.get(data.models.get(a.model)?.[1])?.[0] ?? 'No category'))),
+    category: folded(top(count(kept, (a) => data.categories.get(data.models.get(a.model)?.[1])?.[0] ?? 'No category'))),
     value: [...money].sort((a, b) => b[1][0] - a[1][0] || a[0].localeCompare(b[0])).map(([c, [n, cents]]) => [c, n, cents / 100]),
     checkouts: monthly(data.checkouts.filter(([id]) => mine(companyOf.get(id))).map(([, d]) => d), values),
     licences: data.licences.filter(([, seats, c, expires, ends, free]) => mine(c) && (expires === '-' || expires > TODAY) && (ends === '-' || ends > TODAY) && Number(free) <= Number(seats) * 0.1)
@@ -265,14 +266,15 @@ async function theirs(own, data, values) {
   const q = id === undefined ? '' : `&company_id=${id}`;
   const assets = own.assets.filter(mine);
   const money = new Map();
-  for (const a of assets.filter((x) => x.purchase_cost)) {
+  const kept = own.listed.filter(mine);
+  for (const a of kept.filter((x) => x.purchase_cost)) {
     const c = own.currencies.get(a.location?.id) || 'EUR';
     const [n, cents] = money.get(c) ?? [0, 0];
     money.set(c, [n + 1, cents + Math.round(Number(String(a.purchase_cost).replaceAll(',', '')) * 100)]);
   }
   const companyOf = new Map(own.assets.map((a) => [a.id, a.company?.id]));
   return {
-    total: assets.length,
+    total: kept.length,
     out: await total(`/hardware?status=Deployed${q}`),
     ready: await total(`/hardware?status=RTD${q}`),
     held: (await total(`/hardware?status=Pending${q}`)) + (await total(`/hardware?status=Undeployable${q}`)),
@@ -280,7 +282,7 @@ async function theirs(own, data, values) {
       .map((a) => `${a.asset_tag} ${a.warranty_expires.date}`).sort(),
     audits: own.overdue.filter(mine).map((a) => a.asset_tag).sort(),
     status: top(count(assets, (a) => a.status_label?.name ?? 'No status')),
-    category: folded(top(count(assets, (a) => a.category?.name ?? 'No category'))),
+    category: folded(top(count(kept, (a) => a.category?.name ?? 'No category'))),
     value: [...money].sort((a, b) => b[1][0] - a[1][0] || a[0].localeCompare(b[0])).map(([c, [n, cents]]) => [c, n, cents / 100]),
     checkouts: monthly(own.activity.filter((r) => id === undefined || companyOf.get(r.item.id) === id).map((r) => r.action_date.datetime.slice(0, 10)), values),
     licences: own.licences.filter(mine).filter((l) => (!l.expiration_date || l.expiration_date.date > TODAY) && l.free_seats_count <= l.seats * 0.1)
@@ -336,7 +338,11 @@ for (const query of ['SELECT password FROM users LIMIT 1', 'SELECT email, userna
 await page.goto(`${SNIPE}/`, { waitUntil: 'networkidle' });
 await sleep(2000);
 await shot('snipe-dashboard', true);
-say(`Snipe-IT's own front page reads: ${(await page.innerText('body')).replace(/\s+/g, ' ').slice(0, 500)}`);
+const front = (await page.innerText('body')).replace(/\s+/g, ' ');
+say(`Snipe-IT's own front page reads: ${front.slice(0, 500)}`);
+const headline = front.match(/(\d+) Assets view all/)?.[1];
+const ours = (await run({})).total.rows?.[0]?.[0];
+check("Assets equals the number on Snipe-IT's front page", Number(headline) === Number(ours), `${ours} against ${headline}`);
 
 // ---- the screens a person uses, and the public link ----
 const titles = new Map(widgets.map((w) => [w.id, w.title]));
