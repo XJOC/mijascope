@@ -44,7 +44,7 @@
 | Dokploy | [أُرسل](https://github.com/Dokploy/templates/pull/1763) بعد تجربته على Dokploy حقيقي، وحُدّث إلى ٢٫٢٠٫٢. ينتظر فيها أكثر من ١٠٠ طلب |
 | TrueNAS | [دُمج](https://github.com/truenas/apps/pull/7181) في ٢٩ ديسمبر، وهو في فهرسها بالإصدار ٢٫٢٠٫٢. روبوتها يرفع الإصدار وحده. ننبّه مراجعها حين يصدر الأمر [`mijhar healthcheck`](tracks/healthcheck.md) الذي طلبه |
 | Arcane | [قُبل](https://github.com/getarcaneapp/templates/pull/222) في ٣٠ ديسمبر، وصار في سجل قوالبها الذي فيه ١٤٠ قالبًا. جرّبناه قبل إرساله داخل Arcane 3.5.1. القالب يستعمل وسم `latest`، فكل إصدار يصل مستخدميه وحده |
-| متجر conversun لنظام fnOS | [أُرسل](https://github.com/conversun/fnos-apps/issues/411) في ٣٠ ديسمبر بعد تشغيله كما يشغّل fnOS تطبيقاته، على x86 وARM. متجر صيني غير رسمي فيه ألف نجمة، ويضيف صاحبه التطبيقات بنفسه بعد تجربتها، خلال أيام إلى ثلاثة أسابيع |
+| متجر conversun لنظام fnOS | [أُرسل](https://github.com/conversun/fnos-apps/issues/411) في ٣٠ ديسمبر بعد تشغيله كما يشغّل fnOS تطبيقاته، على x86 وARM. [أضافه صاحب المتجر](https://github.com/conversun/fnos-apps/releases/tag/mijascope/v2.20.2) في اليوم نفسه بعد تجربته على جهاز fnOS بمعالج x86. متجر صيني غير رسمي فيه ألف نجمة |
 | Unraid | الإعداد جاهز، وجُرّب أمره بالصورة المنشورة لا على Unraid نفسه. يقدّم صاحب التطبيق تطبيقه من [موقعهم](https://ca.unraid.net/submit) بحساب عندهم وموافقة على شروطهم، فيحتاج إلى المالك |
 | متجر okxlin للوحة 1Panel | [دُمج](https://github.com/okxlin/appstore/pull/10964) في ٢٩ ديسمبر بعد تثبيته من شاشات 1Panel 2.6.2. متجر غير رسمي يستعمله كثير من مستخدمي اللوحة في الصين، وروبوته يرفع الإصدار وحده |
 | Runtipi | متجرها الرسمي لا يستقبل تطبيقات جديدة، وتحيل المطورين إلى متاجر المجتمع |
@@ -62,8 +62,8 @@
 | [awesome-selfhost-docker](https://github.com/hotheadhacker/awesome-selfhost-docker) و[awesome-data-analysis](https://github.com/PavelGrigoryevDS/awesome-data-analysis) | أُرسل [الأول](https://github.com/hotheadhacker/awesome-selfhost-docker/pull/131) و[الثاني](https://github.com/PavelGrigoryevDS/awesome-data-analysis/pull/185) في ٢٩ ديسمبر. يدمجان على دفعات متباعدة |
 | [awesome-mariadb](https://github.com/Vettabase/awesome-mariadb) | [أُرسل](https://github.com/Vettabase/awesome-mariadb/pull/66) في ٣٠ ديسمبر. قائمة صغيرة، لكن قرّاءها يستعملون MariaDB |
 | [awesome-nocode-lowcode](https://github.com/kairichard/awesome-nocode-lowcode) | [قُبل](https://github.com/kairichard/awesome-nocode-lowcode/pull/467) في ٣٠ ديسمبر خلال ساعات. قائمة أدوات بلا كود لها ١٢٠٠ نجمة |
-| awesome-mlops وawesome-rust-apps | أُرسل [الأول](https://github.com/kelvins/awesome-mlops/pull/407) و[الثاني](https://github.com/jaywcjlove/awesome-rust-apps/pull/130) في ٣٠ ديسمبر |
-| نشرات صينية: OpenGithubs وruanyf وHelloGitHub | أُرسلت [الأولى](https://github.com/OpenGithubs/weekly/pull/564) و[الثانية](https://github.com/ruanyf/weekly/issues/16520) و[الثالثة](https://github.com/521xueweihan/HelloGitHub/issues/5545) في ٣٠ ديسمبر. نعطي قرّاءها رابط GitHub، لأن عنوان موقعنا يتعثر كثيرًا في الصين |
+| awesome-mlops وawesome-rust-apps | أُرسل [الأول](https://github.com/kelvins/awesome-mlops/pull/407) و[الثاني](https://github.com/jaywcjlove/awesome-rust-apps/pull/130) في ٣٠ ديسمبر، وقُبل الثاني في اليوم نفسه |
+| نشرات صينية: OpenGithubs وruanyf وHelloGitHub | أُرسلت [الأولى](https://github.com/OpenGithubs/weekly/pull/564) و[الثانية](https://github.com/ruanyf/weekly/issues/16520) و[الثالثة](https://github.com/521xueweihan/HelloGitHub/issues/5545) في ٣٠ ديسمبر، وقُبلت الأولى في اليوم نفسه. نعطي قرّاءها رابط GitHub، لأن عنوان موقعنا يتعثر كثيرًا في الصين |
 | [awesome-postgres](https://github.com/dhamaniasad/awesome-postgres) | يشترط أداة معروفة ومستعملة، فنؤجله |
 | [LibHunt](https://www.libhunt.com/r/mijhar) | قُبل في ٣٠ ديسمبر، ويظهر فيه MijaScope بجانب Metabase |
 | [DevHunt](https://devhunt.org) | في الطابور المجاني منذ ٣٠ ديسمبر، وأمامه أكثر من ١٣ ألف أداة. الدور السريع بمال، فلا ننتظر منه شيئًا |
@@ -84,7 +84,7 @@
 | --- | --- |
 | DoltHub | [عرضت](https://github.com/dolthub/docs-2/pull/310) في ٣٠ ديسمبر أن تكتب عنا مقالًا في مدونتها ثم تربطه من توثيقها، ودعت المالك إلى Discord ليعرّف بنفسه. أرسلنا لوحة على تاريخ قاعدة Dolt بصورتها واستعلاماتها وسكربتها، ولها [صفحة في موقعنا](https://mijascope.pages.dev/dolt/) |
 | Percona | [أُرسل](https://github.com/percona/community/pull/1404) في ٣٠ ديسمبر إلى مدونة مجتمعهم مقال: كم تأخذ أداة اللوحات من ذاكرة خادم MySQL |
-| توثيق MariaDB | [أُرسلت](https://github.com/mariadb-corporation/mariadb-docs/pull/1935) صفحتنا في ٣٠ ديسمبر بعد تجربة الإصدار المنشور. وقد دمج مشرفهم أربع أدوات مشابهة في ٢٨ ديسمبر |
+| توثيق MariaDB | [قُبلت](https://github.com/mariadb-corporation/mariadb-docs/pull/1935) صفحتنا في ٣٠ ديسمبر، [وهي منشورة](https://mariadb.com/docs/server/clients-and-utilities/graphical-and-enhanced-clients/mijascope) في قسم البرامج الخارجية. نحدّثها حين تُنشر القواعد الجديدة |
 | توثيق YugabyteDB | [أُرسلت](https://github.com/yugabyte/yugabyte-db/pull/42117) صفحتنا في ٣٠ ديسمبر بعد تجربة الإصدار المنشور. لا تُراجع قبل توقيع اتفاقية المساهمين |
 
 وجرّبنا الإصدار ٢٫٢٠٫٢ في ٣٠ ديسمبر على ١٧ قاعدة أخرى تتكلم لغة MySQL أو PostgreSQL، [في تشغيل واحد](https://github.com/XJOC/mijhar/actions/runs/52687448851):
@@ -101,7 +101,7 @@
 
 | البرنامج | من يطلبه | الحال |
 | --- | --- | --- |
-| [LiteLLM](https://mijascope.pages.dev/litellm/)، ٦٦ ألف نجمة | سؤال مفتوح عن [لوحة تكاليف لمن لا حساب له](https://github.com/BerriAI/litellm/discussions/18823)، وآخر عن [تقرير إنفاق بلا رخصة المؤسسات](https://github.com/BerriAI/litellm/discussions/39018) | جاهزة. ننشر في قسم Show and tell عندهم، ثم نرد على السؤال المفتوح |
+| [LiteLLM](https://mijascope.pages.dev/litellm/)، ٦٦ ألف نجمة | سؤال مفتوح عن [لوحة تكاليف لمن لا حساب له](https://github.com/BerriAI/litellm/discussions/18823)، وآخر عن [تقرير إنفاق بلا رخصة المؤسسات](https://github.com/BerriAI/litellm/discussions/39018) | نُشرت في ٣١ ديسمبر: [منشور في قسم Show and tell](https://github.com/BerriAI/litellm/discussions/62777)، ثم [رد على السؤال المفتوح](https://github.com/BerriAI/litellm/discussions/18823#discussioncomment-20934866) |
 | [GLPI](https://mijascope.pages.dev/glpi/) | نُزّلت [إضافته الرسمية لـMetabase](https://github.com/pluginsGLPI/metabase/releases) نحو ٢٠٣ آلاف مرة | جاهزة. منتداهم يحتاج حسابًا ويمنع الإعلان، فتصل الصفحة إلى الناس من البحث |
 | Dify، ١٦٤ ألف نجمة | سؤال فيه ١٢ تعليقًا: [كيف تتابعون تكلفة الوكلاء؟](https://github.com/langgenius/dify/discussions/43595) | التالية |
 | Snipe-IT، ١٥ ألف نجمة | طلب فيه ٢٨ تعليقًا: [فتح اللوحة لمن ليس مديرًا](https://github.com/grokability/snipe-it/issues/12190) | التالية |

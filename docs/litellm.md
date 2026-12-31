@@ -31,25 +31,30 @@ CREATE ROLE mijascope_reader LOGIN PASSWORD 'change-this-password';
 ALTER ROLE mijascope_reader SET default_transaction_read_only = on;
 GRANT CONNECT ON DATABASE litellm TO mijascope_reader;
 GRANT USAGE ON SCHEMA public TO mijascope_reader;
-GRANT SELECT (date, api_key, model, model_group, spend, prompt_tokens, completion_tokens,
-    api_requests, failed_requests)
+GRANT SELECT (date, api_key, model, model_group, spend,
+    prompt_tokens, completion_tokens, api_requests, failed_requests)
   ON "LiteLLM_DailyUserSpend" TO mijascope_reader;
-GRANT SELECT (team_id, date, api_key, model, model_group, spend, prompt_tokens, completion_tokens,
-    api_requests, failed_requests)
+GRANT SELECT (team_id, date, api_key, model, model_group, spend,
+    prompt_tokens, completion_tokens, api_requests, failed_requests)
   ON "LiteLLM_DailyTeamSpend" TO mijascope_reader;
 GRANT SELECT (team_id, team_alias, spend, max_budget, budget_duration)
   ON "LiteLLM_TeamTable" TO mijascope_reader;
 GRANT SELECT (team_id, team_alias, deleted_at)
   ON "LiteLLM_DeletedTeamTable" TO mijascope_reader;
-GRANT SELECT (token, key_alias, key_name, team_id, created_at, expires, max_budget, budget_id, spend)
+GRANT SELECT (token, key_alias, key_name, team_id, created_at,
+    expires, max_budget, budget_id, spend)
   ON "LiteLLM_VerificationToken" TO mijascope_reader;
-GRANT SELECT (token, key_alias, key_name, team_id, created_at, expires, max_budget, budget_id, spend, deleted_at)
+GRANT SELECT (token, key_alias, key_name, team_id, created_at,
+    expires, max_budget, budget_id, spend, deleted_at)
   ON "LiteLLM_DeletedVerificationToken" TO mijascope_reader;
 GRANT SELECT (budget_id, max_budget)
   ON "LiteLLM_BudgetTable" TO mijascope_reader;
--- LiteLLM v1.104 or later. On an older release these two lines fail, and the rest still works.
-GRANT SELECT (total_response_time_ms, timed_requests) ON "LiteLLM_DailyUserSpend" TO mijascope_reader;
-GRANT SELECT (total_response_time_ms, timed_requests) ON "LiteLLM_DailyTeamSpend" TO mijascope_reader;
+-- LiteLLM v1.104 or later. On an older release the rest
+-- of this file fails, and the dashboard still works.
+GRANT SELECT (total_response_time_ms, timed_requests)
+  ON "LiteLLM_DailyUserSpend" TO mijascope_reader;
+GRANT SELECT (total_response_time_ms, timed_requests)
+  ON "LiteLLM_DailyTeamSpend" TO mijascope_reader;
 ```
 
 Then run it once, with your own database user and name if they differ:
