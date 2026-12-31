@@ -23,7 +23,7 @@ jobs:
       - name: Dify 1.21.1 as its README installs it
         run: |
           mkdir -p out
-          git clone -q --depth 1 --branch 1.21.1 https://github.com/langgenius/dify "$STACK/.."
+          git clone -q --depth 1 --branch 1.21.1 https://github.com/langgenius/dify "$HARNESS/../dify"
           cd "$STACK"
           cp .env.example .env
           cp "$HARNESS/stack/override.yml" .
