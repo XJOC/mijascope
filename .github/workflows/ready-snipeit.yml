@@ -1,0 +1,78 @@
+# The Snipe-IT dashboard, proven on Snipe-IT's own compose file with its own data.
+name: ready dashboard for Snipe-IT
+
+on:
+  push:
+    branches: [qa/ready-snipeit]
+
+permissions:
+  contents: read
+
+jobs:
+  snipeit:
+    name: Snipe-IT 8.8.7 as its compose file runs it
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # What the folder name and Snipe-IT's own settings file would give compose.
+      COMPOSE_PROJECT_NAME: snipe-it
+      APP_VERSION: v8.8.7
+      APP_PORT: "8000"
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_URL: http://127.0.0.1:8000
+      APP_TIMEZONE: UTC
+      APP_LOCALE: en-US
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_DATABASE: snipeit
+      DB_USERNAME: snipeit
+      MAIL_MAILER: log
+      API_THROTTLE_PER_MINUTE: "1000000"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock playwright@1.66.1 && npx playwright install --with-deps chromium
+      - name: Start Snipe-IT from the compose file of its release
+        run: |
+          curl --fail --silent --show-error -o docker-compose.yml https://raw.githubusercontent.com/grokability/snipe-it/v8.8.7/docker-compose.yml
+          cat docker-compose.yml
+          # The settings reach the app from the job instead of from a settings file.
+          cat > docker-compose.override.yml <<'YAML'
+          services:
+            app:
+              env_file: !reset []
+              environment: [APP_ENV, APP_DEBUG, APP_KEY, APP_URL, APP_TIMEZONE, APP_LOCALE, DB_CONNECTION, DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME, DB_PASSWORD, MAIL_MAILER, API_THROTTLE_PER_MINUTE]
+          YAML
+          APP_KEY="base64:$(openssl rand -base64 32)"
+          DB_PASSWORD="Db-$(openssl rand -hex 12)"
+          MYSQL_ROOT_PASSWORD="Root-$(openssl rand -hex 12)"
+          for secret in "$APP_KEY" "$DB_PASSWORD" "$MYSQL_ROOT_PASSWORD"; do echo "::add-mask::$secret"; done
+          { echo "APP_KEY=$APP_KEY"; echo "DB_PASSWORD=$DB_PASSWORD"; echo "MYSQL_ROOT_PASSWORD=$MYSQL_ROOT_PASSWORD"; } >> "$GITHUB_ENV"
+          export APP_KEY DB_PASSWORD MYSQL_ROOT_PASSWORD
+          docker compose up -d
+          for i in $(seq 150); do
+            test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/setup)" = 200 && break
+            sleep 2
+          done
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/setup)" = 200 || { docker compose logs; exit 1; }
+      - name: Make the reading account with the commands a stranger types
+        run: |
+          reader="Read-$(openssl rand -hex 12)-1a"
+          echo "::add-mask::$reader"
+          echo "READER_PASSWORD=$reader" >> "$GITHUB_ENV"
+          sed -i "s/change-this-password/$reader/" reader.sql
+          docker compose exec -T db sh -c 'exec mariadb -uroot -p"$MYSQL_ROOT_PASSWORD"' < reader.sql
+          docker network ls --filter name=snipe-it
+      - name: Set up, import, fill, check, share
+        run: node check.mjs | tee report.txt; exit "${PIPESTATUS[0]}"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: snipeit
+          path: |
+            out
+            report.txt

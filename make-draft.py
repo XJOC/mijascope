@@ -1,136 +1,108 @@
-"""Writes glpi.json, the MijaScope dashboard draft for GLPI's own database."""
+"""Writes snipeit.json, the MijaScope dashboard draft for Snipe-IT's own database."""
 import json
 import pathlib
 
 FILTERS = {
     "start": {"name": "start", "label": "Start date", "kind": "date", "multiple": False, "allowed_values": [], "range_to": "end"},
     "end": {"name": "end", "label": "End date", "kind": "date", "multiple": False, "allowed_values": []},
-    "entity": {"name": "entity", "label": "Entity (name or full name)", "kind": "text", "multiple": False, "allowed_values": []},
+    "company": {"name": "company", "label": "Company", "kind": "text", "multiple": False, "allowed_values": []},
 }
 
-def plain(text):
-    """GLPI 10, and databases upgraded from it, keep & < > in names as HTML codes."""
-    return f"REPLACE(REPLACE(REPLACE({text}, '&#62;', '>'), '&#60;', '<'), '&#38;', '&')"
+CHOSEN = "(SELECT id FROM companies WHERE name = {{company}})"
+ASSET = f"a.deleted_at IS NULL [[AND a.company_id IN {CHOSEN}]]"
+STATUS = "JOIN status_labels AS s ON s.id = a.status_id AND s.deleted_at IS NULL"
+ITEM = "COALESCE(NULLIF(a.name, ''), m.name, 'No name')"
+PLACE = "COALESCE(l.name, 'No location')"
+NAMED = "LEFT JOIN models AS m ON m.id = a.model_id LEFT JOIN locations AS l ON l.id = a.location_id"
+# The same date Snipe-IT itself works out: month ends stay month ends.
+ENDS = "DATE_ADD(a.purchase_date, INTERVAL a.warranty_months MONTH)"
+FREE = "SUM(t.assigned_to IS NULL AND t.asset_id IS NULL AND t.unreassignable_seat = 0)"
 
 
-# The chosen entity and everything below it, as GLPI's "see child entities" does.
-ENTITY = (
-    "[[AND t.entities_id IN (SELECT c.id FROM glpi_entities AS p JOIN glpi_entities AS c "
-    f"ON c.id = p.id OR LEFT({plain('c.completename')}, CHAR_LENGTH({plain('p.completename')}) + 3) "
-    f"= CONCAT({plain('p.completename')}, ' > ') "
-    f"WHERE {plain('p.name')} = {{{{entity}}}} OR {plain('p.completename')} = {{{{entity}}}})]]"
-)
-LIVE = f"t.is_deleted = 0 {ENTITY}"
-# Status numbers of CommonITILObject: everything except Solved (5) and Closed (6) is open.
-OPEN = f"{LIVE} AND t.status IN (1, 10, 2, 3, 4)"
-# With no period chosen both blocks drop out and the card covers all time.
-UNTIL = "DATE_ADD(CAST({{end}} AS DATE), INTERVAL 1 DAY)"
-OPENED = f"{LIVE} [[AND t.date >= CAST({{{{start}}}} AS DATE)]] [[AND t.date < {UNTIL}]]"
-SOLVED = (
-    f"{LIVE} AND t.status IN (5, 6) AND t.solvedate IS NOT NULL "
-    f"[[AND t.solvedate >= CAST({{{{start}}}} AS DATE)]] [[AND t.solvedate < {UNTIL}]]"
-)
-
-PERSON = "COALESCE(NULLIF(TRIM(CONCAT_WS(' ', u.realname, u.firstname)), ''), u.name)"
-GROUP_ONLY = (
-    "IF(EXISTS (SELECT 1 FROM glpi_groups_tickets AS g WHERE g.tickets_id = t.id AND g.type = 2), "
-    "'Group only', 'Unassigned')"
-)
+def month_of(column):
+    return f"DATE_SUB(DATE({column}), INTERVAL DAYOFMONTH({column}) - 1 DAY)"
 
 
-def week_of(column):
-    return f"DATE_SUB(DATE({column}), INTERVAL WEEKDAY({column}) DAY)"
-
-
-# The weekly chart shows at most 26 weeks of the period and stops before the running
-# week, unless the chosen period lies inside that week. The bounds are worked out in
-# steps: written as one expression they nest too deeply for MijaScope to accept.
-END = "CAST(COALESCE(NULL [[, {{end}}]], CURDATE()) AS DATE)"
-START = "CAST(COALESCE(NULL [[, {{start}}]], '1970-01-02') AS DATE)"
-MONDAY = week_of("CURDATE()")
-
-
-def per_week(column, cards):
-    return (f"SELECT {week_of('t.' + column)} AS week_start, COUNT(*) AS n FROM glpi_tickets AS t "
-            f"JOIN shown AS s ON t.{column} >= s.first_day AND t.{column} < s.next_day WHERE {cards} GROUP BY 1")
-
-
-TREND = f"""WITH RECURSIVE chosen AS (
-  SELECT {START} AS start_day, {END} AS end_day
+# Up to 12 months of the period, without the running month when the period reaches
+# beyond it. With no period chosen both values fall back to all time. The bounds are
+# worked out in steps: one long expression nests too deeply for MijaScope.
+PER_MONTH = f"""WITH RECURSIVE chosen AS (
+  SELECT CAST(COALESCE(NULL [[, {{{{start}}}}]], '1970-01-02') AS DATE) AS start_day,
+    CAST(COALESCE(NULL [[, {{{{end}}}}]], CURDATE()) AS DATE) AS end_day
 ),
 upto AS (
-  SELECT start_day, IF(end_day >= CURDATE() AND start_day < {MONDAY}, {MONDAY}, DATE_ADD(end_day, INTERVAL 1 DAY)) AS next_day FROM chosen
+  SELECT start_day, IF(end_day >= CURDATE() AND start_day < {month_of('CURDATE()')}, {month_of('CURDATE()')}, DATE_ADD(end_day, INTERVAL 1 DAY)) AS next_day FROM chosen
 ),
 latest AS (
   SELECT start_day, next_day, DATE_SUB(next_day, INTERVAL 1 DAY) AS last_day FROM upto
 ),
 shown AS (
-  SELECT GREATEST(start_day, DATE_SUB({week_of('last_day')}, INTERVAL 25 WEEK)) AS first_day, next_day FROM latest
+  SELECT GREATEST(start_day, DATE_SUB({month_of('last_day')}, INTERVAL 11 MONTH)) AS first_day, next_day FROM latest
 ),
-weeks AS (
-  SELECT {week_of('first_day')} AS week_start, next_day FROM shown
+months AS (
+  SELECT {month_of('first_day')} AS month_start, next_day FROM shown
   UNION ALL
-  SELECT DATE_ADD(week_start, INTERVAL 7 DAY), next_day FROM weeks WHERE DATE_ADD(week_start, INTERVAL 7 DAY) < next_day
+  SELECT DATE_ADD(month_start, INTERVAL 1 MONTH), next_day FROM months WHERE DATE_ADD(month_start, INTERVAL 1 MONTH) < next_day
 ),
-opened AS (
-  {per_week('date', OPENED)}
-),
-solved AS (
-  {per_week('solvedate', SOLVED)}
+done AS (
+  SELECT {month_of('x.action_date')} AS month_start, COUNT(*) AS n FROM action_logs AS x
+  JOIN shown AS s ON x.action_date >= s.first_day AND x.action_date < s.next_day
+  JOIN assets AS a ON a.id = x.item_id
+  WHERE x.action_type = 'checkout' AND x.item_type LIKE 'App_Models_Asset' AND x.deleted_at IS NULL [[AND a.company_id IN {CHOSEN}]]
+  GROUP BY 1
 )
-SELECT CAST(w.week_start AS CHAR) AS `Week`, COALESCE(o.n, 0) AS `Opened`, COALESCE(s.n, 0) AS `Solved`
-FROM weeks AS w
-LEFT JOIN opened AS o ON o.week_start = w.week_start
-LEFT JOIN solved AS s ON s.week_start = w.week_start
-ORDER BY w.week_start"""
+SELECT LEFT(CAST(w.month_start AS CHAR), 7) AS `Month`, COALESCE(d.n, 0) AS `Check-outs`
+FROM months AS w LEFT JOIN done AS d ON d.month_start = w.month_start
+ORDER BY w.month_start"""
 
-NOW_F = ["entity"]
-PERIOD_F = ["start", "end", "entity"]
+NOW_F = ["company"]
+PERIOD_F = ["start", "end", "company"]
 
 # ref, title, chart, x, y, width, height, filters, sql
 CARDS = [
-    ("open", "Open tickets now", "kpi", None, [], 6, 1, NOW_F,
-     f"SELECT COUNT(*) AS `Open tickets` FROM glpi_tickets AS t WHERE {OPEN}"),
-    ("opened", "Tickets opened", "kpi", None, [], 6, 1, PERIOD_F,
-     f"SELECT COUNT(*) AS `Opened` FROM glpi_tickets AS t WHERE {OPENED}"),
-    ("solved", "Tickets solved", "kpi", None, [], 6, 1, PERIOD_F,
-     f"SELECT COUNT(*) AS `Solved` FROM glpi_tickets AS t WHERE {SOLVED}"),
-    ("on_time", "Solved on time (%)", "kpi", None, [], 6, 1, PERIOD_F,
-     "SELECT ROUND(100 * SUM(t.solvedate <= t.time_to_resolve) / NULLIF(COUNT(*), 0), 1) AS `On time %` "
-     f"FROM glpi_tickets AS t WHERE {SOLVED} AND t.time_to_resolve IS NOT NULL HAVING COUNT(*) > 0"),
-    ("trend", "Opened and solved per week (up to 26 weeks)", "line", "Week", ["Opened", "Solved"], 16, 2, PERIOD_F, TREND),
-    ("status", "Open tickets by status", "hbar", "Status", ["Open tickets"], 8, 2, NOW_F,
-     "SELECT CASE t.status WHEN 1 THEN 'New' WHEN 10 THEN 'Approval' WHEN 2 THEN 'Processing (assigned)' "
-     "WHEN 3 THEN 'Processing (planned)' ELSE 'Pending' END AS `Status`, COUNT(*) AS `Open tickets` "
-     f"FROM glpi_tickets AS t WHERE {OPEN} GROUP BY t.status ORDER BY FIELD(t.status, 1, 10, 2, 3, 4)"),
-    ("priority", "Open tickets by priority", "hbar", "Priority", ["Open tickets"], 8, 3, NOW_F,
-     "SELECT CASE t.priority WHEN 6 THEN 'Major' WHEN 5 THEN 'Very high' WHEN 4 THEN 'High' WHEN 3 THEN 'Medium' "
-     "WHEN 2 THEN 'Low' WHEN 1 THEN 'Very low' ELSE 'No priority' END AS `Priority`, COUNT(*) AS `Open tickets` "
-     f"FROM glpi_tickets AS t WHERE {OPEN} GROUP BY t.priority ORDER BY t.priority DESC"),
-    ("technician", "Open tickets by technician", "table", None, [], 8, 3, NOW_F,
-     f"SELECT CASE WHEN u.id IS NULL THEN {GROUP_ONLY} ELSE {plain(PERSON)} END AS `Technician`, "
-     "COUNT(DISTINCT t.id) AS `Open`, "
-     "COUNT(DISTINCT CASE WHEN t.status <> 4 AND t.time_to_resolve < NOW() THEN t.id END) AS `Late` "
-     "FROM glpi_tickets AS t "
-     "LEFT JOIN glpi_tickets_users AS a ON a.tickets_id = t.id AND a.type = 2 "
-     f"LEFT JOIN glpi_users AS u ON u.id = a.users_id WHERE {OPEN} "
-     "GROUP BY u.id, `Technician` ORDER BY `Open` DESC, `Technician` LIMIT 100"),
-    ("category", "Tickets opened by category", "hbar", "Category", ["Tickets"], 8, 3, PERIOD_F,
-     f"SELECT IF(r.place <= 7, {plain('r.name')}, 'Other categories') AS `Category`, CAST(SUM(r.n) AS UNSIGNED) AS `Tickets` FROM ("
-     "SELECT COALESCE(c.completename, 'No category') AS name, COUNT(*) AS n, "
-     "ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC, COALESCE(c.completename, 'No category')) AS place "
-     f"FROM glpi_tickets AS t LEFT JOIN glpi_itilcategories AS c ON c.id = t.itilcategories_id WHERE {OPENED} "
-     "GROUP BY t.itilcategories_id, c.completename) AS r GROUP BY `Category` ORDER BY MIN(r.place)"),
-    ("late", "Most overdue open tickets", "table", None, [], 24, 3, NOW_F,
-     "SELECT t.id AS `Number`, TIMESTAMPDIFF(DAY, t.time_to_resolve, NOW()) AS `Days late`, "
-     f"""{plain("COALESCE(NULLIF(t.name, ''), 'No title')")} AS `Title`, """
-     f"""{plain("COALESCE(c.completename, 'No category')")} AS `Category`, """
-     f"COALESCE((SELECT GROUP_CONCAT({plain(PERSON)} ORDER BY u.realname, u.firstname SEPARATOR ', ') "
-     "FROM glpi_tickets_users AS a JOIN glpi_users AS u ON u.id = a.users_id "
-     f"WHERE a.tickets_id = t.id AND a.type = 2), {GROUP_ONLY}) AS `Technician` "
-     "FROM glpi_tickets AS t LEFT JOIN glpi_itilcategories AS c ON c.id = t.itilcategories_id "
-     f"WHERE {LIVE} AND t.status IN (1, 10, 2, 3) AND t.time_to_resolve < NOW() "
-     "ORDER BY t.time_to_resolve, t.id LIMIT 50"),
+    ("total", "Assets", "kpi", None, [], 6, 1, NOW_F,
+     f"SELECT COUNT(*) AS `Assets` FROM assets AS a WHERE {ASSET}"),
+    ("out", "Checked out now", "kpi", None, [], 6, 1, NOW_F,
+     f"SELECT COUNT(*) AS `Checked out` FROM assets AS a WHERE {ASSET} AND a.assigned_to IS NOT NULL"),
+    ("ready", "Ready to deploy", "kpi", None, [], 6, 1, NOW_F,
+     f"SELECT COUNT(*) AS `Ready` FROM assets AS a {STATUS} WHERE {ASSET} AND a.assigned_to IS NULL "
+     "AND s.deployable = 1 AND s.pending = 0 AND s.archived = 0"),
+    ("held", "Pending or undeployable", "kpi", None, [], 6, 1, NOW_F,
+     f"SELECT COUNT(*) AS `Assets` FROM assets AS a {STATUS} WHERE {ASSET} AND s.deployable = 0 AND s.archived = 0"),
+    ("warranty", "Warranties ending in the next 90 days", "table", None, [], 12, 3, NOW_F,
+     f"SELECT a.asset_tag AS `Asset tag`, {ITEM} AS `Item`, {PLACE} AS `Location`, CAST({ENDS} AS CHAR) AS `Ends`, "
+     f"DATEDIFF({ENDS}, CURDATE()) AS `Days left` FROM assets AS a {STATUS} AND s.archived = 0 {NAMED} "
+     f"WHERE {ASSET} AND a.warranty_months > 0 AND {ENDS} BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 90 DAY) "
+     f"ORDER BY {ENDS}, a.id LIMIT 100"),
+    ("audits", "Audits overdue", "table", None, [], 12, 3, NOW_F,
+     f"SELECT a.asset_tag AS `Asset tag`, {ITEM} AS `Item`, {PLACE} AS `Location`, "
+     "CAST(DATE(a.next_audit_date) AS CHAR) AS `Due`, DATEDIFF(CURDATE(), a.next_audit_date) AS `Days late` "
+     f"FROM assets AS a {STATUS} AND s.archived = 0 {NAMED} "
+     f"WHERE {ASSET} AND a.archived = 0 AND a.next_audit_date < CURDATE() ORDER BY a.next_audit_date, a.id LIMIT 100"),
+    ("status", "Assets by status", "hbar", "Status", ["Assets"], 8, 2, NOW_F,
+     "SELECT COALESCE(s.name, 'No status') AS `Status`, COUNT(*) AS `Assets` FROM assets AS a "
+     f"LEFT JOIN status_labels AS s ON s.id = a.status_id WHERE {ASSET} GROUP BY s.id, s.name "
+     "ORDER BY COUNT(*) DESC, `Status` LIMIT 20"),
+    ("category", "Assets by category", "hbar", "Category", ["Assets"], 8, 2, NOW_F,
+     "SELECT IF(r.place <= 7, r.name, 'Other categories') AS `Category`, CAST(SUM(r.n) AS UNSIGNED) AS `Assets` FROM ("
+     "SELECT COALESCE(c.name, 'No category') AS name, COUNT(*) AS n, "
+     "ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC, COALESCE(c.name, 'No category')) AS place "
+     "FROM assets AS a LEFT JOIN models AS m ON m.id = a.model_id LEFT JOIN categories AS c ON c.id = m.category_id "
+     f"WHERE {ASSET} GROUP BY c.id, c.name) AS r GROUP BY `Category` ORDER BY MIN(r.place)"),
+    ("value", "Purchase cost by currency", "table", None, [], 8, 2, NOW_F,
+     "SELECT COALESCE(NULLIF(l.currency, ''), d.default_currency, 'Not set') AS `Currency`, COUNT(*) AS `Assets`, "
+     "ROUND(SUM(a.purchase_cost), 2) AS `Purchase cost` FROM assets AS a "
+     "LEFT JOIN locations AS l ON l.id = a.location_id "
+     "CROSS JOIN (SELECT default_currency FROM settings ORDER BY id LIMIT 1) AS d "
+     f"WHERE {ASSET} AND a.purchase_cost IS NOT NULL GROUP BY 1 ORDER BY 2 DESC, 1"),
+    ("checkouts", "Check-outs per month (up to 12 months)", "bar", "Month", ["Check-outs"], 12, 2, PERIOD_F, PER_MONTH),
+    ("licences", "Licences with 10% or fewer seats free", "table", None, [], 12, 2, NOW_F,
+     f"SELECT l.name AS `Licence`, l.seats AS `Seats`, CAST({FREE} AS UNSIGNED) AS `Free` FROM licenses AS l "
+     "JOIN license_seats AS t ON t.license_id = l.id AND t.deleted_at IS NULL WHERE l.deleted_at IS NULL "
+     "AND (l.expiration_date IS NULL OR l.expiration_date >= CURDATE()) "
+     "AND (l.termination_date IS NULL OR l.termination_date >= CURDATE()) "
+     f"[[AND l.company_id IN {CHOSEN}]] GROUP BY l.id, l.name, l.seats HAVING {FREE} <= l.seats * 0.1 "
+     f"ORDER BY {FREE}, l.name LIMIT 100"),
 ]
 
 
@@ -143,13 +115,13 @@ def build():
             "visual_config": {"x": x, "y": y, "money": []},
             "filters": [FILTERS[name] for name in names],
         })
-        placements.append({"dashboard_ref": "glpi", "question_ref": ref, "tab_id": None,
+        placements.append({"dashboard_ref": "snipeit", "question_ref": ref, "tab_id": None,
                            "position": position, "width": width, "height": height})
     return {
         "version": 1, "grid": 24, "engine": "mysql",
         "dashboard": {
-            "ref": "glpi", "title": "GLPI helpdesk",
-            "description": "Open-ticket cards show the state now. The others follow the period.",
+            "ref": "snipeit", "title": "Snipe-IT assets",
+            "description": "The period applies to check-outs. Everything else is the state now.",
             "filters": list(FILTERS.values()),
         },
         "questions": questions,
@@ -158,5 +130,5 @@ def build():
 
 
 if __name__ == "__main__":
-    out = pathlib.Path(__file__).with_name("glpi.json")
+    out = pathlib.Path(__file__).with_name("snipeit.json")
     out.write_text(json.dumps(build(), indent=2) + "\n", encoding="utf-8")

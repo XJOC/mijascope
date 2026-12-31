@@ -1,45 +1,66 @@
-// Takes a running GLPI (docker compose project "glpi"), creates the reading
-// account from reader.sql, starts the published MijaScope, imports glpi.json
-// through the screens and checks every card against its own queries and GLPI's.
+// Takes a running Snipe-IT (its own compose file, project "snipe-it") with the
+// reading account already made from reader.sql. Sets Snipe-IT up, imports
+// snipeit.json into the published MijaScope through the screens, fills Snipe-IT
+// through its API and checks every card against separate queries and Snipe-IT's API.
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync } from 'node:fs';
-import { connect } from 'node:net';
-import { networkInterfaces } from 'node:os';
+import { env } from 'node:process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
+import { SNIPE, client, seed } from './seed.mjs';
 
 const ORIGIN = 'http://127.0.0.1:8080';
 const IMAGE = 'ghcr.io/xjoc/mijhar:v2.20.2';
-const CLIENT = process.env.DB_CLIENT;
-const ROOT = process.env.DB_ROOT;
-// "native": the database is the machine's own server and MijaScope shares its network.
-const NATIVE = process.env.MODE === 'native';
-// Set when the workflow already made the reading account with a stranger's commands.
-const MADE = process.env.READER_PASSWORD;
-const READER = MADE || `Read-${randomBytes(12).toString('hex')}-1a`;
-const ADMIN = { name: 'Test Admin', email: 'admin@example.com', password: `Try-${randomBytes(12).toString('hex')}-1a` };
+const ROOT = env.MYSQL_ROOT_PASSWORD;
+const READER = env.READER_PASSWORD;
+const random = () => `Try-${randomBytes(12).toString('hex')}-1a`;
+const ADMIN = { name: 'Test Admin', email: 'admin@example.com', password: random() };
+const OWNER = { password: random() };
 
 let failed = 0;
 const say = (line) => console.log(line);
 const check = (what, ok, seen = '') => { say(`${ok ? 'ok  ' : 'FAIL'} ${what}${seen === '' ? '' : ` (${seen})`}`); if (!ok) failed += 1; };
-const docker = (args, input) => execFileSync('docker', args, { input, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], maxBuffer: 64e6 }).trim();
+const docker = (args, input) => execFileSync('docker', args, { input, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], maxBuffer: 256e6 }).trim();
 const compose = (args, input) => docker(['compose', ...args], input);
-const sql = (query, user = 'root', password = ROOT) =>
-{
-  const args = [`-u${user}`, '-h127.0.0.1', '--default-character-set=utf8mb4', '-N', '-B', 'glpi'];
-  if (!NATIVE) return compose(['exec', '-T', '-e', `MYSQL_PWD=${password}`, 'db', CLIENT, ...args], query);
-  return execFileSync(CLIENT, args, { input: query, env: { ...process.env, MYSQL_PWD: password }, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], maxBuffer: 64e6 }).trim();
-};
+const sql = (query, user = 'root', password = ROOT) => compose(['exec', '-T', '-e', `MYSQL_PWD=${password}`, 'db', 'mariadb', `-u${user}`, '-h127.0.0.1',
+  '--default-character-set=utf8mb4', '-N', '-B', 'snipeit'], query);
 const table = (query) => { const out = sql(query); return out === '' ? [] : out.split('\n').map((line) => line.split('\t')); };
-const one = (query) => table(query)[0][0];
-const php = (script, ...args) => docker([...(NATIVE ? ['exec'] : ['compose', 'exec', '-T']), '-u', 'www-data', 'glpi', 'php', `/tmp/glpi-check/${script}`, ...args]).split('\n').at(-1);
+const short = (value) => { const text = JSON.stringify(value) ?? 'undefined'; return text.length > 300 ? `${text.slice(0, 300)}... (${value.length})` : text; };
+const number = (cell) => (typeof cell === 'string' && /^-?\d+(\.\d+)?$/.test(cell) ? Number(cell) : cell);
+const cells = (rows) => (rows ?? []).map((row) => row.map(number));
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const compare = (what, ours, theirs) => check(what, same(ours, theirs), same(ours, theirs) ? short(theirs) : `MijaScope ${short(ours)} other ${short(theirs)}`);
 
 mkdirSync('out', { recursive: true });
-say(`database ${one('SELECT VERSION()')}, time zone ${one('SELECT @@global.time_zone')} / ${one('SELECT @@system_time_zone')}`);
-if (!MADE) sql(readFileSync('reader.sql', 'utf8').replace('change-this-password', READER));
-const NETWORK = NATIVE ? ['--network', 'host', '-e', 'BIND_ADDR=127.0.0.1:8080'] : ['--network', 'glpi_default', '-p', '127.0.0.1:8080:8080'];
-docker(['run', '-d', '--name', 'mijascope', '--restart', 'unless-stopped', ...NETWORK, '-v', 'mijascope-data:/var/lib/mijhar', IMAGE]);
+say(`database ${sql('SELECT VERSION()')}, time zone ${sql('SELECT @@global.time_zone')} / ${sql('SELECT @@system_time_zone')}`);
+say(`images: ${compose(['images']).replace(/\n/g, ' | ')}`);
+
+const browser = await chromium.launch();
+const context = await browser.newContext({ viewport: { width: 1600, height: 900 }, locale: 'en-US' });
+const page = await context.newPage();
+page.setDefaultTimeout(30_000);
+const shot = (name, full = false) => page.screenshot({ path: `out/${name}.png`, fullPage: full });
+const fail = async (error) => { await shot('failed-step', true); say(`at ${page.url()}\n${(await page.innerText('body')).slice(0, 1500)}`); throw error; };
+
+// ---- Snipe-IT's own first-run screens ----
+try {
+  await page.goto(`${SNIPE}/setup`);
+  await shot('snipe-setup');
+  await page.locator('button.btn-primary').click();
+  await page.locator('a.btn-primary').click();
+  for (const [name, value] of Object.entries({ site_name: 'Invented Assets', first_name: 'Test', last_name: 'Owner', email: 'owner@example.com',
+    username: 'owner', password: OWNER.password, password_confirmation: OWNER.password, default_currency: 'EUR' })) {
+    await page.locator(`input[name=${name}]`).fill(value);
+  }
+  await page.locator('button.btn-primary').click();
+  await page.waitForURL((url) => !/setup\/user/.test(url.pathname));
+  await page.waitForLoadState('networkidle');
+  check('Snipe-IT is set up through its own screens', sql('SELECT default_currency FROM settings') === 'EUR', page.url());
+} catch (error) { await fail(error); }
+
+// ---- MijaScope ----
+docker(['run', '-d', '--name', 'mijascope', '--restart', 'unless-stopped', '--network', 'snipe-it_default', '-p', '127.0.0.1:8080:8080', '-v', 'mijascope-data:/var/lib/mijhar', IMAGE]);
 const healthy = async () => {
   for (let i = 0; i < 200; i += 1) {
     if ((await fetch(`${ORIGIN}/api/v1/health`).catch(() => null))?.ok) return;
@@ -48,33 +69,13 @@ const healthy = async () => {
   throw new Error(docker(['logs', 'mijascope']));
 };
 await healthy();
-
-if (NATIVE) {
-  const answers = (host, port) => new Promise((done) => {
-    const socket = connect({ host, port });
-    const end = (seen) => { socket.destroy(); done(seen); };
-    socket.setTimeout(3000, () => end('timeout'));
-    socket.on('connect', () => end('open'));
-    socket.on('error', (error) => end(error.code));
-  });
-  say(execFileSync('sudo', ['ss', '-ltnp'], { encoding: 'utf8' }).split('\n').filter((l) => /:(8080|3306) /.test(l)).join('\n'));
-  check('port 8080 answers on 127.0.0.1', (await answers('127.0.0.1', 8080)) === 'open');
-  const others = Object.values(networkInterfaces()).flat().map((a) => a.address).filter((a) => a !== '127.0.0.1' && !a.startsWith('fe80'));
-  for (const address of others) {
-    const seen = await answers(address, 8080);
-    check(`port 8080 does not answer on ${address}`, seen !== 'open', seen);
-  }
-  // Control: GLPI listens on every address, so the same probe must find it.
-  const outside = others.find((a) => a.includes('.'));
-  check(`the same probe finds GLPI's port 80 on ${outside}`, (await answers(outside, 80)) === 'open');
-}
-
-// ---- what a person does on the screens ----
-const browser = await chromium.launch();
-const context = await browser.newContext({ viewport: { width: 1600, height: 900 }, locale: 'en-US' });
-const page = await context.newPage();
-page.setDefaultTimeout(30_000);
-const shot = (name, full = false) => page.screenshot({ path: `out/${name}.png`, fullPage: full });
+const api = async (method, path, data) => {
+  const answer = await context.request.fetch(`${ORIGIN}/api/v1${path}`, { method, data, headers: { origin: ORIGIN } });
+  const text = await answer.text();
+  if (!answer.ok()) throw new Error(`${method} ${path}: ${answer.status()} ${text}`);
+  return text ? JSON.parse(text) : null;
+};
+const draft = JSON.parse(readFileSync('snipeit.json', 'utf8'));
 let dashboardId;
 try {
   await page.goto(ORIGIN);
@@ -85,72 +86,48 @@ try {
   await page.waitForURL((url) => !/setup|login/.test(url.pathname));
   await page.waitForLoadState('networkidle');
   await page.getByRole('link', { name: 'Add database' }).first().click();
-  await page.getByLabel('Name', { exact: true }).fill('GLPI');
-  await page.getByLabel('Host', { exact: true }).fill(NATIVE ? '127.0.0.1' : 'db');
-  await page.getByLabel('Port', { exact: true }).fill('3306');
-  await page.getByLabel('User', { exact: true }).fill('mijascope');
-  await page.getByLabel('Password', { exact: true }).fill(READER);
-  await page.getByLabel('Database name', { exact: true }).fill('glpi');
+  for (const [label, value] of [['Name', 'Snipe-IT'], ['Host', 'db'], ['Port', '3306'], ['Database name', 'snipeit'], ['User', 'mijascope'], ['Password', READER]]) {
+    await page.getByLabel(label, { exact: true }).fill(value);
+  }
   await shot('step-database');
   await page.getByRole('button', { name: 'Add database' }).click();
   await page.getByText('the connection works').waitFor();
   check('MijaScope connects with the limited account', true);
-
-  // Which card, if any, does this release refuse? One draft of one card each.
-  const whole = JSON.parse(readFileSync('glpi.json', 'utf8'));
-  for (const question of whole.questions) {
+  for (const question of draft.questions) {
     const alone = {
-      ...whole, dashboard: { ...whole.dashboard, folder_id: 1 }, questions: [{ ...question, folder_id: 1, project_id: 1 }],
-      placements: [{ ...whole.placements.find((p) => p.question_ref === question.ref), position: 0 }],
+      ...draft, dashboard: { ...draft.dashboard, folder_id: 1 }, questions: [{ ...question, folder_id: 1, project_id: 1 }],
+      placements: [{ ...draft.placements.find((p) => p.question_ref === question.ref), position: 0 }],
     };
     const answer = await context.request.post(`${ORIGIN}/api/v1/admin/drafts/preview`, { data: alone, headers: { origin: ORIGIN } });
-    check(`the draft preview accepts the card "${question.ref}"`, answer.ok(), `${answer.status()}`);
+    check(`the draft preview accepts the card "${question.ref}"`, answer.ok(), `${answer.status()}${answer.ok() ? '' : ` ${await answer.text()}`}`);
   }
   await page.goto(ORIGIN);
   await page.getByRole('button', { name: 'New', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Import a dashboard draft' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.locator('input[type=file]').setInputFiles('glpi.json');
-  const folder = dialog.getByLabel('Folder');
-  const folders = await folder.locator('option').allTextContents();
-  say(`folders offered: ${folders.join(' | ')}`);
-  await folder.selectOption({ index: 1 });
-  const database = dialog.getByLabel('Database', { exact: true });
-  say(`databases offered: ${(await database.locator('option').allTextContents()).join(' | ')}`);
-  await database.selectOption({ index: 1 });
+  await dialog.locator('input[type=file]').setInputFiles('snipeit.json');
+  await dialog.getByLabel('Folder').selectOption({ index: 1 });
+  await dialog.getByLabel('Database', { exact: true }).selectOption({ index: 1 });
   await shot('step-import');
   await dialog.getByRole('button', { name: 'Preview draft' }).click();
   await page.getByText('Review dashboard and questions').waitFor();
   for (const summary of await page.locator('dialog summary, [role=dialog] summary').all()) await summary.click();
-  await shot('step-review');
   await page.getByRole('button', { name: 'Approve and save' }).click();
   await page.waitForURL(/\/dashboards\/\d+/);
   dashboardId = Number(page.url().match(/dashboards\/(\d+)/)[1]);
   check('the draft imports through the screens', true, `dashboard ${dashboardId}`);
-} catch (error) {
-  await shot('failed-step', true);
-  say(await page.innerText('body'));
-  throw error;
-}
+} catch (error) { await fail(error); }
 
-const api = async (method, path, data) => {
-  const answer = await context.request.fetch(`${ORIGIN}/api/v1${path}`, { method, data, headers: { origin: ORIGIN } });
-  const text = await answer.text();
-  if (!answer.ok()) throw new Error(`${method} ${path}: ${answer.status()} ${text}`);
-  return JSON.parse(text);
-};
-const draft = JSON.parse(readFileSync('glpi.json', 'utf8'));
 const widgets = (await api('GET', `/dashboards/${dashboardId}`)).widgets;
 const cards = new Map(draft.questions.map((q) => [q.ref, widgets.find((w) => w.title === q.title).id]));
 const run = async (values) => {
-  const filters = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, [value]]));
   const results = {};
   for (const question of draft.questions) {
-    const wanted = Object.fromEntries(Object.entries(filters).filter(([key]) => question.filters.some((f) => f.name === key)));
+    const wanted = Object.fromEntries(Object.entries(values).filter(([key]) => question.filters.some((f) => f.name === key)).map(([k, v]) => [k, [v]]));
     const started = Date.now();
     try {
       const answer = await api('POST', `/widgets/${cards.get(question.ref)}/run`, { filters: wanted });
-      results[question.ref] = { rows: answer.rows, truncated: answer.truncated, ms: Date.now() - started };
+      results[question.ref] = { rows: answer.rows, ms: Date.now() - started };
     } catch (error) {
       results[question.ref] = { error: error.message, ms: Date.now() - started };
     }
@@ -158,218 +135,266 @@ const run = async (values) => {
   return results;
 };
 
-const day = (ago) => new Date(Date.now() - ago * 86400e3).toISOString().slice(0, 10);
-const plus = (date, days) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86400e3).toISOString().slice(0, 10);
-const monday = (date) => plus(date, -((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7));
-const SCENARIOS = {
-  'no filters': {},
-  'preset last 90 days': { start: '@day:89', end: '@day:0' },
-  'start and end': { start: day(150), end: day(60) },
-  'start only': { start: day(30) },
-  'end only': { end: day(100) },
-  'inside this week': { start: day(1), end: day(0) },
-  'entity': { entity: 'North Branch' },
-  'entity by full name': { entity: 'Root entity > North Branch > Warehouse' },
-  'all three': { start: day(120), end: day(10), entity: 'North Branch' },
-  'unknown entity': { entity: 'No such entity' },
-};
-
-// ---- can a draft of this release carry default dates? ----
-{
-  const folderId = (await api('GET', `/dashboards/${dashboardId}`)).folder_id;
-  for (const [name, onQuestions] of [['on the dashboard filter only', false], ['on the dashboard and question filters', true]]) {
-    const probe = JSON.parse(readFileSync('glpi.json', 'utf8'));
-    const dated = (f) => (f.name === 'start' ? { ...f, default_values: ['@day:89'], range_to: 'end' } : f.name === 'end' ? { ...f, default_values: ['@day:0'] } : f);
-    const plain = (f) => (f.name === 'start' ? { ...f, range_to: 'end' } : f);
-    probe.dashboard = { ...probe.dashboard, folder_id: folderId, filters: probe.dashboard.filters.map(dated) };
-    probe.questions = probe.questions.map((q) => ({ ...q, folder_id: folderId, project_id: 1, filters: q.filters.map(onQuestions ? dated : plain) }));
-    const answer = await context.request.post(`${ORIGIN}/api/v1/admin/drafts/preview`, { data: probe, headers: { origin: ORIGIN } });
-    say(`draft with default dates ${name}: ${answer.status()} ${(await answer.text()).slice(0, 120)}`);
-  }
-}
-
-// ---- an empty helpdesk: nothing may break ----
-for (const [name, values] of [['no filters', {}], ['all three', SCENARIOS['all three']]]) {
+// ---- an empty Snipe-IT: nothing may break ----
+for (const [name, values] of [['no filters', {}], ['every filter', { start: '@day:89', end: '@day:0', company: 'Nobody' }]]) {
   const results = await run(values);
   const errors = Object.entries(results).filter(([, r]) => r.error);
-  check(`empty GLPI, ${name}: no card shows an error`, errors.length === 0, errors.map(([ref, r]) => `${ref}: ${r.error}`).join(' | '));
-  say(`empty GLPI, ${name}: ${Object.entries(results).map(([ref, r]) => `${ref}=${JSON.stringify(r.rows?.length > 3 ? `${r.rows.length} rows` : r.rows)}`).join(' ')}`);
+  check(`empty Snipe-IT, ${name}: no card shows an error`, errors.length === 0, errors.map(([ref, r]) => `${ref}: ${r.error}`).join(' | '));
+  say(`empty Snipe-IT, ${name}: ${Object.entries(results).map(([ref, r]) => `${ref}=${short(r.rows)}`).join(' ')}`);
 }
 await page.goto(`${ORIGIN}/dashboards/${dashboardId}`, { waitUntil: 'networkidle' });
 await sleep(3000);
 await shot('empty-install', true);
 
-// ---- six months of work, made by GLPI ----
-say(`seeded by GLPI: ${php('seed.php')}`);
-// GLPI 10 leaves "Root entity" out of a child entity's full name; take the name as stored.
-const WAREHOUSE = one('SELECT completename FROM glpi_entities WHERE name = "Warehouse"').replaceAll('&#62;', '>');
-SCENARIOS['entity by full name'] = { entity: WAREHOUSE };
-say(`full name of the child entity: ${WAREHOUSE}`);
-say(`states: ${table('SELECT CONCAT(status, IF(is_deleted, "d", "")), COUNT(*) FROM glpi_tickets GROUP BY 1 ORDER BY 1').map((r) => r.join(':')).join(' ')}`);
-say(`GLPI's own columns: ${table(`SELECT SUM(waiting_duration > 0), SUM(solve_delay_stat > 0), SUM(time_to_resolve IS NOT NULL),
-  SUM(solvedate < date), SUM(solvedate > NOW() OR date > NOW()), SUM(status IN (5,6) AND solvedate IS NULL),
-  SUM(solvedate IS NOT NULL AND solve_delay_stat <> GREATEST(0, TIMESTAMPDIFF(SECOND, date, solvedate) - waiting_duration))
-  FROM glpi_tickets`)[0].join(' ')} (waited, with solve delay, with deadline, solved before opened, in the future, solved without date, delay not matching)`);
+// ---- data, made by Snipe-IT ----
+const token = compose(['exec', '-T', '-u', 'docker', 'app', 'php', '/var/www/html/artisan', 'snipeit:make-api-key', '--user_id=1', '--name=seed', '--key-only']).split('\n').at(-1).trim();
+const seededFrom = Date.now();
+say(`seeded through Snipe-IT's API: ${JSON.stringify(await seed(token))} in ${Math.round((Date.now() - seededFrom) / 1000)} s`);
 docker(['restart', 'mijascope']);
 await healthy();
 
-// ---- the same figures, asked from the database in another way ----
-const decoded = (text) => text.replaceAll('&#62;', '>').replaceAll('&#60;', '<').replaceAll('&#38;', '&');
-const decodedKeys = (object) => Object.fromEntries(Object.entries(object).map(([k, v]) => [decoded(k), v]));
-const STATUS = { 1: 'New', 10: 'Approval', 2: 'Processing (assigned)', 3: 'Processing (planned)', 4: 'Pending' };
-const PRIORITY = { 6: 'Major', 5: 'Very high', 4: 'High', 3: 'Medium', 2: 'Low', 1: 'Very low' };
-// Read after the seed; the names are compared as a person reads them.
-const users = new Map(table('SELECT id, COALESCE(NULLIF(TRIM(CONCAT(IFNULL(realname,""), " ", IFNULL(firstname,""))), ""), name) FROM glpi_users').map(([id, n]) => [id, decoded(n)]));
-const categories = new Map(table('SELECT id, completename FROM glpi_itilcategories').map(([id, n]) => [id, decoded(n)]));
-const entities = table('SELECT id, name, completename FROM glpi_entities').map((row) => row.map(decoded));
-// Relative words are what the screen's ready-made periods send.
-const resolve = (value) => (value?.startsWith('@day:') ? day(Number(value.slice(5))) : value);
-// With no dates chosen a card covers all time: the seeded data starts this year.
-const period = (values) => ({ first: resolve(values.start) ?? '2000-01-01', end: resolve(values.end) ?? day(0) });
-// The weekly chart: at most 26 weeks, without the running week when the period reaches beyond it.
-const chartSpan = ({ first, end }) => {
-  const next = end >= day(0) && first < monday(day(0)) ? monday(day(0)) : plus(end, 1);
-  const early = plus(monday(plus(next, -1)), -175);
-  return { from: first > early ? first : early, next };
+// ---- the same figures, worked out another way ----
+const day = (ago) => new Date(Date.now() - ago * 86400e3).toISOString().slice(0, 10);
+const TODAY = day(0);
+const plus = (date, days) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86400e3).toISOString().slice(0, 10);
+const gap = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400e3);
+const addMonths = (date, months) => {
+  const [y, m, d] = date.split('-').map(Number);
+  const last = new Date(Date.UTC(y, m - 1 + months + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m - 1 + months, Math.min(d, last))).toISOString().slice(0, 10);
 };
-const sorted = (pairs, limit) => pairs.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, limit);
-function expected(values) {
-  const { first, end } = period(values);
-  let where = 'is_deleted <> 1';
-  if (values.entity) {
-    const roots = entities.filter(([, name, full]) => name === values.entity || full === values.entity).map(([, , full]) => full);
-    const ids = entities.filter(([, , full]) => roots.some((r) => full === r || full.startsWith(`${r} > `))).map(([id]) => id);
-    where += ` AND entities_id IN (${ids.join(',') || 'NULL'})`;
+const resolve = (value) => (value?.startsWith('@day:') ? day(Number(value.slice(5))) : value);
+const top = (map) => [...map].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+const count = (list, key) => list.reduce((map, item) => map.set(key(item), (map.get(key(item)) ?? 0) + 1), new Map());
+const folded = (ranked) => [...ranked.slice(0, 7), ...(ranked.length > 7 ? [['Other categories', ranked.slice(7).reduce((s, [, n]) => s + n, 0)]] : [])];
+const monthly = (dates, values) => {
+  const first = resolve(values.start) ?? '1970-01-02';
+  const end = resolve(values.end) ?? TODAY;
+  const thisMonth = `${TODAY.slice(0, 7)}-01`;
+  const next = end >= TODAY && first < thisMonth ? thisMonth : plus(end, 1);
+  const month = (d) => `${d.slice(0, 7)}-01`;
+  const early = addMonths(month(plus(next, -1)), -11);
+  const from = first > early ? first : early;
+  const rows = [];
+  for (let m = month(from); m < next; m = addMonths(m, 1)) rows.push([m.slice(0, 7), dates.filter((d) => d >= from && d < next && month(d) === m).length]);
+  return rows;
+};
+
+const byId = (query) => new Map(table(query).map((row) => [row[0], row.slice(1)]));
+const read = () => ({
+  assets: table(`SELECT id, asset_tag, IFNULL(NULLIF(name,''),'-'), IFNULL(model_id,0), IFNULL(status_id,0), assigned_to IS NOT NULL, IFNULL(purchase_date,'-'),
+    IFNULL(purchase_cost,'-'), IFNULL(warranty_months,0), IFNULL(DATE(next_audit_date),'-'), IFNULL(location_id,0), IFNULL(company_id,0), IFNULL(archived,0), deleted_at IS NOT NULL FROM assets`)
+    .map(([id, tag, name, model, status, out, bought, cost, months, audit, location, company, archived, deleted]) =>
+      ({ id: Number(id), tag, name, model, status, out: out === '1', bought, cost, months: Number(months), audit, location, company, archived: archived === '1', deleted: deleted === '1' })),
+  labels: byId('SELECT id, name, deployable, pending, archived FROM status_labels WHERE deleted_at IS NULL'),
+  models: byId('SELECT id, name, IFNULL(category_id,0) FROM models'),
+  categories: byId('SELECT id, name FROM categories'),
+  locations: byId("SELECT id, name, IFNULL(NULLIF(currency,''),'-') FROM locations"),
+  companies: byId('SELECT name, id FROM companies'),
+  licences: table(`SELECT l.name, l.seats, IFNULL(l.company_id,0), IFNULL(l.expiration_date,'-'), IFNULL(l.termination_date,'-'),
+    (SELECT COUNT(*) FROM license_seats t WHERE t.license_id = l.id AND t.deleted_at IS NULL AND t.assigned_to IS NULL AND t.asset_id IS NULL AND t.unreassignable_seat = 0)
+    FROM licenses l WHERE l.deleted_at IS NULL`),
+  checkouts: table("SELECT item_id, DATE(action_date) FROM action_logs WHERE action_type = 'checkout' AND item_type = 'App\\\\Models\\\\Asset' AND deleted_at IS NULL"),
+});
+
+function expected(data, values) {
+  const company = values.company === undefined ? undefined : (data.companies.get(values.company)?.[0] ?? 'none');
+  const mine = (c) => company === undefined || c === company;
+  const live = data.assets.filter((a) => !a.deleted && mine(a.company));
+  const label = (a) => { const l = data.labels.get(a.status); return l && { name: l[0], deployable: l[1] === '1', pending: l[2] === '1', archived: l[3] === '1' }; };
+  const item = (a) => (a.name !== '-' ? a.name : data.models.get(a.model)?.[0] ?? 'No name');
+  const place = (a) => data.locations.get(a.location)?.[0] ?? 'No location';
+  const currency = (a) => { const own = data.locations.get(a.location)?.[1]; return own && own !== '-' ? own : 'EUR'; };
+  const warranty = live.filter((a) => label(a) && !label(a).archived && a.months > 0 && a.bought !== '-')
+    .map((a) => ({ a, ends: addMonths(a.bought, a.months) })).filter(({ ends }) => ends >= TODAY && ends <= plus(TODAY, 90))
+    .sort((x, y) => x.ends.localeCompare(y.ends) || x.a.id - y.a.id);
+  const audits = live.filter((a) => label(a) && !label(a).archived && !a.archived && a.audit !== '-' && a.audit < TODAY)
+    .sort((x, y) => x.audit.localeCompare(y.audit) || x.id - y.id);
+  const money = new Map();
+  for (const a of live.filter((x) => x.cost !== '-')) {
+    const [n, cents] = money.get(currency(a)) ?? [0, 0];
+    money.set(currency(a), [n + 1, cents + Math.round(Number(a.cost) * 100)]);
   }
-  const open = `${where} AND status NOT IN (5, 6)`;
-  const opened = `${where} AND DATE(date) BETWEEN '${first}' AND '${end}'`;
-  const solved = `${where} AND status BETWEEN 5 AND 6 AND DATE(solvedate) BETWEEN '${first}' AND '${end}'`;
-  const perDay = (column, filter) => table(`SELECT DATE(${column}), COUNT(*) FROM glpi_tickets WHERE ${filter} GROUP BY 1`);
-  const weeks = new Map();
-  const { from, next } = chartSpan({ first, end });
-  for (let week = monday(from); week < next; week = plus(week, 7)) weeks.set(week, [0, 0]);
-  [perDay('date', opened), perDay('solvedate', solved)].forEach((rows, i) => rows.forEach(([d, n]) => { if (d >= from && d < next) weeks.get(monday(d))[i] += Number(n); }));
-  const assigned = table('SELECT tickets_id, users_id FROM glpi_tickets_users WHERE type = 2');
-  const grouped = new Set(table('SELECT tickets_id FROM glpi_groups_tickets WHERE type = 2').map(([id]) => id));
-  const techs = new Map();
-  for (const [id, late] of table(`SELECT id, IFNULL(status <> 4 AND time_to_resolve < NOW(), 0) FROM glpi_tickets WHERE ${open}`)) {
-    const who = assigned.filter(([ticket]) => ticket === id).map(([, user]) => users.get(user));
-    for (const name of who.length ? who : [grouped.has(id) ? 'Group only' : 'Unassigned']) {
-      const [count, overdue] = techs.get(name) ?? [0, 0];
-      techs.set(name, [count + 1, overdue + Number(late)]);
-    }
-  }
-  const ranked = sorted(table(`SELECT itilcategories_id, COUNT(*) FROM glpi_tickets WHERE ${opened} GROUP BY 1`)
-    .map(([id, n]) => [categories.get(id) ?? 'No category', Number(n)]), Infinity);
-  const rest = ranked.slice(7).reduce((sum, [, n]) => sum + n, 0);
-  const rate = one(`SELECT IFNULL(ROUND(100 * AVG(IF(time_to_resolve >= solvedate, 1, 0)), 1), 'NULL') FROM glpi_tickets WHERE ${solved} AND time_to_resolve IS NOT NULL`);
+  const companyOf = new Map(data.assets.map((a) => [String(a.id), a.company]));
   return {
-    open: [[Number(one(`SELECT COUNT(*) FROM glpi_tickets WHERE ${open}`))]],
-    opened: [[Number(one(`SELECT COUNT(*) FROM glpi_tickets WHERE ${opened}`))]],
-    solved: [[Number(one(`SELECT COUNT(*) FROM glpi_tickets WHERE ${solved}`))]],
-    on_time: rate === 'NULL' ? [] : [[Number(rate)]],
-    trend: [...weeks].map(([week, [o, s]]) => [week, o, s]),
-    status: [1, 10, 2, 3, 4].map((s) => [STATUS[s], Number(one(`SELECT COUNT(*) FROM glpi_tickets WHERE ${where} AND status = ${s}`))]).filter(([, n]) => n),
-    priority: [6, 5, 4, 3, 2, 1].map((p) => [PRIORITY[p], Number(one(`SELECT COUNT(*) FROM glpi_tickets WHERE ${open} AND priority = ${p}`))]).filter(([, n]) => n),
-    technician: [...techs].sort((a, b) => b[1][0] - a[1][0] || a[0].localeCompare(b[0])).map(([name, both]) => [name, ...both]),
-    category: [...ranked.slice(0, 7), ...(ranked.length > 7 ? [['Other categories', rest]] : [])],
-    late: table(`SELECT id, FLOOR(TIMESTAMPDIFF(SECOND, time_to_resolve, NOW()) / 86400) FROM glpi_tickets
-      WHERE ${where} AND status NOT IN (4, 5, 6) AND solvedate IS NULL AND time_to_resolve < NOW() ORDER BY time_to_resolve, id LIMIT 50`)
-      .map(([id, days]) => [Number(id), Number(days)]),
+    total: [[live.length]],
+    out: [[live.filter((a) => a.out).length]],
+    ready: [[live.filter((a) => !a.out && label(a)?.deployable && !label(a).pending && !label(a).archived).length]],
+    held: [[live.filter((a) => label(a) && !label(a).deployable && !label(a).archived).length]],
+    warranty: warranty.slice(0, 100).map(({ a, ends }) => [a.tag, item(a), place(a), ends, gap(TODAY, ends)]),
+    audits: audits.slice(0, 100).map((a) => [a.tag, item(a), place(a), a.audit, gap(a.audit, TODAY)]),
+    status: top(count(live, (a) => label(a)?.name ?? 'No status')),
+    category: folded(top(count(live, (a) => data.categories.get(data.models.get(a.model)?.[1])?.[0] ?? 'No category'))),
+    value: [...money].sort((a, b) => b[1][0] - a[1][0] || a[0].localeCompare(b[0])).map(([c, [n, cents]]) => [c, n, cents / 100]),
+    checkouts: monthly(data.checkouts.filter(([id]) => mine(companyOf.get(id))).map(([, d]) => d), values),
+    licences: data.licences.filter(([, seats, c, expires, ends, free]) => mine(c) && (expires === '-' || expires >= TODAY) && (ends === '-' || ends >= TODAY) && Number(free) <= Number(seats) * 0.1)
+      .map(([name, seats, , , , free]) => [name, Number(seats), Number(free)]).sort((a, b) => a[2] - b[2] || a[0].localeCompare(b[0])),
   };
 }
-const number = (cell) => (typeof cell === 'string' && /^-?\d+(\.\d+)?$/.test(cell) ? Number(cell) : cell);
-const shape = (ref, rows) => rows.map((row) => (ref === 'late' ? row.slice(0, 2) : row).map(number));
-const short = (value) => { const text = JSON.stringify(value); return text.length > 420 ? `${text.slice(0, 420)}... (${value.length} rows)` : text; };
-const nonzero = (object) => Object.fromEntries(Object.entries(object).filter(([, n]) => n));
 
+// ---- what Snipe-IT itself reports ----
+const snipe = client(token);
+const all = async (path) => {
+  const rows = [];
+  for (;;) {
+    const answer = await snipe('GET', `${path}${path.includes('?') ? '&' : '?'}limit=500&offset=${rows.length}`);
+    rows.push(...answer.rows);
+    if (rows.length >= answer.total || answer.rows.length === 0) return rows;
+  }
+};
+const total = async (path) => (await snipe('GET', `${path}&limit=1`)).total;
+async function reported() {
+  const listed = await all('/hardware');
+  const archived = await all('/hardware?status=Archived');
+  return {
+    listed, assets: [...listed, ...archived],
+    overdue: await all('/hardware/audits/overdue'),
+    licences: await all('/licenses'),
+    activity: (await all('/reports/activity?action_type=checkout')).filter((r) => r.item?.type === 'asset'),
+    currencies: new Map((await all('/locations')).map((l) => [l.id, l.currency])),
+  };
+}
+async function theirs(own, data, values) {
+  const id = values.company === undefined ? undefined : Number(data.companies.get(values.company)[0]);
+  const mine = (row) => id === undefined || row.company?.id === id;
+  const q = id === undefined ? '' : `&company_id=${id}`;
+  const assets = own.assets.filter(mine);
+  const money = new Map();
+  for (const a of assets.filter((x) => x.purchase_cost)) {
+    const c = own.currencies.get(a.location?.id) || 'EUR';
+    const [n, cents] = money.get(c) ?? [0, 0];
+    money.set(c, [n + 1, cents + Math.round(Number(String(a.purchase_cost).replaceAll(',', '')) * 100)]);
+  }
+  const companyOf = new Map(own.assets.map((a) => [a.id, a.company?.id]));
+  return {
+    total: assets.length,
+    out: await total(`/hardware?status=Deployed${q}`),
+    ready: await total(`/hardware?status=RTD${q}`),
+    held: (await total(`/hardware?status=Pending${q}`)) + (await total(`/hardware?status=Undeployable${q}`)),
+    warranty: own.listed.filter(mine).filter((a) => a.warranty_expires?.date >= TODAY && a.warranty_expires.date <= plus(TODAY, 90))
+      .map((a) => `${a.asset_tag} ${a.warranty_expires.date}`).sort(),
+    audits: own.overdue.filter(mine).map((a) => a.asset_tag).sort(),
+    status: top(count(assets, (a) => a.status_label?.name ?? 'No status')),
+    category: folded(top(count(assets, (a) => a.category?.name ?? 'No category'))),
+    value: [...money].sort((a, b) => b[1][0] - a[1][0] || a[0].localeCompare(b[0])).map(([c, [n, cents]]) => [c, n, cents / 100]),
+    checkouts: monthly(own.activity.filter((r) => id === undefined || companyOf.get(r.item.id) === id).map((r) => r.action_date.datetime.slice(0, 10)), values),
+    licences: own.licences.filter(mine).filter((l) => (!l.expiration_date || l.expiration_date.date >= TODAY) && l.free_seats_count <= l.seats * 0.1)
+      .map((l) => [l.name, l.seats, l.free_seats_count]).sort((a, b) => a[2] - b[2] || a[0].localeCompare(b[0])),
+  };
+}
+
+const SCENARIOS = {
+  'no filters': {},
+  'company Harbor Dental': { company: 'Harbor Dental' },
+  'company Pine Logistics': { company: 'Pine Logistics' },
+  'company Maple School': { company: 'Maple School' },
+  'unknown company': { company: 'Nobody' },
+  'last 90 days': { start: '@day:89', end: '@day:0' },
+  'start and end': { start: day(200), end: day(60) },
+  'start only': { start: day(100) },
+  'end only': { end: day(120) },
+  'all three': { start: day(300), end: day(20), company: 'Harbor Dental' },
+};
+const data = read();
+const own = await reported();
 for (const [name, values] of Object.entries(SCENARIOS)) {
   say(`\n== ${name} ${JSON.stringify(values)}`);
   const results = await run(values);
-  const want = expected(values);
-  for (const [ref, wanted] of Object.entries(want)) {
-    const got = results[ref].error ? results[ref].error : shape(ref, results[ref].rows);
-    check(`${name}: ${ref} equals the separate query`, JSON.stringify(got) === JSON.stringify(wanted),
-      JSON.stringify(got) === JSON.stringify(wanted) ? short(wanted) : `MijaScope ${short(got)} query ${short(wanted)}`);
-  }
-  if (values.entity?.includes('>')) continue;
-  if (values.entity === 'No such entity') continue;
-  const { first, end } = period(values);
-  const glpi = JSON.parse(php('figures.php', first, plus(end, 1), values.entity ?? '', chartSpan({ first, end }).from, chartSpan({ first, end }).next));
-  glpi.technician = decodedKeys(glpi.technician);
-  glpi.category = decodedKeys(glpi.category);
-  const cell = (ref) => number(results[ref].rows[0]?.[0] ?? null);
-  const map = (ref) => Object.fromEntries(results[ref].rows.map((r) => [r[0], number(r[1])]));
-  const same = (what, ours, theirs) => check(`${name}: ${what} equals GLPI ${glpi.version}`, JSON.stringify(ours) === JSON.stringify(theirs),
-    JSON.stringify(ours) === JSON.stringify(theirs) ? short(theirs) : `MijaScope ${short(ours)} GLPI ${short(theirs)}`);
-  const keys = (object) => Object.fromEntries(Object.entries(object).sort(([a], [b]) => a.localeCompare(b)));
-  same('open tickets (search)', cell('open'), glpi.open);
-  same('open tickets ("Not solved" card)', cell('open'), glpi.open_card);
-  same('late tickets (search "Time to resolve exceeded")', results.late.rows.map((r) => number(r[0])).sort((a, b) => a - b),
-    glpi.late.sort((a, b) => a - b).slice(0, 50));
-  same('late tickets ("Late tickets" card)', glpi.late.length, glpi.late_card);
-  same('opened', cell('opened'), glpi.opened);
-  same('solved', cell('solved'), glpi.solved);
-  same('solved on time %', cell('on_time'), glpi.solved_due ? Math.round(1000 * (glpi.solved_due - glpi.solved_late) / glpi.solved_due) / 10 : null);
-  same('by status', keys(map('status')), keys(nonzero(glpi.status)));
-  same('by priority', keys(map('priority')), keys(nonzero(glpi.priority)));
-  const people = Object.fromEntries(results.technician.rows.filter((r) => !['Unassigned', 'Group only'].includes(r[0]))
-    .map((r) => [r[0], [number(r[1]), number(r[2])]]));
-  same('by technician (open, late)', keys(people), keys(Object.fromEntries(Object.entries(glpi.technician).filter(([, [n]]) => n))));
-  const named = results.category.rows.filter((r) => !['No category', 'Other categories'].includes(r[0]));
-  same('by category', keys(Object.fromEntries(named.map((r) => [r[0], number(r[1])]))),
-    keys(Object.fromEntries(named.map((r) => [r[0], glpi.category[r[0]]]))));
-  same('per week', results.trend.rows.map((r) => [r[0], number(r[1]), number(r[2])]), Object.entries(glpi.weeks).map(([w, [o, s]]) => [w, o, s]));
+  const want = expected(data, values);
+  for (const [ref, wanted] of Object.entries(want)) compare(`${name}: ${ref} equals the separate query`, results[ref].error ?? cells(results[ref].rows), wanted);
+  if (values.company === 'Nobody') continue;
+  const seen = await theirs(own, data, values);
+  const got = (ref) => cells(results[ref].rows);
+  for (const ref of ['total', 'out', 'ready', 'held']) compare(`${name}: ${ref} equals Snipe-IT`, got(ref)[0]?.[0], seen[ref]);
+  compare(`${name}: warranty rows equal Snipe-IT`, got('warranty').map((r) => `${r[0]} ${r[3]}`).sort(), seen.warranty.slice(0, 100));
+  compare(`${name}: audits overdue equal Snipe-IT`, got('audits').map((r) => r[0]).sort(), seen.audits.slice(0, 100));
+  for (const ref of ['status', 'category', 'value', 'checkouts', 'licences']) compare(`${name}: ${ref} equals Snipe-IT`, got(ref), seen[ref]);
 }
-// The file as first handed over, run straight on the database with the same values.
-const before = JSON.parse(readFileSync('glpi-before.json', 'utf8'));
-const literal = (text) => `'${text.replaceAll('\\', '\\\\').replaceAll("'", "''")}'`;
-const render = (template, values) => template
-  .replace(/\[\[([\s\S]*?)\]\]/g, (_, block) => ([...block.matchAll(/\{\{(\w+)\}\}/g)].every(([, n]) => values[n] !== undefined) ? block : ''))
-  .replace(/\{\{(\w+)\}\}/g, (_, n) => literal(resolve(values[n])));
-const cells = (rows) => JSON.stringify((rows ?? []).map((row) => row.map(number)));
-const old = (ref, values) => table(render(before.questions.find((q) => q.ref === ref).sql_query, values));
-for (const [name, values] of Object.entries(SCENARIOS)) {
-  const results = await run(values);
-  const differ = draft.questions.map((q) => q.ref).filter((ref) => cells(old(ref, values)) !== cells(results[ref].rows));
-  check(`${name}: the first file and the new file give the same rows in all ${draft.questions.length} cards`, differ.length === 0, differ.join(' '));
-}
-
 const base = await run({});
-say(`\nfigures with no filters: ${JSON.stringify(Object.fromEntries(Object.entries(base).map(([ref, r]) => [ref, r.rows?.slice(0, 12)])))}`);
+say(`\nfigures with no filters: ${JSON.stringify(Object.fromEntries(Object.entries(base).map(([ref, r]) => [ref, r.rows?.length > 12 ? `${r.rows.length} rows, first ${JSON.stringify(r.rows[0])}` : r.rows])))}`);
+for (const name of ['company Harbor Dental', 'last 90 days']) {
+  const results = await run(SCENARIOS[name]);
+  say(`figures, ${name}: ${JSON.stringify(Object.fromEntries(['total', 'out', 'ready', 'held', 'value', 'checkouts'].map((ref) => [ref, results[ref].rows])))}`);
+}
 
 // ---- the account cannot read what the cards do not use ----
-for (const query of ['SELECT password FROM glpi_users LIMIT 1', 'SELECT * FROM glpi_users LIMIT 1', 'SELECT personal_token, api_token FROM glpi_users LIMIT 1',
-  'SELECT content FROM glpi_tickets LIMIT 1', 'SELECT content FROM glpi_itilfollowups LIMIT 1', 'SELECT alternative_email FROM glpi_tickets_users LIMIT 1',
-  'UPDATE glpi_tickets SET status = 6']) {
+for (const query of ['SELECT password FROM users LIMIT 1', 'SELECT email, username FROM users LIMIT 1', 'SELECT * FROM users LIMIT 1',
+  'SELECT * FROM oauth_access_tokens LIMIT 1', 'SELECT serial FROM licenses LIMIT 1', 'SELECT license_email FROM licenses LIMIT 1',
+  'SELECT serial FROM assets LIMIT 1', 'SELECT * FROM settings LIMIT 1', 'SELECT ldap_pword FROM settings LIMIT 1', 'SELECT note FROM action_logs LIMIT 1',
+  'UPDATE assets SET name = NULL']) {
   let refused = '';
   try { sql(query, 'mijascope', READER); } catch (error) { refused = String(error.stderr).trim().split('\n').at(-1); }
-  check(`refused: ${query}`, refused !== '', refused);
+  check(`refused: ${query}`, /denied/.test(refused), refused);
 }
 
-// ---- filtering by hand ----
-await page.goto(`${ORIGIN}/dashboards/${dashboardId}`, { waitUntil: 'networkidle' });
-const card = (title) => page.locator('section[data-card]').filter({ has: page.getByText(title, { exact: true }) });
-const shows = async (title, value) => {
+// ---- Snipe-IT's own dashboard, for the record ----
+await page.goto(`${SNIPE}/`, { waitUntil: 'networkidle' });
+await sleep(2000);
+await shot('snipe-dashboard', true);
+say(`Snipe-IT's own front page reads: ${(await page.innerText('body')).replace(/\s+/g, ' ').slice(0, 500)}`);
+
+// ---- the screens a person uses, and the public link ----
+const titles = new Map(widgets.map((w) => [w.id, w.title]));
+const refOf = new Map(draft.questions.map((q) => [q.title, q.ref]));
+async function visit(url) {
+  const other = await browser.newContext({ viewport: { width: 1600, height: 900 }, locale: 'en-US' });
+  const tab = await other.newPage();
+  const ran = {};
+  tab.on('response', async (r) => {
+    const found = r.url().match(/\/public\/[0-9a-f]+\/widgets\/(\d+)\/run/);
+    if (found) ran[refOf.get(titles.get(Number(found[1])))] = r.ok() ? (await r.json().catch(() => ({}))).rows : { error: r.status() };
+  });
+  await tab.goto(url, { waitUntil: 'networkidle' });
   await sleep(2500);
-  const text = (await card(title).innerText()).replace(/\n/g, ' ');
-  check(`on the screen "${title}" shows ${value}`, new RegExp(`(^|\\D)${value}(\\D|$)`).test(text), text);
-};
-await shows('Tickets opened', expected({}).opened[0][0]);
-await shot('all-time', true);
-await page.locator('button[aria-haspopup=dialog]').filter({ hasText: 'Period' }).click();
-await shot('period-menu');
-await page.getByRole('radio', { name: /^Last 90 days/ }).click();
-await page.waitForLoadState('networkidle');
-await shows('Tickets opened', expected(SCENARIOS['preset last 90 days']).opened[0][0]);
-const picked = page.url();
-say(`address after picking the period: ${picked.replace(ORIGIN, '')}`);
-await page.getByLabel('Entity (name or full name)').fill('North Branch');
-await page.getByRole('button', { name: 'Apply', exact: true }).click();
-await page.waitForLoadState('networkidle');
-await shows('Open tickets now', expected({ entity: 'North Branch' }).open[0][0]);
-await shows('Tickets opened', expected({ ...SCENARIOS['preset last 90 days'], entity: 'North Branch' }).opened[0][0]);
-await shot('filtered', true);
+  await tab.setViewportSize({ width: 1600, height: 1700 });
+  await sleep(2500);
+  return { other, tab, ran };
+}
+async function publicLink(name, values, picture) {
+  await page.getByRole('button', { name: 'Share', exact: true }).click();
+  await page.getByText('I understand that anyone with the link will see this data').waitFor();
+  await page.getByLabel('I understand that anyone with the link will see this data').check();
+  await page.getByRole('button', { name: 'Create public link' }).click();
+  await page.getByText('The public link is ready').waitFor();
+  const url = await page.evaluate(() => [...document.querySelectorAll('input, textarea')].map((e) => e.value).concat(document.body.innerText.split(/\s+/)).find((v) => /\/p\/[0-9a-f]{64}/.test(v)));
+  const secret = url.match(/\/p\/([0-9a-f]{64})/)[1];
+  const { other, tab, ran } = await visit(url);
+  await tab.screenshot({ path: `out/${picture}.png` });
+  const text = (await tab.innerText('body')).replace(/\s+/g, ' ');
+  check(`${name} link: opens with no cookie and no sign-in`, text.includes('Public, read-only view') && (await other.cookies()).length === 0);
+  const signed = await run(values);
+  const wrong = draft.questions.map((q) => q.ref).filter((ref) => !Array.isArray(ran[ref]) || !same(cells(ran[ref]), cells(signed[ref].rows)));
+  check(`${name} link: the visitor gets the same figures in all ${draft.questions.length} cards`, wrong.length === 0, wrong.map((ref) => `${ref} ${short(ran[ref])}`).join(' ; '));
+  const first = cards.get('total');
+  const forced = await other.request.post(`${ORIGIN}/api/v1/public/${secret}/widgets/${first}/run`, { data: { filters: { company: ['Maple School'] } }, headers: { origin: ORIGIN } });
+  const answer = forced.ok() ? Number((await forced.json()).rows[0][0]) : forced.status();
+  check(`${name} link: a company sent by hand changes nothing`, answer === Number(signed.total.rows[0][0]), `${forced.status()}, ${answer} against ${signed.total.rows[0][0]}`);
+  const private_ = await other.request.get(`${ORIGIN}/api/v1/dashboards/${dashboardId}`);
+  const card = await other.request.post(`${ORIGIN}/api/v1/widgets/${first}/run`, { data: { filters: {} }, headers: { origin: ORIGIN } });
+  check(`${name} link: the dashboard itself and its cards still need a sign-in`, private_.status() === 401 && card.status() === 401, `${private_.status()} ${card.status()}`);
+  const definition = await (await other.request.get(`${ORIGIN}/api/v1/public/${secret}`)).text();
+  check(`${name} link: the public definition carries no SQL`, !/SELECT |FROM assets/.test(definition), definition.slice(0, 120));
+  const list = await api('GET', '/admin/public-links');
+  const links = Array.isArray(list) ? list : Object.values(list).find(Array.isArray);
+  const newest = links.map((l) => l.id).sort((a, b) => b - a)[0];
+  await api('DELETE', `/admin/public-links/${newest}`);
+  const dead = await other.request.get(`${ORIGIN}/api/v1/public/${secret}`);
+  check(`${name} link: once revoked it answers 404`, dead.status() === 404, `${dead.status()}`);
+  await other.close();
+}
+try {
+  await page.goto(`${ORIGIN}/dashboards/${dashboardId}`, { waitUntil: 'networkidle' });
+  await sleep(2000);
+  await publicLink('whole', {}, 'public-link');
+  await page.goto(`${ORIGIN}/dashboards/${dashboardId}`, { waitUntil: 'networkidle' });
+  await page.getByLabel('Company', { exact: true }).fill('Harbor Dental');
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.waitForLoadState('networkidle');
+  await sleep(2500);
+  await shot('filtered', true);
+  say(`address with a company typed: ${page.url().replace(ORIGIN, '')}`);
+  await publicLink('company', { company: 'Harbor Dental' }, 'public-link-company');
+} catch (error) { await fail(error); }
 
 // ---- pictures ----
 for (const theme of ['light', 'dark']) {
@@ -377,73 +402,35 @@ for (const theme of ['light', 'dark']) {
     ['phone-', { viewport: { width: 390, height: 760 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }]]) {
     const view = await browser.newContext({ ...options, locale: 'en-US', colorScheme: theme, storageState: await context.storageState() });
     const tab = await view.newPage();
-    await tab.goto(picked, { waitUntil: 'networkidle' });
+    await tab.goto(`${ORIGIN}/dashboards/${dashboardId}`, { waitUntil: 'networkidle' });
     await sleep(3500);
-    await tab.screenshot({ path: `out/glpi-${kind}${theme}.png` });
+    await tab.screenshot({ path: `out/snipeit-${kind}${theme}.png` });
     const alerts = await tab.locator('section[data-card] [role=alert]').count();
     check(`${kind || 'desktop '}${theme}: no card shows an error`, alerts === 0, alerts);
-    // The page scrolls inside itself, so a tall window shows all of it.
-    await tab.setViewportSize({ width: options.viewport.width, height: kind ? 3600 : 1700 });
+    await tab.setViewportSize({ width: options.viewport.width, height: kind ? 3800 : 1700 });
     await sleep(2500);
     await tab.screenshot({ path: `out/full-${kind}${theme}.png`, scale: 'css' });
     await view.close();
   }
 }
 
-// ---- names with & < > ----
-{
-  const north = await run({ entity: 'North Branch' });
-  const store = await run({ entity: WAREHOUSE });
-  const top = String((await run({})).late.rows[0][0]);
-  say(`stored by GLPI after renaming: ${php('names.php', top)}`);
-  // A fresh start empties MijaScope's cache of results.
-  docker(['restart', 'mijascope']);
-  await healthy();
-  const NEW = 'North & South <1>';
-  const all = await run({});
-  const renamed = await run({ entity: NEW });
-  const full = await run({ entity: WAREHOUSE.replace('North Branch', NEW) });
-  const coded = (results) => Object.entries(results).filter(([, r]) => r.error || /&#\d+;/.test(JSON.stringify(r.rows))).map(([ref, r]) => `${ref}${r.error ? ` ${r.error}` : ''}`);
-  check('names with & < >: no card shows an HTML code', coded(all).length + coded(renamed).length === 0, [...coded(all), ...coded(renamed)].join(' '));
-  for (const ref of ['open', 'opened', 'solved', 'on_time', 'status', 'priority', 'trend']) {
-    check(`names with & < >: typing the entity's new name gives the same "${ref}"`, cells(renamed[ref].rows) === cells(north[ref].rows), short(renamed[ref].rows ?? renamed[ref].error));
-  }
-  check('names with & < >: the full name of its child entity works', cells(full.opened.rows) === cells(store.opened.rows) && Number(full.opened.rows?.[0][0]) > 0, short(full.opened.rows ?? full.opened.error));
-  check('names with & < >: category, title and technician read as typed',
-    all.category.rows.some((r) => r[0].startsWith('Hardware & <Parts> > ')) && all.late.rows[0][2] === 'Mail & <calendar>'
-    && all.technician.rows.some((r) => r[0] === 'Okafor & Daughters Lena'), short([all.category.rows[0], all.late.rows[0], all.technician.rows[0]]));
-  const wrong = ['category', 'technician', 'late'].filter((ref) => /&#\d+;/.test(JSON.stringify(old(ref, {}))));
-  say(`first file on these names: cards showing HTML codes: ${wrong.join(' ') || 'none'}; "opened" for the entity typed as "${NEW}": ${old('opened', { entity: NEW })[0][0]} (new file ${renamed.opened.rows?.[0][0]})`);
-  php('names.php', 'back');
-  docker(['restart', 'mijascope']);
-  await healthy();
-}
-
-// ---- a large helpdesk: half a million tickets ----
-const deeper = `SET SESSION ${CLIENT === 'mysql' ? 'cte_max_recursion_depth' : 'max_recursive_iterations'} = 5000;`;
-sql(`${deeper}
-CREATE TABLE seq (n INT PRIMARY KEY);
-INSERT INTO seq WITH RECURSIVE s AS (SELECT 1 AS n UNION ALL SELECT n + 1 FROM s WHERE n < 1140) SELECT n FROM s;`);
-sql(`INSERT INTO glpi_tickets (id, entities_id, name, content, date, solvedate, closedate, status, priority, itilcategories_id, time_to_resolve, is_deleted)
-SELECT t.id + s.n * 1000, t.entities_id, t.name, t.content, t.date - INTERVAL (s.n * 37 % 1800) DAY,
-  IF(s.n % 40 = 0, t.solvedate, COALESCE(t.solvedate, t.date + INTERVAL 1 DAY)) - INTERVAL (s.n * 37 % 1800) DAY,
-  NULL, IF(s.n % 40 = 0, t.status, 6), t.priority, t.itilcategories_id, t.time_to_resolve - INTERVAL (s.n * 37 % 1800) DAY, t.is_deleted
-FROM glpi_tickets AS t CROSS JOIN seq AS s WHERE t.id < 1000;
-INSERT INTO glpi_tickets_users (tickets_id, users_id, type) SELECT a.tickets_id + s.n * 1000, a.users_id, a.type FROM glpi_tickets_users AS a CROSS JOIN seq AS s WHERE a.tickets_id < 1000;
-INSERT INTO glpi_groups_tickets (tickets_id, groups_id, type) SELECT g.tickets_id + s.n * 1000, g.groups_id, g.type FROM glpi_groups_tickets AS g CROSS JOIN seq AS s WHERE g.tickets_id < 1000;
-DROP TABLE seq;
-ANALYZE TABLE glpi_tickets, glpi_tickets_users, glpi_groups_tickets;`);
-say(`\nlarge: ${table('SELECT (SELECT COUNT(*) FROM glpi_tickets), (SELECT COUNT(*) FROM glpi_tickets_users), (SELECT COUNT(*) FROM glpi_groups_tickets), (SELECT COUNT(*) FROM glpi_tickets WHERE status < 5)')[0].join(' ')} (tickets, people links, group links, open)`);
+// ---- a large installation: half a million assets ----
+const columns = sql("SELECT GROUP_CONCAT(CONCAT('`', column_name, '`') ORDER BY ordinal_position) FROM information_schema.columns WHERE table_schema = 'snipeit' AND table_name = 'assets' AND column_name NOT IN ('id', 'asset_tag') AND extra NOT LIKE '%GENERATED%'");
+sql(`INSERT INTO assets (id, asset_tag, ${columns}) SELECT a.id + s.seq * 1000, CONCAT(a.asset_tag, '-', s.seq), ${columns.split(',').map((c) => `a.${c}`).join(',')}
+  FROM assets AS a JOIN seq_1_to_780 AS s WHERE a.id < 1000;
+CREATE TABLE copied AS SELECT * FROM action_logs WHERE item_type LIKE 'App_Models_Asset' AND item_id < 1000;
+INSERT INTO action_logs (action_type, item_type, item_id, action_date, created_at, updated_at)
+  SELECT x.action_type, x.item_type, x.item_id + s.seq * 1000, x.action_date - INTERVAL (s.seq * 37 % 1000) DAY, x.created_at, x.updated_at FROM copied AS x JOIN seq_1_to_780 AS s;
+DROP TABLE copied;
+ANALYZE TABLE assets, action_logs;`);
+say(`\nlarge: ${table("SELECT (SELECT COUNT(*) FROM assets), (SELECT COUNT(*) FROM action_logs), (SELECT COUNT(*) FROM action_logs WHERE action_type = 'checkout')")[0].join(' ')} (assets, log rows, check-outs)`);
 docker(['restart', 'mijascope']);
 await healthy();
-for (const [name, values] of [['no filters', {}], ['last 90 days', SCENARIOS['preset last 90 days']], ['entity', { entity: 'North Branch' }], ['all three', SCENARIOS['all three']]]) {
+for (const [name, values] of [['no filters', {}], ['company', SCENARIOS['company Harbor Dental']], ['last 90 days', SCENARIOS['last 90 days']], ['all three', SCENARIOS['all three']]]) {
   const results = await run(values);
   say(`large, ${name}: ${Object.entries(results).map(([ref, r]) => `${ref} ${r.error ? `ERROR ${r.error}` : `${r.ms} ms`}`).join(', ')}`);
   const slow = Object.entries(results).filter(([, r]) => r.error || r.ms > 2000);
-  const seen = slow.map(([ref, r]) => `${ref} ${r.error ?? `${r.ms} ms`}`).join(', ');
-  // With no period the cards read every ticket: the time is reported, only an error fails.
-  if (!values.start) check(`large, ${name}: no card fails`, slow.every(([, r]) => !r.error), seen);
-  else check(`large, ${name}: every card under 2 seconds`, slow.length === 0, seen);
+  check(`large, ${name}: every card answers under 2 seconds`, slow.length === 0, slow.map(([ref, r]) => `${ref} ${r.error ?? `${r.ms} ms`}`).join(', '));
 }
 await page.goto(`${ORIGIN}/dashboards/${dashboardId}`, { waitUntil: 'networkidle' });
 await sleep(4000);

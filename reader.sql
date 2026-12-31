@@ -1,11 +1,14 @@
--- A read-only account for MijaScope that sees only what the GLPI dashboard reads.
--- Run it as the database's root user. Change the password first.
--- It assumes the GLPI database is called glpi.
+-- A read-only account for MijaScope that sees only what the Snipe-IT dashboard reads.
+-- Change the password first. It assumes the Snipe-IT database is called snipeit.
 CREATE USER 'mijascope'@'%' IDENTIFIED BY 'change-this-password';
-GRANT SELECT (id, entities_id, name, `date`, solvedate, time_to_resolve, status, priority, itilcategories_id, is_deleted)
-  ON glpi.glpi_tickets TO 'mijascope'@'%';
-GRANT SELECT (tickets_id, users_id, type) ON glpi.glpi_tickets_users TO 'mijascope'@'%';
-GRANT SELECT (tickets_id, type) ON glpi.glpi_groups_tickets TO 'mijascope'@'%';
-GRANT SELECT (id, name, realname, firstname) ON glpi.glpi_users TO 'mijascope'@'%';
-GRANT SELECT (id, completename) ON glpi.glpi_itilcategories TO 'mijascope'@'%';
-GRANT SELECT (id, name, completename) ON glpi.glpi_entities TO 'mijascope'@'%';
+GRANT SELECT (id, asset_tag, name, model_id, status_id, assigned_to, purchase_date, purchase_cost, warranty_months,
+  next_audit_date, location_id, company_id, archived, deleted_at) ON snipeit.assets TO 'mijascope'@'%';
+GRANT SELECT (id, name, deployable, pending, archived, deleted_at) ON snipeit.status_labels TO 'mijascope'@'%';
+GRANT SELECT (id, name, category_id) ON snipeit.models TO 'mijascope'@'%';
+GRANT SELECT (id, name) ON snipeit.categories TO 'mijascope'@'%';
+GRANT SELECT (id, name, currency) ON snipeit.locations TO 'mijascope'@'%';
+GRANT SELECT (id, name) ON snipeit.companies TO 'mijascope'@'%';
+GRANT SELECT (id, default_currency) ON snipeit.settings TO 'mijascope'@'%';
+GRANT SELECT (id, name, seats, company_id, expiration_date, termination_date, deleted_at) ON snipeit.licenses TO 'mijascope'@'%';
+GRANT SELECT (license_id, assigned_to, asset_id, unreassignable_seat, deleted_at) ON snipeit.license_seats TO 'mijascope'@'%';
+GRANT SELECT (item_id, item_type, action_type, action_date, deleted_at) ON snipeit.action_logs TO 'mijascope'@'%';
