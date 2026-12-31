@@ -142,11 +142,11 @@ ORDER BY currency DESC, sum(cost) DESC, model
 LIMIT 50"""
 
 # Steps that did not work the first time. Dify keeps each earlier try inside the
-# step's process_data, which also holds prompts, so the view of reader.sql gives
+# step's process_data, which also holds prompts, so a function of reader.sql gives
 # only how many tries there were. No tokens or price are kept for them.
 TROUBLE = f"""WITH bad AS (
   SELECT app_id, title, retries, 0 AS failed
-  FROM mijascope_step_retries
+  FROM mijascope_step_retries()
   WHERE 1 = 1 {where()}
   UNION ALL
   SELECT app_id, title, 0, 1

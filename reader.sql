@@ -6,6 +6,12 @@
 --
 -- It grants single columns: no prompts, no answers, no inputs or outputs, no
 -- users, no e-mail addresses, no provider credentials.
+--
+-- To remove everything it made, run these four with the same psql command:
+--   DROP FUNCTION mijascope_step_retries();
+--   DROP FUNCTION mijascope_step_model(uuid);
+--   DROP OWNED BY mijascope_reader;
+--   DROP ROLE mijascope_reader;
 
 CREATE ROLE mijascope_reader LOGIN PASSWORD 'change-this-password';
 ALTER ROLE mijascope_reader SET default_transaction_read_only = on;
@@ -23,17 +29,23 @@ GRANT SELECT (id, app_id, workflow_run_id, created_at, status, invoke_from, prov
   ON messages TO mijascope_reader;
 
 -- How many times each step was retried. Dify keeps the earlier tries in the same
--- field as the prompts; this view gives their number and nothing else of them.
--- To remove it: DROP VIEW mijascope_step_retries;
-CREATE VIEW mijascope_step_retries WITH (security_barrier) AS
-  SELECT app_id, title, created_at,
-         COALESCE(json_array_length(CAST(process_data AS json) -> '__dify_retry_history'), 0) AS retries
-  FROM workflow_node_executions
-  WHERE process_data LIKE '%"__dify_retry_history"%';
-GRANT SELECT ON mijascope_step_retries TO mijascope_reader;
+-- field as the prompts; this function gives their number and nothing else of
+-- them. A function, not a view: PostgreSQL would let a view block Dify's own
+-- changes to these columns when Dify is upgraded.
+CREATE FUNCTION mijascope_step_retries()
+  RETURNS TABLE (app_id uuid, title text, created_at timestamp, retries integer)
+  LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog
+AS $$
+  SELECT app_id, CAST(title AS text), created_at,
+         COALESCE(json_array_length(CAST(process_data AS json) -> '__dify_retry_history'), 0)
+  FROM public.workflow_node_executions
+  WHERE process_data LIKE '%"__dify_retry_history"%'
+$$;
+REVOKE ALL ON FUNCTION mijascope_step_retries() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION mijascope_step_retries() TO mijascope_reader;
 
 -- Dify keeps a step's model in the same field as its prompts. This function hands
--- out the model's name only. To remove it: DROP FUNCTION mijascope_step_model(uuid);
+-- out the model's name only.
 CREATE FUNCTION mijascope_step_model(step uuid) RETURNS text
   LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog
 AS $$

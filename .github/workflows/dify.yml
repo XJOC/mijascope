@@ -39,6 +39,8 @@ jobs:
           echo "::add-mask::$admin"; echo "::add-mask::$reader"
           echo "ADMIN_PASSWORD=$admin" >> "$GITHUB_ENV"
           echo "MIJASCOPE_DB_PASSWORD=$reader" >> "$GITHUB_ENV"
+          # The reader of the page adds this line to Dify's own settings file.
+          printf '\nMIJASCOPE_DB_PASSWORD=%s\n' "$reader" >> .env
       - name: Start Dify
         run: |
           cd "$STACK"
@@ -57,19 +59,32 @@ jobs:
       - name: The read-only account
         run: |
           sed "s/change-this-password/$MIJASCOPE_DB_PASSWORD/" reader.sql |
-            (cd "$STACK" && docker compose -f docker-compose.yaml -f override.yml exec -T db_postgres psql -U postgres -d dify -v ON_ERROR_STOP=1)
+            (cd "$STACK" && docker compose exec -T db_postgres psql -U postgres -d dify -v ON_ERROR_STOP=1)
       - name: MijaScope beside Dify, as an override file
         run: |
           cp stack/mijascope.yml "$STACK/docker-compose.override.yaml"
           cd "$STACK"
           docker compose config --services | grep -x mijascope
-          docker compose -f docker-compose.yaml -f override.yml -f docker-compose.override.yaml up -d mijascope
+          # The command of the page as it is, with the password read from the settings file.
+          env -u MIJASCOPE_DB_PASSWORD docker compose up -d mijascope
           docker image inspect --format '{{index .RepoTags 0}} {{index .RepoDigests 0}}' ghcr.io/xjoc/mijhar:v2.20.2
       - name: Import in the browser and check every card
         run: |
           python3 -I scripts/build-draft.py
           git diff --exit-code dify.json
           set -o pipefail; node scripts/dash.mjs ${{ matrix.mode }} | tee out/check.log
+      - name: The account blocks no change to Dify's tables, and can be removed
+        run: |
+          cd "$STACK"
+          q() { docker compose exec -T db_postgres psql -U postgres -d dify -v ON_ERROR_STOP=1; }
+          printf '%s\n' 'BEGIN;' \
+            'ALTER TABLE workflow_node_executions ALTER COLUMN title TYPE varchar(300);' \
+            'ALTER TABLE workflow_node_executions DROP COLUMN process_data;' \
+            'ALTER TABLE workflow_node_executions DROP COLUMN execution_metadata;' \
+            'ALTER TABLE messages ALTER COLUMN total_price TYPE numeric(20,7);' \
+            'ROLLBACK;' | q
+          sed -n 's/^--   \(DROP .*;\)$/\1/p' "$HARNESS/reader.sql" | tee /dev/stderr | q
+          test "$(echo "SELECT count(*) FROM pg_roles WHERE rolname = 'mijascope_reader'" | q -At)" = 0
       - name: Dify and MijaScope logs
         if: always()
         run: |

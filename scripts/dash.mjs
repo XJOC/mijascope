@@ -188,9 +188,9 @@ function readerLimits() {
     check(`refused: ${sql}`, /permission denied/.test(answer), answer);
   }
   say('the function returns:', asReader(`SELECT DISTINCT mijascope_step_model(id) FROM workflow_node_executions WHERE node_type = 'llm'`).replace(/\n/g, ' ; '));
-  const view = asReader("SELECT string_agg(column_name, ',' ORDER BY ordinal_position) FROM information_schema.columns WHERE table_name = 'mijascope_step_retries'");
-  check('the retry view has four columns and no text of a try', view === 'allowed: app_id,title,created_at,retries', view);
-  say('the view returns (steps retried, tries):', asReader('SELECT count(*), sum(retries) FROM mijascope_step_retries'));
+  const shape = asReader("SELECT pg_get_function_result('mijascope_step_retries()'::regprocedure)");
+  check('the retry function gives four columns and no text of a try', shape.startsWith('allowed: TABLE(app_id uuid, title text, created_at timestamp without time zone, ret'), shape);
+  say('the retry function returns (steps retried, tries):', asReader('SELECT count(*), sum(retries) FROM mijascope_step_retries()'));
 }
 
 // Today's rows copied to the 59 days before: fewer at weekends, slow growth,
