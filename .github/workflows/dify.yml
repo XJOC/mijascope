@@ -10,6 +10,10 @@ permissions:
 
 jobs:
   dashboard:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [full, empty]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -20,6 +24,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Browser
+        run: |
+          npm install --no-save --no-package-lock playwright@1.66.1
+          npx playwright install --with-deps chromium
       - name: Dify 1.21.1 as its README installs it
         run: |
           mkdir -p out
@@ -27,28 +35,49 @@ jobs:
           cd "$STACK"
           cp .env.example .env
           cp "$HARNESS/stack/override.yml" .
-          admin="Try-$(openssl rand -hex 12)-1a"
-          echo "::add-mask::$admin"
+          admin="Try-$(openssl rand -hex 12)-1a"; reader="$(openssl rand -hex 24)"
+          echo "::add-mask::$admin"; echo "::add-mask::$reader"
           echo "ADMIN_PASSWORD=$admin" >> "$GITHUB_ENV"
-      - name: Start the stack
+          echo "MIJASCOPE_DB_PASSWORD=$reader" >> "$GITHUB_ENV"
+      - name: Start Dify
         run: |
           cd "$STACK"
           docker compose -f docker-compose.yaml -f override.yml up -d --quiet-pull
+          for i in $(seq 1 150); do curl -fsS http://127.0.0.1/console/api/setup && break; sleep 2; done
+          echo
           docker compose -f docker-compose.yaml -f override.yml ps
           docker image inspect --format '{{index .RepoTags 0}} {{index .RepoDigests 0}}' $(docker compose -f docker-compose.yaml -f override.yml images -q) || true
           docker compose -f docker-compose.yaml -f override.yml exec -T db_postgres psql -U postgres -d dify -Atc 'SHOW server_version'
       - name: Apps and traffic through Dify
+        if: matrix.mode == 'full'
         run: set -o pipefail; node scripts/seed.mjs | tee out/seed.log
       - name: What Dify stored
-        if: always()
+        if: matrix.mode == 'full'
         run: set -o pipefail; node scripts/probe.mjs > out/probe.log
-      - name: Dify logs
+      - name: The read-only account
+        run: |
+          sed "s/change-this-password/$MIJASCOPE_DB_PASSWORD/" reader.sql |
+            (cd "$STACK" && docker compose -f docker-compose.yaml -f override.yml exec -T db_postgres psql -U postgres -d dify -v ON_ERROR_STOP=1)
+      - name: MijaScope beside Dify, as an override file
+        run: |
+          cp stack/mijascope.yml "$STACK/docker-compose.override.yaml"
+          cd "$STACK"
+          docker compose config --services | grep -x mijascope
+          docker compose -f docker-compose.yaml -f override.yml -f docker-compose.override.yaml up -d mijascope
+          docker image inspect --format '{{index .RepoTags 0}} {{index .RepoDigests 0}}' ghcr.io/xjoc/mijhar:v2.20.2
+      - name: Import in the browser and check every card
+        run: |
+          python3 -I scripts/build-draft.py
+          git diff --exit-code dify.json
+          set -o pipefail; node scripts/dash.mjs ${{ matrix.mode }} | tee out/check.log
+      - name: Dify and MijaScope logs
         if: always()
         run: |
           cd "$STACK"
-          docker compose -f docker-compose.yaml -f override.yml logs --no-color api worker plugin_daemon | grep -E "ERROR|Error|Traceback" | head -80 > "$GITHUB_WORKSPACE/out/dify-errors.log" || true
+          docker compose logs --no-color api worker plugin_daemon | grep -E "ERROR|Error|Traceback" | head -80 > "$HARNESS/out/dify-errors.log" || true
+          docker compose logs --no-color mijascope | tail -60 > "$HARNESS/out/mijascope.log" || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: out
+          name: out-${{ matrix.mode }}
           path: out

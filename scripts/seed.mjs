@@ -65,8 +65,6 @@ check('three model providers accept the stand-in model server', true);
 // As most installations do: a default model, which Dify also uses on its own
 // (to name a conversation, for instance).
 await must('POST', '/console/api/workspaces/current/default-model', { model_settings: [{ model_type: 'llm', provider: provider('openai'), model: 'gpt-4o-mini' }] });
-// Dify's own statistics are cut by the account's time zone.
-await must('POST', '/console/api/account/timezone', { timezone: 'UTC' });
 
 // ---- apps ----
 const MODELS = {
@@ -168,7 +166,8 @@ const step = await call('POST', `/console/api/apps/${made['Support triage'].id}/
 say('editor test run:', draft.status, '| single step:', step.status, step.ok ? '' : step.text.slice(0, 300));
 // Dify writes run records in the background.
 await sleep(20000);
-// Dify's own figures for today, app by app, before any row is copied.
+// Dify's own figures, app by app, before any row is copied. Dify cuts days in
+// the account's time zone, so the range is wider than today on both sides.
 const stamp = back => `${new Date(Date.now() - back * 86400000).toISOString().slice(0, 10)} 00:00`;
 const range = `?start=${encodeURIComponent(stamp(1))}&end=${encodeURIComponent(stamp(-2))}`;
 const own = {};

@@ -1,0 +1,18 @@
+# Save as docker/docker-compose.override.yaml: Compose reads it with Dify's own
+# file, and a Dify upgrade does not overwrite it.
+services:
+  mijascope:
+    image: ghcr.io/xjoc/mijhar:v2.20.2
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      DIFY_DB_URL: postgresql://mijascope_reader:${MIJASCOPE_DB_PASSWORD}@db_postgres:5432/dify
+    volumes:
+      - mijascope_data:/var/lib/mijhar
+    depends_on:
+      db_postgres:
+        condition: service_healthy
+
+volumes:
+  mijascope_data:
