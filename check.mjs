@@ -202,6 +202,7 @@ function expected(data, values) {
   const live = data.assets.filter((a) => !a.deleted && mine(a.company));
   const label = (a) => { const l = data.labels.get(a.status); return l && { name: l[0], deployable: l[1] === '1', pending: l[2] === '1', archived: l[3] === '1' }; };
   const item = (a) => (a.name !== '-' ? a.name : data.models.get(a.model)?.[0] ?? 'No name');
+  const kept = live.filter((a) => label(a) && !label(a).archived);
   const place = (a) => data.locations.get(a.location)?.[0] ?? 'No location';
   const currency = (a) => { const own = data.locations.get(a.location)?.[1]; return own && own !== '-' ? own : 'EUR'; };
   const warranty = live.filter((a) => label(a) && !label(a).archived && a.months > 0 && a.bought !== '-')
@@ -214,7 +215,6 @@ function expected(data, values) {
     const [n, cents] = money.get(currency(a)) ?? [0, 0];
     money.set(currency(a), [n + 1, cents + Math.round(Number(a.cost) * 100)]);
   }
-  const kept = live.filter((a) => label(a) && !label(a).archived);
   const companyOf = new Map(data.assets.map((a) => [String(a.id), a.company]));
   return {
     total: [[kept.length]],
