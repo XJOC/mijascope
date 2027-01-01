@@ -4,7 +4,7 @@ import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const docs = 'docs/releases/';
-const repo = 'https://github.com/XJOC/mijhar';
+const repo = 'https://github.com/XJOC/mijascope';
 const stable = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const json = file => JSON.parse(readFileSync(file, 'utf8'));
 const versionOrder = (a, b) => a.tag.localeCompare(b.tag, 'en', { numeric: true });

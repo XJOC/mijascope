@@ -38,7 +38,7 @@ concurrency:
 
 jobs:
   publish:
-    if: github.repository == 'XJOC/mijhar' && github.ref == 'refs/heads/main'
+    if: github.repository == 'XJOC/mijascope' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment:

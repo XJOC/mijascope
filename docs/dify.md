@@ -147,13 +147,13 @@ It starts with the address you opened MijaScope at, so a link made on `localhost
 
 ## Good to know
 
-- We tested it on 31 December 2026 with Dify 1.21.1, PostgreSQL 15 and MijaScope v2.20.2, on real Dify apps that called a stand-in model server. [Every card matched](https://github.com/XJOC/mijhar/actions/runs/52906790551) a separate calculation, and the tokens of each app matched Dify's own charts.
+- We tested it on 31 December 2026 with Dify 1.21.1, PostgreSQL 15 and MijaScope v2.20.2, on real Dify apps that called a stand-in model server. [Every card matched](https://github.com/XJOC/mijascope/actions/runs/52906790551) a separate calculation, and the tokens of each app matched Dify's own charts.
 - **Dify does not record what a failed or retried call cost.** The dashboard counts those calls, but their cost is not in it, so your provider's bill can be higher.
 - Dollars and yuan (RMB) are never added together. Dify's own chart of a chat app adds them into one number, so its number can differ from this dashboard's. The chart of cost per day shows these two currencies only.
 - With 509,866 recorded steps, the slowest card took 1.7 seconds. Our prompts were short: with long ones the table of retried steps takes longer.
 - Days are in UTC. Test runs from Dify's editor are included here, while Dify's own charts leave them out.
 - In the **App** filter, type an app's full name. Capital letters do not matter.
-- We have not tried knowledge bases, Agent nodes or workflows used as tools yet. If you use them and a figure looks wrong, or you miss one, [tell us](https://github.com/XJOC/mijhar/issues).
+- We have not tried knowledge bases, Agent nodes or workflows used as tools yet. If you use them and a figure looks wrong, or you miss one, [tell us](https://github.com/XJOC/mijascope/issues).
 
 ## Remove it
 

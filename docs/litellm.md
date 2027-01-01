@@ -132,10 +132,10 @@ It starts with the address you opened MijaScope at, so a link made on `localhost
 
 ## Good to know
 
-- We tested it on 30 December 2026 with LiteLLM v1.116.0, PostgreSQL 16 and MijaScope v2.20.2, on a real proxy with made-up requests. Spend, requests, failures and tokens [matched LiteLLM's own figures](https://github.com/XJOC/mijhar/actions/runs/52716871023).
+- We tested it on 30 December 2026 with LiteLLM v1.116.0, PostgreSQL 16 and MijaScope v2.20.2, on a real proxy with made-up requests. Spend, requests, failures and tokens [matched LiteLLM's own figures](https://github.com/XJOC/mijascope/actions/runs/52716871023).
 - It works on older releases too, and we tried v1.92.0. Before v1.104 the **Slowest models** card shows an error, because LiteLLM did not record those times yet: delete that card. Update LiteLLM first, though: its releases since 18 December [close serious holes](https://github.com/BerriAI/litellm/security/advisories).
 - With 502,160 rows in each of LiteLLM's daily tables, the slowest card took 0.21 seconds.
 - Days are in UTC, as LiteLLM stores them.
 - In the **Team** filter, type a team's full name. Capital letters do not matter.
 - The tables of budgets and of the newest keys show how things stand now, so the period does not change them.
-- Spend by user and by end customer is not in it yet. If you miss a figure, or a new LiteLLM release breaks a card, [tell us](https://github.com/XJOC/mijhar/issues).
+- Spend by user and by end customer is not in it yet. If you miss a figure, or a new LiteLLM release breaks a card, [tell us](https://github.com/XJOC/mijascope/issues).

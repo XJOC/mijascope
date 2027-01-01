@@ -107,9 +107,9 @@ CREATE VIEW prices_end_of_october AS SELECT * FROM products AS OF TIMESTAMP('202
 تحتاج إلى جهاز Linux فيه Docker وNode.js 22، والمنفذان 3307 و8080 فيه متاحان:
 
 ```sh
-curl -fsSLO https://raw.githubusercontent.com/XJOC/mijhar/fa40c3cd7ef22433243dff57f27f1968007f8312/qa/dolt-picture.mjs
+curl -fsSLO https://raw.githubusercontent.com/XJOC/mijascope/fa40c3cd7ef22433243dff57f27f1968007f8312/qa/dolt-picture.mjs
 npm install playwright@1 && npx playwright install --with-deps chromium
 KEEP=1 node dolt-picture.mjs
 ```
 
-يولّد [السكربت](https://github.com/XJOC/mijhar/blob/fa40c3cd7ef22433243dff57f27f1968007f8312/qa/dolt-picture.mjs) البيانات ويبني اللوحة، ويترك Dolt ومِجهَر يعملان، ثم يطبع لك طريقة الدخول.
+يولّد [السكربت](https://github.com/XJOC/mijascope/blob/fa40c3cd7ef22433243dff57f27f1968007f8312/qa/dolt-picture.mjs) البيانات ويبني اللوحة، ويترك Dolt ومِجهَر يعملان، ثم يطبع لك طريقة الدخول.

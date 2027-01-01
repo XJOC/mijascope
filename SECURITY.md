@@ -16,7 +16,7 @@ Fixes go into the latest release of each supported line. Before you report, chec
 
 Report it privately on GitHub:
 
-1. Open the [Security tab](https://github.com/XJOC/mijhar/security) of this repository.
+1. Open the [Security tab](https://github.com/XJOC/mijascope/security) of this repository.
 2. Choose **Report a vulnerability** and fill in the form.
 
 Do not open a public issue, pull request or discussion about it.

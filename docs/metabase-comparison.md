@@ -64,9 +64,9 @@ Every run used a new GitHub-hosted Ubuntu 24.04 machine with 4 processors and 16
 - **First start** runs from `docker run`, with the image already on the machine, until the product's health address answers 200. **Restart** does the same with `docker start`.
 - **Memory at rest** is read two minutes after the first start, with nobody signed in. One MiB is 1,048,576 bytes, so 15.6 MiB is 16 MB and 1,736 MiB is 1.8 GB. It adds up the resident memory of every process in the container. `docker stats` shows far less for MijaScope, and we publish the higher figure.
 
-Opening a dashboard: [all 1,050 visits](dashboard-open.csv) · [the run on GitHub](https://github.com/XJOC/mijhar/actions/runs/52693197287) · [measuring script](../scripts/compare-dashboard.mjs) · [workflow](../.github/workflows/compare-dashboard.yml)
+Opening a dashboard: [all 1,050 visits](dashboard-open.csv) · [the run on GitHub](https://github.com/XJOC/mijascope/actions/runs/52693197287) · [measuring script](../scripts/compare-dashboard.mjs) · [workflow](../.github/workflows/compare-dashboard.yml)
 
-Start, memory and download: [all twenty rounds](metabase-comparison.csv) · [the run on GitHub](https://github.com/XJOC/mijhar/actions/runs/52439994938) · [measuring script](../scripts/compare-start.mjs) · [workflow](../.github/workflows/compare.yml)
+Start, memory and download: [all twenty rounds](metabase-comparison.csv) · [the run on GitHub](https://github.com/XJOC/mijascope/actions/runs/52439994938) · [measuring script](../scripts/compare-start.mjs) · [workflow](../.github/workflows/compare.yml)
 
 To repeat them on a Linux machine with Docker and Node.js 22:
 

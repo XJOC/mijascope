@@ -26,9 +26,9 @@ if ! docker info >/dev/null 2>&1; then
 fi
 
 if [ "$RELEASE" = latest ]; then
-  from=https://github.com/XJOC/mijhar/releases/latest/download
+  from=https://github.com/XJOC/mijascope/releases/latest/download
 else
-  from="https://github.com/XJOC/mijhar/releases/download/$RELEASE"
+  from="https://github.com/XJOC/mijascope/releases/download/$RELEASE"
 fi
 
 work=$(mktemp -d)

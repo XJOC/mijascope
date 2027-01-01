@@ -39,7 +39,7 @@
 
 | المنصة | الحال |
 | --- | --- |
-| Railway | [قالبنا](https://railway.com/deploy/lTDRkt) يعمل منذ ٣٠ ديسمبر، ويشغّل مِجهَر على الإنترنت بضغطة وبلا مقابل. جرّبناه بتثبيت حقيقي، وجرّبنا الدخول والقاعدتين [على أجهزة GitHub](https://github.com/XJOC/mijhar/actions/runs/52702245533). زره في الموقع وصفحتي المشروع. بقي إدراجه في سوق Railway، وتشترط له توثيق حسابنا بحساب GitHub. وتعهّدنا لها أن نرد على من يستعمله |
+| Railway | [قالبنا](https://railway.com/deploy/lTDRkt) يعمل منذ ٣٠ ديسمبر، ويشغّل مِجهَر على الإنترنت بضغطة وبلا مقابل. جرّبناه بتثبيت حقيقي، وجرّبنا الدخول والقاعدتين [على أجهزة GitHub](https://github.com/XJOC/mijascope/actions/runs/52702245533). زره في الموقع وصفحتي المشروع. بقي إدراجه في سوق Railway، وتشترط له توثيق حسابنا بحساب GitHub. وتعهّدنا لها أن نرد على من يستعمله |
 | Easypanel | [أُرسل](https://github.com/easypanel-io/templates/pull/1802)، وحُدّث إلى ٢٫٢٠٫٢. تدمج على دفعات بعد نحو أسبوع |
 | Dokploy | [أُرسل](https://github.com/Dokploy/templates/pull/1763) بعد تجربته على Dokploy حقيقي، ورُفض في ٣١ ديسمبر: يقبلون المشاريع المعروفة التي لها مستخدمون. نعيد الطلب حين يزيد مستخدمونا |
 | TrueNAS | [دُمج](https://github.com/truenas/apps/pull/7181) في ٢٩ ديسمبر، وهو في فهرسها بالإصدار ٢٫٢٠٫٢. روبوتها يرفع الإصدار وحده. ننبّه مراجعها حين يصدر الأمر [`mijhar healthcheck`](tracks/healthcheck.md) الذي طلبه |
@@ -87,7 +87,7 @@
 | توثيق MariaDB | [قُبلت](https://github.com/mariadb-corporation/mariadb-docs/pull/1935) صفحتنا في ٣٠ ديسمبر، [وهي منشورة](https://mariadb.com/docs/server/clients-and-utilities/graphical-and-enhanced-clients/mijascope) في قسم البرامج الخارجية. نحدّثها حين تُنشر القواعد الجديدة |
 | توثيق YugabyteDB | [أُرسلت](https://github.com/yugabyte/yugabyte-db/pull/42117) صفحتنا في ٣٠ ديسمبر بعد تجربة الإصدار المنشور. لا تُراجع قبل توقيع اتفاقية المساهمين |
 
-وجرّبنا الإصدار ٢٫٢٠٫٢ في ٣٠ ديسمبر على ١٧ قاعدة أخرى تتكلم لغة MySQL أو PostgreSQL، [في تشغيل واحد](https://github.com/XJOC/mijhar/actions/runs/52687448851):
+وجرّبنا الإصدار ٢٫٢٠٫٢ في ٣٠ ديسمبر على ١٧ قاعدة أخرى تتكلم لغة MySQL أو PostgreSQL، [في تشغيل واحد](https://github.com/XJOC/mijascope/actions/runs/52687448851):
 
 - نجحت الخطوات كلها على OceanBase وVitess وTimescaleDB وParadeDB وCitus.
 - نجح بعضها على TiDB وMatrixOne وApache Doris وCockroachDB وCedarDB.

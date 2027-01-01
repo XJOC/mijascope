@@ -76,9 +76,9 @@
 - **أول تشغيل** يبدأ من `docker run` والصورة موجودة على الجهاز، وينتهي حين يجيب عنوان فحص الصحة بالرمز 200. و**إعادة التشغيل** مثله مع `docker start`.
 - **الذاكرة عند الخمول** تُقرأ بعد أول تشغيل بدقيقتين ولا أحد يستخدم الأداة، وهي مجموع الذاكرة المقيمة لكل عمليات الحاوية. يعرض `docker stats` لمِجهَر رقمًا أقل بكثير، ونحن ننشر الأعلى. والوحدة MiB تساوي 1,048,576 بايت، فالرقم 15.6 في الجدول نحو 16 ميجابايت، والرقم 1,736 نحو 1.8 جيجابايت.
 
-فتح اللوحة: [الزيارات كلها، وعددها 1,050](dashboard-open.csv) · [التشغيل على GitHub](https://github.com/XJOC/mijhar/actions/runs/52693197287) · [سكربت القياس](../scripts/compare-dashboard.mjs) · [ملف التشغيل](../.github/workflows/compare-dashboard.yml)
+فتح اللوحة: [الزيارات كلها، وعددها 1,050](dashboard-open.csv) · [التشغيل على GitHub](https://github.com/XJOC/mijascope/actions/runs/52693197287) · [سكربت القياس](../scripts/compare-dashboard.mjs) · [ملف التشغيل](../.github/workflows/compare-dashboard.yml)
 
-التشغيل والذاكرة والتنزيل: [أرقام الجولات العشرين](metabase-comparison.csv) · [التشغيل على GitHub](https://github.com/XJOC/mijhar/actions/runs/52439994938) · [سكربت القياس](../scripts/compare-start.mjs) · [ملف التشغيل](../.github/workflows/compare.yml)
+التشغيل والذاكرة والتنزيل: [أرقام الجولات العشرين](metabase-comparison.csv) · [التشغيل على GitHub](https://github.com/XJOC/mijascope/actions/runs/52439994938) · [سكربت القياس](../scripts/compare-start.mjs) · [ملف التشغيل](../.github/workflows/compare.yml)
 
 لتكرار القياس على جهاز Linux فيه Docker وNode.js 22:
 

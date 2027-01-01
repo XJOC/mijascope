@@ -9,9 +9,9 @@
 اربط قاعدة بياناتك، وابنِ لوحتك، وشاركها مع من تشاء من فريقك. مِجهَر أداة لوحات مجانية مفتوحة المصدر بواجهة عربية كاملة، ويكفيك للبدء خادم بخمسة دولارات في الشهر.<br />
 يقرأ MySQL وMariaDB وPostgreSQL وSQLite دون أن يغيّرها. [تستعمل Metabase؟](#النقل-من-metabase)
 
-[جرّبه في متصفحك](https://mijascope.pages.dev/ar/#demo) · [شغّله على الإنترنت مجانًا](#على-الإنترنت-بلا-مقابل) · [أنشئ لوحة من ملف SQLite](docs/try-store.ar.md) · [نزّل مِجهَر لنظام Linux](https://github.com/XJOC/mijhar/releases/latest)
+[جرّبه في متصفحك](https://mijascope.pages.dev/ar/#demo) · [شغّله على الإنترنت مجانًا](#على-الإنترنت-بلا-مقابل) · [أنشئ لوحة من ملف SQLite](docs/try-store.ar.md) · [نزّل مِجهَر لنظام Linux](https://github.com/XJOC/mijascope/releases/latest)
 
-[![الإصدار](https://img.shields.io/github/v/release/XJOC/mijhar?style=flat-square&color=4cb5d5&label=الإصدار)](https://github.com/XJOC/mijhar/releases)
+[![الإصدار](https://img.shields.io/github/v/release/XJOC/mijascope?style=flat-square&color=4cb5d5&label=الإصدار)](https://github.com/XJOC/mijascope/releases)
 [![الرخصة](https://img.shields.io/badge/الرخصة-MIT-4cb5d5?style=flat-square)](LICENSE)
 ![Rust](https://img.shields.io/badge/Rust-000000?style=flat-square&logo=rust&logoColor=white)
 
@@ -46,7 +46,7 @@
 
 [كيف قسنا الأدوات الخمس، وما تتفوّق فيه كل أداة](docs/dashboard-tools-compared.ar.md) · [التفصيل عن Metabase](docs/metabase-comparison.ar.md)
 
-**أهذا ما كنت تبحث عنه؟** [أضف نجمة للمستودع](https://github.com/XJOC/mijhar) ليصل إليه غيرك.
+**أهذا ما كنت تبحث عنه؟** [أضف نجمة للمستودع](https://github.com/XJOC/mijascope) ليصل إليه غيرك.
 
 ## الجديد في ٢٫٢٠
 
@@ -81,7 +81,7 @@
 
 ### على جهازك
 
-لتثبيت [الإصدار ٢٫٢٠٫٢](https://github.com/XJOC/mijhar/releases/tag/v2.20.2) على جهازك، شغّل [Docker Desktop](https://www.docker.com/products/docker-desktop/). إذا كانت قاعدتك **MySQL أو MariaDB** فنفّذ الأمر أدناه. مع [SQLite](docs/deploy/install.md#11-sqlite-databases) استخدم أمر الدليل لإتاحة الملف للحاوية وتمرير مساره عند التشغيل. مع [PostgreSQL](docs/deploy/install.md#3-settings-file) ضع رابط الاتصال في متغيّر البيئة `SALES_DB_URL` وأضف `-e SALES_DB_URL` قبل اسم الصورة في الأمر.
+لتثبيت [الإصدار ٢٫٢٠٫٢](https://github.com/XJOC/mijascope/releases/tag/v2.20.2) على جهازك، شغّل [Docker Desktop](https://www.docker.com/products/docker-desktop/). إذا كانت قاعدتك **MySQL أو MariaDB** فنفّذ الأمر أدناه. مع [SQLite](docs/deploy/install.md#11-sqlite-databases) استخدم أمر الدليل لإتاحة الملف للحاوية وتمرير مساره عند التشغيل. مع [PostgreSQL](docs/deploy/install.md#3-settings-file) ضع رابط الاتصال في متغيّر البيئة `SALES_DB_URL` وأضف `-e SALES_DB_URL` قبل اسم الصورة في الأمر.
 
 ```sh
 docker run -d --name mijhar --restart unless-stopped -p 127.0.0.1:8080:8080 -v mijhar-data:/var/lib/mijhar ghcr.io/xjoc/mijhar:v2.20.2
@@ -93,7 +93,7 @@ docker run -d --name mijhar --restart unless-stopped -p 127.0.0.1:8080:8080 -v m
 4. اختر **جديد ← استعلام SQL**، واكتب استعلام قراءة ثم اضغط **تشغيل**. بعدها اضغط **حفظ السؤال**، واكتب اسمه، ثم اضغط **حفظ**. مع MySQL أو MariaDB يمكنك أيضًا استخدام المنشئ المرئي من **جديد ← سؤال**. على الجوال تفتح علامة **+** قائمة «جديد».
 5. من صفحة السؤال المحفوظ اختر **أضف إلى لوحة**. اكتب اسم أول لوحة لك ثم اضغط **أضف إلى اللوحة**.
 
-توقفت عند خطوة؟ [أخبرنا برقمها وبما ظهر لك](https://github.com/XJOC/mijhar/issues/new?title=%D8%A7%D9%84%D8%A8%D8%AF%D8%A1%20%D8%A7%D9%84%D8%B3%D8%B1%D9%8A%D8%B9%D8%8C%20%D8%A7%D9%84%D8%AE%D8%B7%D9%88%D8%A9%20). البلاغات عامة، فلا تكتب فيها كلمات مرور ولا بياناتك.
+توقفت عند خطوة؟ [أخبرنا برقمها وبما ظهر لك](https://github.com/XJOC/mijascope/issues/new?title=%D8%A7%D9%84%D8%A8%D8%AF%D8%A1%20%D8%A7%D9%84%D8%B3%D8%B1%D9%8A%D8%B9%D8%8C%20%D8%A7%D9%84%D8%AE%D8%B7%D9%88%D8%A9%20). البلاغات عامة، فلا تكتب فيها كلمات مرور ولا بياناتك.
 
 بهذه الإعدادات، لا يمكن الوصول إلى مِجهَر إلا من جهازك. تظل قاعدة مِجهَر ومفتاح التشفير محفوظين في `mijhar-data` بعد إعادة التشغيل.
 
@@ -131,7 +131,7 @@ docker run -d --name mijhar --restart unless-stopped -p 127.0.0.1:8080:8080 -v m
 
 ## حجم التنزيل والذاكرة على Linux
 
-حجم حزمة Linux المضغوطة في [الإصدار ٢٫٢٠٫٢](https://github.com/XJOC/mijhar/releases/tag/v2.20.2) هو **13.82 MB** لمعمارية arm64 و**14.52 MB** لمعمارية amd64. بلغت الذاكرة المقيمة لعملية الخادم **14.27 MiB** على جهاز Linux بمعمارية arm64 في GitHub Actions قبل تشغيل أي استعلام للّوحات. هذا وسيط خمس تشغيلات جديدة، قسنا الذاكرة في كل منها بعد ثانية من أول فحص صحة ناجح.
+حجم حزمة Linux المضغوطة في [الإصدار ٢٫٢٠٫٢](https://github.com/XJOC/mijascope/releases/tag/v2.20.2) هو **13.82 MB** لمعمارية arm64 و**14.52 MB** لمعمارية amd64. بلغت الذاكرة المقيمة لعملية الخادم **14.27 MiB** على جهاز Linux بمعمارية arm64 في GitHub Actions قبل تشغيل أي استعلام للّوحات. هذا وسيط خمس تشغيلات جديدة، قسنا الذاكرة في كل منها بعد ثانية من أول فحص صحة ناجح.
 
 [القياسات حسب الإصدار](docs/releases/history.md) · [اختبار حمل سابق على MySQL](docs/reports/readme-281.md) · [المقارنة مع Metabase](docs/metabase-comparison.ar.md)
 
@@ -211,7 +211,7 @@ just mem          # فحص الذاكرة
 
 ## المساهمة
 
-[أبلغ عن مشكلة أو اقترح ميزة](https://github.com/XJOC/mijhar/issues) أو [أضف لغة](docs/translating.md). إذا أفادك مِجهَر فشاركه مع فريق آخر.
+[أبلغ عن مشكلة أو اقترح ميزة](https://github.com/XJOC/mijascope/issues) أو [أضف لغة](docs/translating.md). إذا أفادك مِجهَر فشاركه مع فريق آخر.
 
 ## الرخصة
 

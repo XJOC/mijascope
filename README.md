@@ -9,9 +9,9 @@
 Connect your database, build a dashboard, and share it with your whole team. MijaScope is a free, open-source dashboard tool, and a server at $5 a month is enough to start.<br />
 It reads MySQL, MariaDB, PostgreSQL and SQLite without changing them. [Coming from Metabase?](#moving-from-metabase)
 
-[Try it in your browser](https://mijascope.pages.dev/#demo) · [Run it online for free](#online-for-free) · [Build a SQLite dashboard](docs/try-store.md) · [Download for Linux](https://github.com/XJOC/mijhar/releases/latest)
+[Try it in your browser](https://mijascope.pages.dev/#demo) · [Run it online for free](#online-for-free) · [Build a SQLite dashboard](docs/try-store.md) · [Download for Linux](https://github.com/XJOC/mijascope/releases/latest)
 
-[![Release](https://img.shields.io/github/v/release/XJOC/mijhar?style=flat-square&color=4cb5d5)](https://github.com/XJOC/mijhar/releases)
+[![Release](https://img.shields.io/github/v/release/XJOC/mijascope?style=flat-square&color=4cb5d5)](https://github.com/XJOC/mijascope/releases)
 [![License](https://img.shields.io/badge/license-MIT-4cb5d5?style=flat-square)](LICENSE)
 ![Rust](https://img.shields.io/badge/Rust-000000?style=flat-square&logo=rust&logoColor=white)
 
@@ -46,7 +46,7 @@ On a server with 1 GB of memory, the [$5-a-month](docs/metabase-comparison.md#on
 
 [How we measured the five tools, and what each one does better](docs/dashboard-tools-compared.md) · [More on Metabase](docs/metabase-comparison.md)
 
-**Is this what you were looking for?** [Star the repository](https://github.com/XJOC/mijhar) so that others can find it too.
+**Is this what you were looking for?** [Star the repository](https://github.com/XJOC/mijascope) so that others can find it too.
 
 ## New in v2.20
 
@@ -81,7 +81,7 @@ After 30 days Railway’s trial ends and MijaScope stops. Choose the free plan t
 
 ### On your computer
 
-To install [v2.20.2](https://github.com/XJOC/mijhar/releases/tag/v2.20.2) locally, start [Docker Desktop](https://www.docker.com/products/docker-desktop/). For **MySQL or MariaDB**, run the command below. For [SQLite](docs/deploy/install.md#11-sqlite-databases), use the guide’s command to mount your file and pass its location at startup. For [PostgreSQL](docs/deploy/install.md#3-settings-file), set the connection URL in `SALES_DB_URL` and add `-e SALES_DB_URL` before the image name.
+To install [v2.20.2](https://github.com/XJOC/mijascope/releases/tag/v2.20.2) locally, start [Docker Desktop](https://www.docker.com/products/docker-desktop/). For **MySQL or MariaDB**, run the command below. For [SQLite](docs/deploy/install.md#11-sqlite-databases), use the guide’s command to mount your file and pass its location at startup. For [PostgreSQL](docs/deploy/install.md#3-settings-file), set the connection URL in `SALES_DB_URL` and add `-e SALES_DB_URL` before the image name.
 
 ```sh
 docker run -d --name mijhar --restart unless-stopped -p 127.0.0.1:8080:8080 -v mijhar-data:/var/lib/mijhar ghcr.io/xjoc/mijhar:v2.20.2
@@ -93,7 +93,7 @@ docker run -d --name mijhar --restart unless-stopped -p 127.0.0.1:8080:8080 -v m
 4. Choose **New → SQL query**, enter a read-only query and choose **Run**. Then select **Save question**, give it a name and choose **Save**. With MySQL or MariaDB, **New → Question** also offers a visual builder. On mobile, **+** opens the New menu.
 5. On the saved question page, select **Add to a dashboard**. Type a name for your first dashboard and confirm with **Add to dashboard**.
 
-Stuck on a step? [Tell us which one and what you saw](https://github.com/XJOC/mijhar/issues/new?title=Quick%20start%2C%20step%20). Issues are public, so leave out passwords and your data.
+Stuck on a step? [Tell us which one and what you saw](https://github.com/XJOC/mijascope/issues/new?title=Quick%20start%2C%20step%20). Issues are public, so leave out passwords and your data.
 
 Only this computer can reach MijaScope with these settings. The `mijhar-data` volume keeps its SQLite database and encryption key across restarts. Next, [open it from other devices on your network](docs/deploy/install.md#from-other-devices-on-your-network), or [deploy it on a server](docs/deploy/install.md#2-on-a-server-docker-with-a-settings-file) for your team.
 
@@ -127,7 +127,7 @@ If you run one of these, there is nothing to build. Import one file and see your
 
 ## Linux downloads and memory
 
-The [v2.20.2 release](https://github.com/XJOC/mijhar/releases/tag/v2.20.2) includes compressed Linux archives of **13.82 MB** for arm64 and **14.52 MB** for amd64. On a Linux arm64 GitHub Actions runner, the server used **14.27 MiB** of resident memory before any dashboard queries. This is the median of five fresh starts, measured one second after the first successful health check.
+The [v2.20.2 release](https://github.com/XJOC/mijascope/releases/tag/v2.20.2) includes compressed Linux archives of **13.82 MB** for arm64 and **14.52 MB** for amd64. On a Linux arm64 GitHub Actions runner, the server used **14.27 MiB** of resident memory before any dashboard queries. This is the median of five fresh starts, measured one second after the first successful health check.
 
 [Measurements by release](docs/releases/history.md) · [Earlier MySQL load test](docs/reports/readme-281.md) · [Comparison with Metabase](docs/metabase-comparison.md)
 
@@ -202,7 +202,7 @@ The interface ships complete in English and Arabic. German, Spanish, French, Por
 
 ## Contributing
 
-[Report a bug or suggest a feature](https://github.com/XJOC/mijhar/issues), or [add a translation](docs/translating.md). If MijaScope helped you, share it with another team.
+[Report a bug or suggest a feature](https://github.com/XJOC/mijascope/issues), or [add a translation](docs/translating.md). If MijaScope helped you, share it with another team.
 
 ## License
 

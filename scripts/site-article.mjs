@@ -1,6 +1,6 @@
 // Turns the Markdown of a comparison in `docs/` into HTML for the site. It knows only what
 // those pages use and stops at anything else, so no line is ever published as it was typed.
-const DOCS = 'https://github.com/XJOC/mijhar/blob/main/docs/';
+const DOCS = 'https://github.com/XJOC/mijascope/blob/main/docs/';
 
 /** The folder of each article on the site, and its document in `docs/`. */
 export const ARTICLES = {

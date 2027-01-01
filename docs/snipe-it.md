@@ -110,11 +110,11 @@ It starts with the address you opened MijaScope at, so a link made on `localhost
 
 ## Good to know
 
-- We tested it on 31 December 2026 with Snipe-IT v8.8.7, MariaDB 13.0.2 and MijaScope v2.20.2, on made-up assets. The figures [matched Snipe-IT's own](https://github.com/XJOC/mijhar/actions/runs/52904369514).
+- We tested it on 31 December 2026 with Snipe-IT v8.8.7, MariaDB 13.0.2 and MijaScope v2.20.2, on made-up assets. The figures [matched Snipe-IT's own](https://github.com/XJOC/mijascope/actions/runs/52904369514).
 - With 502,964 assets, the slowest card took 1.5 seconds.
 - It reads the database itself, so it shows every company until you fill in **Company**, whatever a user may see in Snipe-IT.
 - Archived assets count only under **Assets by status**.
 - The period changes the check-outs only. The other cards show how things stand now.
 - Costs in different currencies are never added together.
 - The warranty and audit tables show at most 100 assets each.
-- If you miss a figure, or a new Snipe-IT release breaks a card, [tell us](https://github.com/XJOC/mijhar/issues).
+- If you miss a figure, or a new Snipe-IT release breaks a card, [tell us](https://github.com/XJOC/mijascope/issues).

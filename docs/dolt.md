@@ -107,9 +107,9 @@ The screens still say Mijhar, the project's first name. This page was tested wit
 On a Linux machine with Docker, Node.js 22 and ports 3307 and 8080 free:
 
 ```sh
-curl -fsSLO https://raw.githubusercontent.com/XJOC/mijhar/fa40c3cd7ef22433243dff57f27f1968007f8312/qa/dolt-picture.mjs
+curl -fsSLO https://raw.githubusercontent.com/XJOC/mijascope/fa40c3cd7ef22433243dff57f27f1968007f8312/qa/dolt-picture.mjs
 npm install playwright@1 && npx playwright install --with-deps chromium
 KEEP=1 node dolt-picture.mjs
 ```
 
-The [script](https://github.com/XJOC/mijhar/blob/fa40c3cd7ef22433243dff57f27f1968007f8312/qa/dolt-picture.mjs) builds the data and the dashboard, leaves Dolt and MijaScope running, and prints how to sign in.
+The [script](https://github.com/XJOC/mijascope/blob/fa40c3cd7ef22433243dff57f27f1968007f8312/qa/dolt-picture.mjs) builds the data and the dashboard, leaves Dolt and MijaScope running, and prints how to sign in.

@@ -61,7 +61,7 @@ What the figures mean:
 - **Memory at rest** is read two minutes later, with nobody signed in. A part that several processes share counts once. One MB is 1,000,000 bytes here too. The file with all readings gives memory in MiB, the unit of `docker stats`.
 - **The small servers** were limits on the same machines: one processor, and 1 or 2 GB for all containers of a tool together, without swap. A real server of that size also has to hold Linux and Docker, so it has less to give.
 
-[All 75 readings](dashboard-tools-compared.csv) · [The runs on GitHub](https://github.com/XJOC/mijhar/actions/runs/52600862670) · [Measuring script](../scripts/compare-tools.mjs) · [Workflow](../.github/workflows/compare-tools.yml)
+[All 75 readings](dashboard-tools-compared.csv) · [The runs on GitHub](https://github.com/XJOC/mijascope/actions/runs/52600862670) · [Measuring script](../scripts/compare-tools.mjs) · [Workflow](../.github/workflows/compare-tools.yml)
 
 To repeat a run, use a Linux machine that you can throw away, with Docker and Node.js 22:
 
@@ -73,6 +73,6 @@ Replace `whole` with `2g` or `1g` for the small servers.
 
 ## What this does not show
 
-We did not measure queries, charts, many people working at once, or a server that has been busy for days. How long a dashboard takes to open we measured [for MijaScope and Metabase only](metabase-comparison.md). We tuned nothing either: an experienced administrator can run Superset and Redash with fewer processes. Grafana starts all 15 of its data source plugins. With only the Prometheus one it held 392 MB of memory in [three more runs](https://github.com/XJOC/mijhar/actions/runs/52695909254), and with only the MySQL one 379 MB in [another](https://github.com/XJOC/mijhar/actions/runs/52694886746). The tables say what each tool takes to run as its makers hand it over, and nothing about which one answers a question sooner. Test that with your own database.
+We did not measure queries, charts, many people working at once, or a server that has been busy for days. How long a dashboard takes to open we measured [for MijaScope and Metabase only](metabase-comparison.md). We tuned nothing either: an experienced administrator can run Superset and Redash with fewer processes. Grafana starts all 15 of its data source plugins. With only the Prometheus one it held 392 MB of memory in [three more runs](https://github.com/XJOC/mijascope/actions/runs/52695909254), and with only the MySQL one 379 MB in [another](https://github.com/XJOC/mijascope/actions/runs/52694886746). The tables say what each tool takes to run as its makers hand it over, and nothing about which one answers a question sooner. Test that with your own database.
 
 *Measured by the MijaScope project. Grafana, Apache Superset, Metabase and Redash belong to their owners, who have no part in this project.*
