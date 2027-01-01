@@ -39,7 +39,7 @@ dev-server:
 dev-web:
     cd frontend && npm run dev
 
-# الإصدار الكامل: الواجهة أولاً لأن الخادم يضمّها وقت الترجمة، ثم target/release/mijhar
+# الإصدار الكامل: الواجهة أولاً لأن الخادم يضمّها وقت الترجمة، ثم target/release/mijascope
 release:
     cd frontend && npm ci && npm run build
     cargo build --release --locked -p bi-server

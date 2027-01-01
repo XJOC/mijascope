@@ -29,7 +29,7 @@ pub struct ImportArgs {
     /// already has, as `<metabase_db_id>=<database_slug>`. Repeat for each.
     #[arg(long = "map", value_name = "ID=SLUG", value_parser = parse_map)]
     maps: Vec<(i64, String)>,
-    /// Save the imported content in Mijhar. The default is a preview report.
+    /// Save the imported content in MijaScope. The default is a preview report.
     #[arg(long)]
     apply: bool,
 }

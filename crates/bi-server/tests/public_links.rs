@@ -61,7 +61,7 @@ impl Server {
     async fn start() -> R<Self> {
         let dir = tempfile::tempdir()?;
         let db = dir.path().join("mijhar.db");
-        let mut command = Command::new(env!("CARGO_BIN_EXE_mijhar"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_mijascope"));
         command
             .env("DATABASE_PATH", &db)
             // Let the server reserve its own port without a gap between binds.

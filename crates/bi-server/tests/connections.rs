@@ -53,7 +53,7 @@ fn an_open_connection_holds_no_copy_of_the_routes() -> R<()> {
     let dir = tempfile::tempdir()?;
     // Port 0 on loopback: the test needs a listening server, not the network.
     let mut server = Server(
-        Command::new(env!("CARGO_BIN_EXE_mijhar"))
+        Command::new(env!("CARGO_BIN_EXE_mijascope"))
             .env_clear()
             .env("DATABASE_PATH", dir.path().join("mijhar.db"))
             .env("BIND_ADDR", "127.0.0.1:0")

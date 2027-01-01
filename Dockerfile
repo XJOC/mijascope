@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 #
-# Multi-stage build of the `mijhar` server.
+# Multi-stage build of the `mijascope` server.
 #   docker build -t mijhar .
 #   docker run -p 8080:8080 -v mijhar-data:/var/lib/mijhar --env-file .env mijhar
 #
@@ -31,7 +31,7 @@ COPY Cargo.toml Cargo.lock ./
 COPY crates/bi-engine/Cargo.toml crates/bi-engine/
 COPY crates/bi-store/Cargo.toml crates/bi-store/
 COPY crates/bi-server/Cargo.toml crates/bi-server/
-# `bi-server` uses this one as a library, for `mijhar import-metabase`.
+# `bi-server` uses this one as a library, for `mijascope import-metabase`.
 COPY tools/metabase-import/Cargo.toml tools/metabase-import/
 RUN mkdir crates/bi-engine/src crates/bi-store/src crates/bi-server/src \
         tools/metabase-import/src \
@@ -49,6 +49,8 @@ COPY --from=web /build/frontend/dist frontend/dist
 # build; touching the sources makes cargo rebuild the workspace crates.
 RUN find crates tools -name '*.rs' -exec touch {} + \
     && cargo build --release --locked -p bi-server
+# `mijhar` is the first name of the command; installed scripts still call it.
+RUN install -D target/release/mijascope /out/mijascope && ln -s mijascope /out/mijhar
 
 # --- Debian files for deployment and measurement -----------------------------
 FROM debian:13.2-slim AS system
@@ -60,10 +62,10 @@ RUN groupadd --system --gid 10001 mijhar \
 # Keep the tools used by docs/deploy/backup.md, including the restore shell.
 # Resolve their libraries and the ELF loader on the target architecture.
 FROM system AS runtime-files
-COPY --from=server /build/target/release/mijhar /usr/local/bin/mijhar
+COPY --from=server /out/mijascope /usr/local/bin/mijascope
 RUN set -eu; \
     set -- /bin/sh /bin/install /bin/mv /bin/chown /bin/chmod /bin/rm; \
-    ldd /usr/local/bin/mijhar "$@" > /tmp/linked; \
+    ldd /usr/local/bin/mijascope "$@" > /tmp/linked; \
     if grep -q 'not found' /tmp/linked; then cat /tmp/linked; exit 1; fi; \
     install -d -m 1777 /rootfs/tmp; \
     awk '$2 == "=>" {print $3} $1 ~ /^\// && $2 ~ /^\(/ {print $1}' /tmp/linked \
@@ -82,7 +84,8 @@ RUN apt-get update \
 
 # --- Identical server, allocator settings and user for both targets ----------
 FROM scratch AS base
-COPY --from=server /build/target/release/mijhar /usr/local/bin/mijhar
+# The folder, not the file: copying the link by itself would copy the program twice.
+COPY --from=server /out/ /usr/local/bin/
 # Every thread opens its own glibc arena that stays reserved after a peak;
 # two arenas keep that inside the memory budget (PROJECT_PLAN.md 7-12).
 # A fixed 16 KiB threshold covers both full 64 KiB output chunks and
@@ -103,22 +106,23 @@ FROM base AS memcheck
 COPY --from=check-tools / /
 COPY scripts/mem-check.sh scripts/mem-load.sh /usr/local/bin/
 WORKDIR /var/lib/mijhar
-ENV BIN=/usr/local/bin/mijhar
+ENV BIN=/usr/local/bin/mijascope
 ENTRYPOINT ["/usr/local/bin/mem-check.sh"]
 
 # --- Upgrade check (`just upgrade-linux`) ------------------------------------
 # The published server is mounted at /usr/local/bin/published.
 FROM node:22.23.4-trixie-slim AS upgradecheck
-COPY --from=server /build/target/release/mijhar /usr/local/bin/mijhar
+COPY --from=server /out/mijascope /usr/local/bin/mijascope
 COPY scripts/upgrade-check.mjs /usr/local/lib/
 USER node
-ENTRYPOINT ["node", "--disable-warning=ExperimentalWarning", "/usr/local/lib/upgrade-check.mjs", "/usr/local/bin/published", "/usr/local/bin/mijhar"]
+ENTRYPOINT ["node", "--disable-warning=ExperimentalWarning", "/usr/local/lib/upgrade-check.mjs", "/usr/local/bin/published", "/usr/local/bin/mijascope"]
 
 # --- Runtime (default target) -------------------------------------------------
 FROM base AS runtime
 COPY --from=runtime-files /rootfs/ /
 WORKDIR /var/lib/mijhar
+RUN ["/usr/local/bin/mijascope", "--version"]
 RUN ["/usr/local/bin/mijhar", "--version"]
 VOLUME ["/var/lib/mijhar"]
 EXPOSE 8080
-ENTRYPOINT ["/usr/local/bin/mijhar"]
+ENTRYPOINT ["/usr/local/bin/mijascope"]

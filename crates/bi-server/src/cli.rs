@@ -11,9 +11,9 @@ use crate::backup::{self, BackupError};
 use crate::error::AppError;
 use crate::import_metabase::ImportArgs;
 
-/// Without a command, `mijhar` runs the server.
+/// Without a command, `mijascope` runs the server.
 #[derive(Debug, Parser)]
-#[command(name = "mijhar", version, about)]
+#[command(name = "mijascope", version, about)]
 pub struct Cli {
     #[command(subcommand)]
     pub command: Option<Command>,
@@ -40,7 +40,7 @@ pub enum Command {
     Healthcheck,
     /// Import questions, dashboards, alerts and databases from Metabase.
     /// Only --apply saves imported content. Even a preview applies pending migrations
-    /// to the Mijhar database. Back it up before the first preview.
+    /// to the MijaScope database. Back it up before the first preview.
     ///
     /// A server running the same version can stay online. Set METABASE_API_KEY
     /// or enter the API key at the prompt.
@@ -144,7 +144,7 @@ mod tests {
 
     #[test]
     fn import_help_distinguishes_imported_content_from_migrations() {
-        let help = Cli::try_parse_from(["mijhar", "import-metabase", "--help"]).unwrap_err();
+        let help = Cli::try_parse_from(["mijascope", "import-metabase", "--help"]).unwrap_err();
         assert_eq!(help.kind(), clap::error::ErrorKind::DisplayHelp);
         let text = help.to_string();
         assert!(text.contains("Only --apply saves imported content"));
@@ -153,33 +153,33 @@ mod tests {
 
     #[test]
     fn parses_create_admin() {
-        let cli = Cli::try_parse_from(["mijhar", "create-admin", "--email", "a@x.com"]).unwrap();
+        let cli = Cli::try_parse_from(["mijascope", "create-admin", "--email", "a@x.com"]).unwrap();
         assert!(matches!(
             cli.command,
             Some(Command::CreateAdmin { email }) if email == "a@x.com"
         ));
-        assert!(Cli::try_parse_from(["mijhar"]).unwrap().command.is_none());
-        assert!(Cli::try_parse_from(["mijhar", "create-admin"]).is_err());
+        assert!(Cli::try_parse_from(["mijascope"]).unwrap().command.is_none());
+        assert!(Cli::try_parse_from(["mijascope", "create-admin"]).is_err());
     }
 
     #[test]
     fn parses_backup() {
-        let cli = Cli::try_parse_from(["mijhar", "backup", "/backups/a.db"]).unwrap();
+        let cli = Cli::try_parse_from(["mijascope", "backup", "/backups/a.db"]).unwrap();
         assert!(matches!(
             cli.command,
             Some(Command::Backup { path }) if path == Path::new("/backups/a.db")
         ));
-        assert!(Cli::try_parse_from(["mijhar", "backup"]).is_err());
+        assert!(Cli::try_parse_from(["mijascope", "backup"]).is_err());
     }
 
     #[test]
     fn parses_set_password() {
-        let cli = Cli::try_parse_from(["mijhar", "set-password", "a@x.com"]).unwrap();
+        let cli = Cli::try_parse_from(["mijascope", "set-password", "a@x.com"]).unwrap();
         assert!(matches!(
             cli.command,
             Some(Command::SetPassword { email }) if email == "a@x.com"
         ));
-        assert!(Cli::try_parse_from(["mijhar", "set-password"]).is_err());
+        assert!(Cli::try_parse_from(["mijascope", "set-password"]).is_err());
     }
 
     #[test]

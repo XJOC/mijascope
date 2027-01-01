@@ -125,7 +125,7 @@ export function render(rows, features) {
 
 function packaged(tag) {
   assert(stable.test(tag));
-  const name = 'mijhar-' + tag + '-linux-';
+  const name = 'mijascope-' + tag + '-linux-';
   const archive = readFileSync(name + 'arm64.tar.gz');
   const { executable, samples } = json('release-samples.json');
   return {

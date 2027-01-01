@@ -97,7 +97,7 @@ pub(crate) struct Questions {
 /// Mijhar checks the saved question limit before saving any imported content.
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 #[error(
-    "{total} saved questions would be more than the {max} mijhar takes \
+    "{total} saved questions would be more than the {max} MijaScope takes \
      ({new} new, {held} there already). No imported content was saved",
     max = MAX_SAVED
 )]

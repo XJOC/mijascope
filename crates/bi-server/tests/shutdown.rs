@@ -26,7 +26,7 @@ fn assert_graceful_shutdown(signal: &str) -> io::Result<()> {
     let db = dir.path().join("mijhar.db");
     let wal = dir.path().join("mijhar.db-wal");
     // Port 0 on loopback: the test needs a listening server, not the network.
-    let mut server = Command::new(env!("CARGO_BIN_EXE_mijhar"))
+    let mut server = Command::new(env!("CARGO_BIN_EXE_mijascope"))
         .env_clear()
         .env("DATABASE_PATH", &db)
         .env("BIND_ADDR", "127.0.0.1:0")

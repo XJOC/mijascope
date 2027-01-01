@@ -37,11 +37,11 @@ export function compress(tar, binary, offsets) {
 }
 
 function main(name) {
-  const binary = readFileSync(name + '/mijhar');
+  const binary = readFileSync(name + '/mijascope');
   const archive = readFileSync(name + '.tar.gz');
   let offsets = [];
   if (name.endsWith('-amd64')) {
-    const result = spawnSync('readelf', ['-WS', name + '/mijhar'], { encoding: 'utf8' });
+    const result = spawnSync('readelf', ['-WS', name + '/mijascope'], { encoding: 'utf8' });
     if (result.status === 0) offsets = sectionOffsets(result.stdout, binary.length);
     if (!offsets.length) console.warn('Using plain XZ for unrecognized ELF layout');
   }

@@ -15,7 +15,7 @@ impl Drop for Server {
 }
 
 fn mijhar(bind_addr: &str) -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_mijhar"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_mijascope"));
     command
         .env_clear()
         .env("BIND_ADDR", bind_addr)

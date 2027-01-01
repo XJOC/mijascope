@@ -21,7 +21,7 @@ struct Cli {
     #[arg(long)]
     db: PathBuf,
     /// `<metabase_db_id>=<database_slug>`: moves that database's questions
-    /// onto the mijhar database. Repeat for each database.
+    /// onto the MijaScope database. Repeat for each database.
     #[arg(long = "map", value_name = "ID=SLUG", value_parser = parse_map)]
     maps: Vec<(i64, String)>,
     /// Save the imported content in Mijhar.

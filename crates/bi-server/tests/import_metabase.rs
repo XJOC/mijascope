@@ -81,7 +81,7 @@ impl Drop for Server {
 fn server() -> TestResult<Server> {
     let dir = tempfile::tempdir()?;
     let db = dir.path().join("mijhar.db");
-    let mut process = Command::new(env!("CARGO_BIN_EXE_mijhar"))
+    let mut process = Command::new(env!("CARGO_BIN_EXE_mijascope"))
         .env_clear()
         .env("DATABASE_PATH", &db)
         .env("BIND_ADDR", "127.0.0.1:0")
@@ -104,7 +104,7 @@ fn server() -> TestResult<Server> {
 
 /// The command with only the variables given here.
 fn command(db: &Path, url: &str, args: &[&str]) -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_mijhar"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_mijascope"));
     command
         .env_clear()
         .env("DATABASE_PATH", db)

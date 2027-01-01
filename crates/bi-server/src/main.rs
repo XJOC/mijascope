@@ -98,7 +98,7 @@ fn main() -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(err) => {
             let source = std::error::Error::source(&err).map(ToString::to_string);
-            tracing::error!(error = %err, source, "mijhar failed");
+            tracing::error!(error = %err, source, "mijascope failed");
             ExitCode::FAILURE
         }
     }

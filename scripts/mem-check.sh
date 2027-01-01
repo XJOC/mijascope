@@ -39,7 +39,7 @@ if [ -z "${BIN:-}" ]; then
     echo "cargo metadata did not report a target directory" >&2
     exit 2
   fi
-  BIN="$dir/release/mijhar"
+  BIN="$dir/release/mijascope"
 fi
 if [ ! -x "$BIN" ]; then
   echo "missing binary: $BIN (run: cargo build --release -p bi-server)" >&2

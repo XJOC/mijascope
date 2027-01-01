@@ -31,7 +31,7 @@ export async function renderPdf(request: RenderRequest): Promise<Uint8Array<Arra
     fonts: fonts,
     fontFamilies: FONT_STACK,
     lang: language.code,
-    metadata: { title: request.title, authors: [request.author], creator: 'Mijhar' },
+    metadata: { title: request.title, authors: [request.author], creator: 'MijaScope' },
     // One character no font covers must not fail the whole file.
     uncoveredText: 'blank',
     signal: request.signal,

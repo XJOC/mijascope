@@ -39,7 +39,7 @@ pub(crate) fn load_beside(database: &Path) -> Result<SecretKey, KeyFileError> {
         path = %shown.display(),
         created,
         "SECRET_KEY is not set, so database passwords are encrypted with the key in this file. \
-         Keep it with the data and back it up separately: mijhar backup leaves it out"
+         Keep it with the data and back it up separately: mijascope backup leaves it out"
     );
     Ok(key)
 }

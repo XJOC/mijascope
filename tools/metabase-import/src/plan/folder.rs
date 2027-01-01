@@ -48,13 +48,13 @@ pub(crate) struct PlannedFolder {
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum TreeLimit {
     #[error(
-        "Metabase collection {collection} is {depth} folders deep and mijhar takes {max}; \
+        "Metabase collection {collection} is {depth} folders deep and MijaScope takes {max}; \
          move it up in Metabase and export again. No imported content was saved",
         max = MAX_DEPTH
     )]
     TooDeep { collection: i64, depth: usize },
     #[error(
-        "{total} folders would be more than the {max} mijhar takes \
+        "{total} folders would be more than the {max} MijaScope takes \
          ({new} new, {held} there already). No imported content was saved",
         max = MAX_FOLDERS
     )]
@@ -313,7 +313,7 @@ mod tests {
         tree.planned.push(folder(MAX_DEPTH + 1, false));
         let deep = tree.check(0).unwrap_err().to_string();
         assert!(
-            deep.contains("collection 21 is 21 folders deep and mijhar takes 20"),
+            deep.contains("collection 21 is 21 folders deep and MijaScope takes 20"),
             "{deep}"
         );
         // A run that adds nothing is never refused.

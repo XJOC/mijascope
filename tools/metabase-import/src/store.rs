@@ -23,9 +23,9 @@ use crate::projects::Resolved;
 
 #[derive(Debug, thiserror::Error)]
 pub enum StoreStepError {
-    #[error("no mijhar database has the slug {0:?}")]
+    #[error("no MijaScope database has the slug {0:?}")]
     UnknownProject(String),
-    #[error("unsupported engine for the mapped mijhar database")]
+    #[error("unsupported engine for the mapped MijaScope database")]
     UnsupportedEngine,
     #[error(transparent)]
     Store(#[from] StoreError),

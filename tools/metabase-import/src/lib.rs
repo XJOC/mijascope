@@ -49,9 +49,9 @@ pub struct Options {
 pub enum ImportError {
     #[error(transparent)]
     Export(#[from] export::ExportError),
-    #[error("{0} does not exist; start mijhar once to create it")]
+    #[error("{0} does not exist; start mijascope once to create it")]
     NoDatabase(PathBuf),
-    #[error("could not open the mijhar database")]
+    #[error("could not open the MijaScope database")]
     Open(#[source] bi_store::StoreError),
     #[error(transparent)]
     Store(#[from] StoreStepError),

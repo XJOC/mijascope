@@ -10,7 +10,7 @@
 # that terminates HTTPS.
 
 [Unit]
-Description=Mijhar BI server
+Description=MijaScope BI server
 After=network-online.target
 Wants=network-online.target
 

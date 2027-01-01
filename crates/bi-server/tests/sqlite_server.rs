@@ -83,7 +83,7 @@ impl Server {
         let dir = tempfile::tempdir()?;
         let db = dir.path().join("mijhar.db");
         let addr = TcpListener::bind("127.0.0.1:0")?.local_addr()?;
-        let mut command = Command::new(env!("CARGO_BIN_EXE_mijhar"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_mijascope"));
         command
             .env("DATABASE_PATH", &db)
             .env("BIND_ADDR", addr.to_string())

@@ -28,7 +28,7 @@ impl Drop for Server {
 /// Starts the server on a free loopback port and reads its log until it
 /// listens or exits. Returns the server, the lines read and whether it listens.
 fn start(dir: &Path, secret_key: Option<&str>) -> R<(Server, Vec<String>, bool)> {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_mijhar"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_mijascope"));
     command
         .env("DATABASE_PATH", dir.join("mijhar.db"))
         .env("BIND_ADDR", "127.0.0.1:0")
