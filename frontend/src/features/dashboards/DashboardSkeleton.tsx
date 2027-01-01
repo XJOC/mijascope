@@ -29,7 +29,7 @@ export function DashboardSkeleton() {
           <SkeletonBar className="h-field w-36" />
           <SkeletonBar className="h-field w-36" />
         </div>
-        <div className="flex h-10 items-center gap-6 border-b border-seam">
+        <div className="flex h-10 max-w-full items-center gap-6 overflow-hidden border-b border-seam">
           {TAB_NAMES.map((width) => (
             <SkeletonBar key={width} className={width} />
           ))}

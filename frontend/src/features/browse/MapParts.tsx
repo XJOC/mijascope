@@ -2,10 +2,7 @@ import type { ReactNode, Ref } from 'react';
 
 import { Button } from '../../components/Button';
 import { Icon } from '../../components/icons';
-import { SkeletonBar } from '../../components/Skeleton';
 import { t } from '../../i18n';
-import { useGridShape } from '../workspace/data/grids';
-import { MAP_COLUMNS } from './spans';
 
 /** The page's own filter field, at inline-end of the headline row; 260px, the full width on phones. */
 export function PageFilter({ label, value, onChange, ref }: { label: string; value: string; onChange: (value: string) => void; ref?: Ref<HTMLInputElement> }) {
@@ -60,30 +57,6 @@ export function NoMatch({ message, onClear }: { message: string; onClear: () => 
     <div role="status" className="mt-4.5 flex flex-col items-start gap-3 rounded-sheet bg-panel px-4.5 py-5 text-control text-ink-2">
       <p>{message}</p>
       <Button onClick={onClear}>{t('browse.clear_filter')}</Button>
-    </div>
-  );
-}
-
-function TileSkeleton({ cell }: { cell: string }) {
-  return (
-    <li className={`${cell} flex flex-col gap-3 p-3.5`}>
-      <span className="block aspect-[5/2] animate-pulse rounded-sm bg-skel" />
-      <SkeletonBar className="w-3/5" />
-      <SkeletonBar className="h-2 w-2/5" />
-    </li>
-  );
-}
-
-/** Tiles' shape while the tree loads. */
-export function TileSkeletons({ count, className = MAP_COLUMNS }: { count: number; className?: string }) {
-  const { grid, cell } = useGridShape();
-  return (
-    <div role="status" aria-label={t('state.loading')} aria-busy="true">
-      <ul className={`${grid} ${className}`}>
-        {Array.from({ length: count }, (_, index) => (
-          <TileSkeleton key={index} cell={cell} />
-        ))}
-      </ul>
     </div>
   );
 }

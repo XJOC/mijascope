@@ -12,8 +12,9 @@ import { LINE_ACTION } from '../dashboards/cardTools';
 import { useWorkspaceTree } from '../workspace/useWorkspaceTree';
 import { EditingScope } from './EditingScope';
 import { isNewProjectState, NOT_EDITING, useEditing, type Editing } from './editing';
-import { HomeRecent, RECENT_COLUMNS, recentCards } from './HomeRecent';
-import { TileSkeletons } from './MapParts';
+import { HomeRecent, recentCards } from './HomeRecent';
+import { RECENT_COLUMNS } from './spans';
+import { TileSkeletons } from './TileSkeletons';
 import { NewFolderStrip } from './Strips';
 import { useRecent } from './useFavorite';
 

@@ -3,13 +3,13 @@ import { Link, useLocation } from 'react-router';
 
 import type { Me } from '../../api/types';
 import { ErrorState } from '../../components/ErrorState';
-import { Skeleton } from '../../components/Skeleton';
 import { Icon } from '../../components/icons';
 import { t } from '../../i18n';
 import { routePlace } from './currentProject';
 import { DatabasesLink } from './DatabasesLink';
 import { Favorites } from './Favorites';
 import { leafItemClass, navItemClass } from './navStyles';
+import { PlacesSkeleton } from './PlacesSkeleton';
 import { ProjectsTree } from './ProjectsTree';
 import { SettingsMenu } from './SettingsMenu';
 import { isSettingsPath } from './settingsPages';
@@ -23,7 +23,7 @@ type Tree = ReturnType<typeof useWorkspaceTree>;
 function Places({ tree, admin }: { tree: Tree; admin: boolean }) {
   const { pathname, search } = useLocation();
   if (tree.isPending) {
-    return <Skeleton lines={6} />;
+    return <PlacesSkeleton />;
   }
   if (tree.isError) {
     return <ErrorState error={tree.error} onRetry={() => void tree.refetch()} />;

@@ -10,6 +10,9 @@ export function SkeletonBar({ className = '' }: { className?: string }) {
   return <span className={`block h-3 animate-pulse rounded-xs bg-skel ${className}`} />;
 }
 
+/** For bars that stand on the frame's ground, where the usual grey is nearly the ground's own. */
+export const ON_GROUND = '[--color-skel:var(--color-nav-on)]';
+
 const WIDTHS = ['w-1/2', 'w-4/5', 'w-2/3', 'w-3/4', 'w-3/5'] as const;
 
 export function Skeleton({ lines = 3 }: SkeletonProps) {
