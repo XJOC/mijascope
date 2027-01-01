@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router';
 import { afterEach, expect, test, vi } from 'vitest';
 
 import { ApiError } from '../../api/client';
@@ -18,7 +19,7 @@ const card = ['widgets', 2];
 const values = ['dashboards', 1, 'filters', 'city', 'values'];
 
 function page() {
-  return renderToStaticMarkup(<QueryClientProvider client={client}><AuthGuard /></QueryClientProvider>);
+  return renderToStaticMarkup(<QueryClientProvider client={client}><MemoryRouter><AuthGuard /></MemoryRouter></QueryClientProvider>);
 }
 
 afterEach(() => {
