@@ -158,7 +158,12 @@ mod tests {
             cli.command,
             Some(Command::CreateAdmin { email }) if email == "a@x.com"
         ));
-        assert!(Cli::try_parse_from(["mijascope"]).unwrap().command.is_none());
+        assert!(
+            Cli::try_parse_from(["mijascope"])
+                .unwrap()
+                .command
+                .is_none()
+        );
         assert!(Cli::try_parse_from(["mijascope", "create-admin"]).is_err());
     }
 
