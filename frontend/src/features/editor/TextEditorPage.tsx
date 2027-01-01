@@ -8,7 +8,6 @@ import { Button } from '../../components/Button';
 import { NotFound } from '../../components/ErrorState';
 import { RequestError } from '../../components/form';
 import { QueryView } from '../../components/QueryView';
-import { Skeleton } from '../../components/Skeleton';
 import { t } from '../../i18n';
 import { useAdminMutation } from '../admin/adminQueries';
 import '../builder/builder.css';
@@ -35,6 +34,7 @@ import { TextEditorSettings } from './TextEditorSettings';
 import { TextEditorWriter } from './TextEditorWriter';
 import { TextPreview } from './TextPreview';
 import { nextPosition } from './widgetList';
+import { PageSkeleton } from '../workspace/PageSkeleton';
 
 const HEADLINE = {
   text: { new: 'text_editor.new_text', edit: 'text_editor.edit_text' },
@@ -163,14 +163,7 @@ function TextLoader({ dashboardId, widgetId, kind }: LoaderProps) {
     );
   }
   return (
-    <QueryView
-      query={dashboard}
-      loading={
-        <PagePadding>
-          <Skeleton lines={10} />
-        </PagePadding>
-      }
-    >
+    <QueryView query={dashboard} loading={<PageSkeleton />}>
       {(view) => {
         const closed = closedPage(view);
         if (closed !== null) {

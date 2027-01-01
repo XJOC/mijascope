@@ -5,7 +5,6 @@ import type { CardQuestion, DashboardView } from '../../api/types';
 
 import { NotFound } from '../../components/ErrorState';
 import { QueryView } from '../../components/QueryView';
-import { Skeleton } from '../../components/Skeleton';
 import { t } from '../../i18n';
 import { useMe } from '../auth/useMe';
 import { isTextCard } from '../dashboards/cardKind';
@@ -16,6 +15,7 @@ import { cardAccess, useCardDatabases } from './cardAccess';
 import { closedPage, LockedPage } from './closedPage';
 import { CardEditor } from './CardEditor';
 import { readLastDatabase, startingDatabase } from './startingDatabase';
+import { PageSkeleton } from '../workspace/PageSkeleton';
 
 /** `/dashboards/:id/cards/new` */
 export function NewWidgetPage() {
@@ -46,15 +46,10 @@ interface WidgetLoaderProps {
   widgetId: number | null;
 }
 
-/** A query that has not loaded yet, in the page's padding: its skeleton, or its error with a retry. */
+/** A query that has not loaded yet: the editor's shape, or in the page's padding its error with a retry. */
 export function Waiting<T>({ query }: { query: UseQueryResult<T> }) {
-  return (
-    <PagePadding>
-      <QueryView query={query} loading={<Skeleton lines={10} />}>
-        {() => null}
-      </QueryView>
-    </PagePadding>
-  );
+  if (query.isPending) return <PageSkeleton />;
+  return <PagePadding><QueryView query={query}>{() => null}</QueryView></PagePadding>;
 }
 
 /** A card reads a database, so with none there is no card to write yet. */

@@ -10,6 +10,7 @@ import { Skeleton, SkeletonBar } from '../../components/Skeleton';
 import { t } from '../../i18n';
 import { useMe } from '../auth/useMe';
 import { questionPath } from '../questions/path';
+import { PageSkeleton } from '../workspace/PageSkeleton';
 import { useWorkspaceTree } from '../workspace/useWorkspaceTree';
 import { catalogQuery, watchSourceLoss, type CatalogContent } from './catalogData';
 import { CatalogHead, type Scope } from './catalogParts';
@@ -49,7 +50,7 @@ export function CatalogPage() {
   const route = readCatalogRoute(params);
   if (!route || accessDenied()) return <Missing />;
   if (me.isPending || tree.isPending || me.fetchStatus !== 'idle' || tree.fetchStatus !== 'idle') {
-    return <Skeleton lines={6} />;
+    return <PageSkeleton />;
   }
   if (me.isError) return <Failure query={me} />;
   if (tree.isError) return <Failure query={tree} />;

@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 
 import { t } from '../../../i18n';
 import { GroupDetail } from './GroupDetail';
-import { InspectorSkeleton } from './LogStates';
+import { InspectorSkeleton } from './LogSkeletons';
 import { apiFilters } from './logView';
 import { scopeText } from './logWords';
 import { RunDetail } from './RunDetail';

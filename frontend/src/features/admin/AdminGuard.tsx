@@ -2,11 +2,11 @@ import { Link, Navigate, Outlet } from 'react-router';
 
 import { buttonClass } from '../../components/Button';
 import { ErrorState, RECOVERY_ACTION } from '../../components/ErrorState';
-import { Skeleton } from '../../components/Skeleton';
 import { t } from '../../i18n';
 import { useMe } from '../auth/useMe';
 import { buildsSomewhere } from '../workspace/treeModel';
 import { useWorkspaceTree } from '../workspace/useWorkspaceTree';
+import { PageSkeleton } from '../workspace/PageSkeleton';
 
 /** Why an editor page is closed: they do not build where it would change something. */
 export function NotBuilder() {
@@ -35,7 +35,7 @@ export function BuildGuard() {
     return <Outlet />;
   }
   if (tree.isPending) {
-    return <Skeleton lines={8} />;
+    return <PageSkeleton />;
   }
   if (tree.isError) {
     return <ErrorState error={tree.error} onRetry={() => void tree.refetch()} />;

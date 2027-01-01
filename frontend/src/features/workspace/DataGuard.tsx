@@ -1,10 +1,10 @@
 import { Navigate, Outlet } from 'react-router';
 
 import { ErrorState } from '../../components/ErrorState';
-import { Skeleton } from '../../components/Skeleton';
 import { useMe } from '../auth/useMe';
 import { seesDatabases } from './treeModel';
 import { useWorkspaceTree } from './useWorkspaceTree';
+import { PageSkeleton } from './PageSkeleton';
 
 /**
  * A person who may browse no tables has no way to a database, so a database's
@@ -15,7 +15,7 @@ export function DataGuard() {
   const tree = useWorkspaceTree();
   const admin = useMe().data?.role === 'admin';
   if (tree.isPending) {
-    return <Skeleton lines={6} />;
+    return <PageSkeleton />;
   }
   if (tree.isError) {
     return <ErrorState error={tree.error} onRetry={() => void tree.refetch()} />;

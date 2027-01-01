@@ -1,7 +1,7 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
+import { PageSkeleton } from '../workspace/PageSkeleton';
 
-import { Skeleton } from '../../components/Skeleton';
 
 // The editor screens load on demand, so a viewer never downloads them
 // (or CodeMirror with them). This file is the only part in the main bundle.
@@ -17,7 +17,7 @@ const NewQuestionPage = lazy(() => import('./QuestionEditorPage').then((module) 
 const EditQuestionPage = lazy(() => import('./QuestionEditorPage').then((module) => ({ default: module.EditQuestionPage })));
 
 function Loading({ children }: { children: ReactNode }) {
-  return <Suspense fallback={<Skeleton lines={8} />}>{children}</Suspense>;
+  return <Suspense fallback={<PageSkeleton />}>{children}</Suspense>;
 }
 
 export function LazyDashboardEditorPage() {

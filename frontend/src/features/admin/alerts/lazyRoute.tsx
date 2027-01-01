@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react';
+import { PageSkeleton } from '../../workspace/PageSkeleton';
 
-import { Skeleton } from '../../../components/Skeleton';
 
 // The alerts screens are read by admins now and then, so they stay out of the first bundle.
 const AlertsPage = lazy(() => import('./AlertsPage').then((module) => ({ default: module.AlertsPage })));
@@ -9,7 +9,7 @@ const AlertEditorRoute = lazy(() => import('./AlertEditorPage').then((module) =>
 
 export function LazyAlertsPage() {
   return (
-    <Suspense fallback={<Skeleton lines={6} />}>
+    <Suspense fallback={<PageSkeleton />}>
       <AlertsPage />
     </Suspense>
   );
@@ -18,7 +18,7 @@ export function LazyAlertsPage() {
 /** `/settings/alerts/new` and `/settings/alerts/:id/edit`: the editor is the heaviest of the alerts screens, so it is its own chunk. */
 export function LazyAlertEditorPage() {
   return (
-    <Suspense fallback={<Skeleton lines={8} />}>
+    <Suspense fallback={<PageSkeleton />}>
       <AlertEditorRoute />
     </Suspense>
   );
@@ -27,7 +27,7 @@ export function LazyAlertEditorPage() {
 /** `/settings/alerts/:id/message`: the email on its own. */
 export function LazyAlertMessagePage() {
   return (
-    <Suspense fallback={<Skeleton lines={8} />}>
+    <Suspense fallback={<PageSkeleton />}>
       <AlertMessagePage />
     </Suspense>
   );

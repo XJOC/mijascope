@@ -1,6 +1,7 @@
 import { CardsTable } from './CardsTable';
 import { nextSort, type CardSort } from './cardsOrder';
-import { ListSkeleton, LoadError, NewLog, NoRuns } from './LogStates';
+import { ListSkeleton } from './LogSkeletons';
+import { LoadError, NewLog, NoRuns } from './LogStates';
 import { scopeText } from './logWords';
 import { RunsTable } from './RunsTable';
 import type { Shown } from './screenModel';

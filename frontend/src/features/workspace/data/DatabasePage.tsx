@@ -22,6 +22,7 @@ import { authorable } from '../../questions/access';
 import { Monogram } from '../Monogram';
 import { folderOf } from '../treeModel';
 import { useWorkspaceTree } from '../useWorkspaceTree';
+import { CellSkeletons } from './CellSkeletons';
 import { engineLabel, mostRows, usefulFirst } from './dataModel';
 import { CELL_COLUMNS, useGridShape } from './grids';
 import { TableCell } from './TableCell';
@@ -77,17 +78,6 @@ function Headline({ database, count, sqlTo }: HeadlineProps) {
   );
 }
 
-function CellSkeletons() {
-  const { grid, cell } = useGridShape();
-  return (
-    <div role="status" aria-label={t('state.loading')} aria-busy="true" className={`${grid} ${CELL_COLUMNS}`}>
-      {Array.from({ length: 10 }, (_, index) => (
-        <div key={index} className={`${cell} h-24`} />
-      ))}
-    </div>
-  );
-}
-
 /**
  * `/data/:id`: the tables of one database as a grid, the named ones first,
  * each with a rule of its row count. This page is the only list of them.
@@ -127,7 +117,7 @@ export function DatabasePage() {
       <ExplorerQueryView
         query={schema}
         projectId={projectId}
-        loading={<CellSkeletons />}
+        loading={<CellSkeletons count={10} />}
         empty={{ when: (data) => data.tables.length === 0, message: t('explorer.no_tables') }}
       >
         {(data) => <Cells projectId={projectId} schema={data} labels={labels} text={text} />}

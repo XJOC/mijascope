@@ -4,8 +4,8 @@ import { t, type MessageKey } from '../../../i18n';
 import { fill } from '../../dashboards/drill';
 import { formatNumber } from '../../dashboards/charts/format';
 import type { CardSort } from './cardsOrder';
-import { CARD_COLUMNS, GroupRow } from './GroupRow';
-import { HEAD, HEAD_CELL, moveRowFocus, SORT_BUTTON } from './listRows';
+import { GroupRow } from './GroupRow';
+import { CARD_COLUMNS, HEAD, HEAD_CELL, moveRowFocus, SORT_BUTTON } from './listRows';
 import { Figures } from './marks';
 import { useCardPath } from './useCardPath';
 

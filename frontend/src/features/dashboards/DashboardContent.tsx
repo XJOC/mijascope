@@ -23,7 +23,7 @@ import { ErrorBoundary, FailureNotice } from './ErrorBoundary';
 import { FilterBar } from './FilterBar';
 import { useFullBoard } from './fullBoard';
 import { readFilterValues, writeFilterValues } from './filters';
-import { orderWidgets, pageBox } from './grid';
+import { ARRANGE_COLUMNS, ARRANGE_END, orderWidgets, pageBox } from './grid';
 import { linkedPair, type LinkedPair } from './linkedFilters';
 import { useDashboard } from './useDashboard';
 import { useLinkedFilters, type LinkedFilters } from './useLinkedFilters';
@@ -158,10 +158,6 @@ function ViewHead({ dashboard, shown, tab, missing, applied, linked, onApply, ad
   );
 }
 
-// The page's two columns in arrange mode: the board and the map. On a phone it is one page again.
-const COLUMNS = 'grid h-full grid-cols-[minmax(0,1fr)_360px] max-sheet:grid-cols-[minmax(0,1fr)_300px] max-phone:block max-phone:h-auto';
-const END_COLUMN = 'min-h-0 overflow-auto border-s border-seam bg-panel max-phone:overflow-visible max-phone:border-0 max-phone:bg-transparent max-phone:px-3.5 max-phone:pb-24';
-
 /** The open tab and its cards in board order, as the address names them. */
 function useOpenTab(dashboard: DashboardView, params: URLSearchParams) {
   const widgets = useMemo(() => orderWidgets(dashboard.widgets), [dashboard.widgets]);
@@ -209,7 +205,7 @@ function Board({ dashboard, applied, linked, onApply }: BoardProps) {
   ));
 
   return (
-    <div className={arrange.arranging && !arrange.inline ? COLUMNS : 'contents'}>
+    <div className={arrange.arranging && !arrange.inline ? ARRANGE_COLUMNS : 'contents'}>
       <div className={`${pageBox(layout)} [&_[data-board]_*]:scroll-mt-(--bar-h)`}>
         {arrange.arranging && applied ? (
           <ArrangeChunk
@@ -248,7 +244,7 @@ function Board({ dashboard, applied, linked, onApply }: BoardProps) {
         )}
         {!arrange.arranging && !full && <PageCredit className="mt-3.5" />}
       </div>
-      {arrange.arranging && <div ref={setAsideHost} className={arrange.inline ? `phone:hidden ${END_COLUMN}` : END_COLUMN} />}
+      {arrange.arranging && <div ref={setAsideHost} className={arrange.inline ? `phone:hidden ${ARRANGE_END}` : ARRANGE_END} />}
     </div>
   );
 }

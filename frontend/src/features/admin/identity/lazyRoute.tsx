@@ -1,13 +1,13 @@
 import { lazy, Suspense } from 'react';
+import { PageSkeleton } from '../../workspace/PageSkeleton';
 
-import { Skeleton } from '../../../components/Skeleton';
 
 // An admin sets the identity once in a while, and the screen brings the colour maths: its own chunk.
 const IdentityPage = lazy(() => import('./IdentityPage').then((module) => ({ default: module.IdentityPage })));
 
 export function LazyIdentityPage() {
   return (
-    <Suspense fallback={<Skeleton lines={8} />}>
+    <Suspense fallback={<PageSkeleton />}>
       <IdentityPage />
     </Suspense>
   );

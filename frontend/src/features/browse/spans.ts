@@ -46,3 +46,6 @@ export function folderColumns(dashboards: number, busy: boolean): string {
   const want = dashboards === 0 ? EMPTY_FOLDER_SPAN : dashboards;
   return `${pick(COLS, want)} ${pick(COLS_SHEET, want)} ${pick(COLS_MID, want)} max-phone:grid-cols-1`;
 }
+
+/** Home's tiles: three across, two at 1240px and below, one on phones. */
+export const RECENT_COLUMNS = 'grid-cols-3 max-sheet:grid-cols-2 max-phone:grid-cols-1';

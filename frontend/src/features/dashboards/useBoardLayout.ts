@@ -1,8 +1,9 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { apiGet } from '../../api/client';
 import type { Settings } from '../../api/navigation';
 import type { Layout } from '../../api/types';
+import { ME_QUERY_KEY } from '../auth/useMe';
 
 export const SETTINGS_KEY = ['settings'] as const;
 
@@ -11,7 +12,10 @@ const DEFAULT_LAYOUT: Layout = 'seamed';
 
 /** GET /settings, once per session: the sign-in keeps it until a save replaces it. */
 export function useSettings() {
+  const client = useQueryClient();
   return useQuery({
+    // The application's shape is drawn before it is known who is signed in, and must not ask in their place.
+    enabled: () => client.getQueryData(ME_QUERY_KEY) !== undefined,
     queryKey: SETTINGS_KEY,
     queryFn: ({ signal }) => apiGet<Settings>('/settings', signal),
     staleTime: Infinity,
