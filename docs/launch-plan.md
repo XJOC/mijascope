@@ -41,7 +41,7 @@
 | --- | --- |
 | Railway | [قالبنا](https://railway.com/deploy/lTDRkt) يعمل منذ ٣٠ ديسمبر، ويشغّل مِجهَر على الإنترنت بضغطة وبلا مقابل. جرّبناه بتثبيت حقيقي، وجرّبنا الدخول والقاعدتين [على أجهزة GitHub](https://github.com/XJOC/mijhar/actions/runs/52702245533). زره في الموقع وصفحتي المشروع. بقي إدراجه في سوق Railway، وتشترط له توثيق حسابنا بحساب GitHub. وتعهّدنا لها أن نرد على من يستعمله |
 | Easypanel | [أُرسل](https://github.com/easypanel-io/templates/pull/1802)، وحُدّث إلى ٢٫٢٠٫٢. تدمج على دفعات بعد نحو أسبوع |
-| Dokploy | [أُرسل](https://github.com/Dokploy/templates/pull/1763) بعد تجربته على Dokploy حقيقي، وحُدّث إلى ٢٫٢٠٫٢. ينتظر فيها أكثر من ١٠٠ طلب |
+| Dokploy | [أُرسل](https://github.com/Dokploy/templates/pull/1763) بعد تجربته على Dokploy حقيقي، ورُفض في ٣١ ديسمبر: يقبلون المشاريع المعروفة التي لها مستخدمون. نعيد الطلب حين يزيد مستخدمونا |
 | TrueNAS | [دُمج](https://github.com/truenas/apps/pull/7181) في ٢٩ ديسمبر، وهو في فهرسها بالإصدار ٢٫٢٠٫٢. روبوتها يرفع الإصدار وحده. ننبّه مراجعها حين يصدر الأمر [`mijhar healthcheck`](tracks/healthcheck.md) الذي طلبه |
 | Arcane | [قُبل](https://github.com/getarcaneapp/templates/pull/222) في ٣٠ ديسمبر، وصار في سجل قوالبها الذي فيه ١٤٠ قالبًا. جرّبناه قبل إرساله داخل Arcane 3.5.1. القالب يستعمل وسم `latest`، فكل إصدار يصل مستخدميه وحده |
 | متجر conversun لنظام fnOS | [أُرسل](https://github.com/conversun/fnos-apps/issues/411) في ٣٠ ديسمبر بعد تشغيله كما يشغّل fnOS تطبيقاته، على x86 وARM. [أضافه صاحب المتجر](https://github.com/conversun/fnos-apps/releases/tag/mijascope/v2.20.2) في اليوم نفسه بعد تجربته على جهاز fnOS بمعالج x86. متجر صيني غير رسمي فيه ألف نجمة |
@@ -103,8 +103,8 @@
 | --- | --- | --- |
 | [LiteLLM](https://mijascope.pages.dev/litellm/)، ٦٦ ألف نجمة | سؤال مفتوح عن [لوحة تكاليف لمن لا حساب له](https://github.com/BerriAI/litellm/discussions/18823)، وآخر عن [تقرير إنفاق بلا رخصة المؤسسات](https://github.com/BerriAI/litellm/discussions/39018) | نُشرت في ٣١ ديسمبر: [منشور في قسم Show and tell](https://github.com/BerriAI/litellm/discussions/62777)، ثم [رد على السؤال المفتوح](https://github.com/BerriAI/litellm/discussions/18823#discussioncomment-20934866) |
 | [GLPI](https://mijascope.pages.dev/glpi/) | نُزّلت [إضافته الرسمية لـMetabase](https://github.com/pluginsGLPI/metabase/releases) نحو ٢٠٣ آلاف مرة | جاهزة. منتداهم يحتاج حسابًا ويمنع الإعلان، فتصل الصفحة إلى الناس من البحث |
-| [Dify](https://mijascope.pages.dev/dify/)، ١٦٤ ألف نجمة | سؤال فيه ١٢ تعليقًا: [كيف تتابعون تكلفة الوكلاء؟](https://github.com/langgenius/dify/discussions/43595) | جاهزة. مكانها في مجتمعهم قسم Show and tell ثم الرد على السؤال، ولا ننشر فيه قبل موافقة المالك |
-| [Snipe-IT](https://mijascope.pages.dev/snipe-it/)، ١٥ ألف نجمة | طلب فيه ٢٨ تعليقًا: [فتح اللوحة لمن ليس مديرًا](https://github.com/grokability/snipe-it/issues/12190) | جاهزة. مكانها في مجتمعهم قسم Show and tell، ولا ننشر فيه قبل موافقة المالك |
+| [Dify](https://mijascope.pages.dev/dify/)، ١٦٤ ألف نجمة | سؤال فيه ١٢ تعليقًا: [كيف تتابعون تكلفة الوكلاء؟](https://github.com/langgenius/dify/discussions/43595) | نُشرت في ١ يناير: [منشور في قسم Show and tell](https://github.com/langgenius/dify/discussions/49985)، ثم [رد على السؤال](https://github.com/langgenius/dify/discussions/43595#discussioncomment-20970022) |
+| [Snipe-IT](https://mijascope.pages.dev/snipe-it/)، ١٥ ألف نجمة | طلب فيه ٢٨ تعليقًا: [فتح اللوحة لمن ليس مديرًا](https://github.com/grokability/snipe-it/issues/12190) | نُشرت في ١ يناير: [منشور في قسم Show and tell](https://github.com/grokability/snipe-it/discussions/20390) |
 | Firefly III | سأل أصحابه أكثر من مرة عن ربطه بأداة لوحات | لا نكتب لهم: [قواعدهم](https://docs.firefly-iii.org/explanation/contributing/) تمنع ما تكتبه البرامج الآلية |
 | n8n | يستعمله كثيرون | مجتمعه يحذف ما يكتبه الذكاء الاصطناعي، فلا ننشر فيه |
 

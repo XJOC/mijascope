@@ -46,6 +46,8 @@ On a server with 1 GB of memory, the [$5-a-month](docs/metabase-comparison.md#on
 
 [How we measured the five tools, and what each one does better](docs/dashboard-tools-compared.md) · [More on Metabase](docs/metabase-comparison.md)
 
+**Is this what you were looking for?** [Star the repository](https://github.com/XJOC/mijhar) so that others can find it too.
+
 ## New in v2.20
 
 Every screen has a new look. A question’s answer fills its page, text and buttons are larger, and the visual builder starts with a few large steps.
@@ -200,7 +202,7 @@ The interface ships complete in English and Arabic. German, Spanish, French, Por
 
 ## Contributing
 
-[Report a bug or suggest a feature](https://github.com/XJOC/mijhar/issues), or [add a translation](docs/translating.md). If MijaScope helped you, [star the repository](https://github.com/XJOC/mijhar) and share it with another team.
+[Report a bug or suggest a feature](https://github.com/XJOC/mijhar/issues), or [add a translation](docs/translating.md). If MijaScope helped you, share it with another team.
 
 ## License
 
