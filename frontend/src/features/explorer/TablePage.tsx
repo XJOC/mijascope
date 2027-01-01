@@ -1,8 +1,8 @@
 import { useParams } from 'react-router';
 
 import { NotFound } from '../../components/ErrorState';
-import { Skeleton } from '../../components/Skeleton';
 import { t } from '../../i18n';
+import { AnswerSkeleton } from '../workspace/PageSkeleton';
 import { ExplorerQueryView, UnknownTable } from './ExplorerQueryView';
 import { useLabelIndex } from './labelsQuery';
 import { findTable, parseProjectId, useSchema } from './schema';
@@ -19,7 +19,7 @@ export function TablePage() {
     return <NotFound message={t('page.not_found')} />;
   }
   return (
-    <ExplorerQueryView query={schema} projectId={projectId} loading={<Skeleton lines={10} />}>
+    <ExplorerQueryView query={schema} projectId={projectId} loading={<AnswerSkeleton />}>
       {(data) => {
         const table = findTable(data, name);
         // Keyed by name, so a jump to another table starts from a fresh view.

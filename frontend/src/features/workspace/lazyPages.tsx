@@ -1,7 +1,7 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 
-import { Skeleton } from '../../components/Skeleton';
 import { useScreen } from '../../startup';
+import { PageSkeleton } from './PageSkeleton';
 
 // Settings, data and the browse lists load on demand, so the first bundle
 // holds the shell and the dashboard only.
@@ -15,7 +15,7 @@ const DatabasePage = lazy(() => import('./data/DatabasePage').then((module) => (
 const DataTablePage = lazy(() => import('./data/DataTablePage').then((module) => ({ default: module.DataTablePage })));
 
 function Loading({ children }: { children: ReactNode }) {
-  return <Suspense fallback={<Skeleton lines={8} />}>{children}</Suspense>;
+  return <Suspense fallback={<PageSkeleton />}>{children}</Suspense>;
 }
 
 export const LazyAssistantPage = () => <Loading><AssistantPage /></Loading>;
@@ -28,5 +28,5 @@ export const LazyDatabasePage = () => <Loading><DatabasePage /></Loading>;
 export const LazyDataTablePage = () => <Loading><DataTablePage /></Loading>;
 
 export function LazyHomePage() {
-  return useScreen('home') ?? <Skeleton lines={8} />;
+  return useScreen('home') ?? <PageSkeleton />;
 }

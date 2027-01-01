@@ -3,11 +3,11 @@ import { useParams, useSearchParams } from 'react-router';
 
 import { NotFound } from '../../components/ErrorState';
 import { QueryView } from '../../components/QueryView';
-import { Skeleton } from '../../components/Skeleton';
 import { t } from '../../i18n';
 import { isTextCard } from '../dashboards/cardKind';
 import { PagePadding } from '../dashboards/PagePadding';
 import { useDashboard } from '../dashboards/useDashboard';
+import { PageSkeleton } from '../workspace/PageSkeleton';
 
 // A text card opens the text editor and every other card the card editor, and
 // each is its own chunk: editing a note does not download the SQL editor.
@@ -28,17 +28,10 @@ export function EditCardPage() {
     );
   }
   return (
-    <QueryView
-      query={dashboard}
-      loading={
-        <PagePadding>
-          <Skeleton lines={10} />
-        </PagePadding>
-      }
-    >
+    <QueryView query={dashboard} loading={<PageSkeleton />}>
       {(view) => {
         const widget = view.widgets.find((item) => item.id === widgetId);
-        return <Suspense fallback={<Skeleton lines={8} />}>{widget !== undefined && isTextCard(widget) ? <EditTextPage /> : <EditWidgetPage />}</Suspense>;
+        return <Suspense fallback={<PageSkeleton />}>{widget !== undefined && isTextCard(widget) ? <EditTextPage /> : <EditWidgetPage />}</Suspense>;
       }}
     </QueryView>
   );

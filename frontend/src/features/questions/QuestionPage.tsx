@@ -8,7 +8,6 @@ import { questionQuery, questionRunQuery, runPath } from '../../api/questions';
 import type { ChartType, QueryResult, Question } from '../../api/types';
 import { NotFound } from '../../components/ErrorState';
 import { QueryView } from '../../components/QueryView';
-import { Skeleton, SkeletonBar } from '../../components/Skeleton';
 import { t } from '../../i18n';
 import { isKpiLike, isLoneFigure, numbersShown } from '../dashboards/cardKind';
 import { answerForms } from '../dashboards/charts/forms';
@@ -21,6 +20,7 @@ import { RefreshAction } from '../dashboards/RefreshAction';
 import { useBoardLayout } from '../dashboards/useBoardLayout';
 import { filesOf } from '../results/resultFile';
 import { useResultTools } from '../results/useResultTools';
+import { PageSkeleton } from '../workspace/PageSkeleton';
 import { QuestionDashboards } from './QuestionDashboards';
 import { QuestionHeader } from './QuestionHeader';
 import { AnswerFacts, QuestionResult } from './QuestionResult';
@@ -33,28 +33,6 @@ const VIEW_PARAM = 'view';
 const FIRST_SCREEN = 'flex min-h-full flex-col data-[shape=seamed]:min-h-[calc(100%+var(--spacing)*6)] max-phone:min-h-0 max-phone:data-[shape=seamed]:min-h-0';
 // A lone figure is a band of its own height, so what the page says next follows it at once.
 const FIGURE_SCREEN = 'flex flex-col';
-
-function Loading() {
-  const shape = useBoardLayout();
-  return (
-    <div data-shape={shape} className={FIRST_SCREEN}>
-      <SkeletonBar className="mt-1 mb-2.25 h-4 w-44 max-phone:mt-4 max-phone:mb-4.5" />
-      <div className="flex min-h-10 items-center">
-        <SkeletonBar className="h-8 w-72 max-w-full" />
-      </div>
-      <SkeletonBar className="mt-3 h-12 phone:hidden" />
-      <div className="my-3 flex min-h-control items-center">
-        <SkeletonBar className="h-4 w-20" />
-      </div>
-      <div
-        data-shape={shape}
-        className="answer-stage flex-1 bg-panel p-4 data-[shape=seamed]:-mx-6 data-[shape=seamed]:border-y data-[shape=seamed]:border-seam max-phone:min-h-80 max-phone:data-[shape=seamed]:-mx-3.5"
-      >
-        <Skeleton lines={6} />
-      </div>
-    </div>
-  );
-}
 
 /**
  * How the answer is drawn, kept in the address so a copied link opens what was on the screen: the question's own
@@ -142,7 +120,7 @@ export function QuestionPage() {
   }
   return (
     <SubjectContext value="question">
-      <QueryView query={question} loading={<Loading />}>
+      <QueryView query={question} loading={<PageSkeleton />}>
         {/* Keyed by the question, so a confirmation left open on one is not open on the next. */}
         {(data) => <Loaded key={data.id} question={data} />}
       </QueryView>
