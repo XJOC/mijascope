@@ -41,8 +41,11 @@ function SettingsButton() {
  */
 export function TopBar({ user, menuId, menuOpen, onMenu, menuButtonRef }: TopBarProps) {
   const admin = user.role === 'admin';
-  // Beside an administrator's five buttons a small phone would cut the name to a letter. The logo before it stands alone there.
-  const brand = admin ? 'max-[360px]:[&>a_*+span]:hidden' : '';
+  // Beside an administrator's five buttons a phone would cut a longer name. One that does not fit beside its
+  // logo wraps below the clipped line, so the logo stands alone, and a short name stays.
+  const brand = admin
+    ? 'max-[393px]:[&>a>span]:h-8 max-[393px]:[&>a>span]:flex-wrap max-[393px]:[&>a>span]:overflow-hidden max-[393px]:[&>a>span>svg]:h-8'
+    : '';
   return (
     <header className={`${brand} col-span-full flex items-center gap-3 bg-bg ps-3 pe-4 max-phone:sticky max-phone:top-0 max-phone:z-12 max-phone:min-h-13 max-phone:gap-1 max-phone:ps-1.5 max-phone:pe-2.5 max-phone:[&>button]:min-w-11 max-phone:[&>button]:min-h-11 max-phone:[&>a]:min-w-11 max-phone:[&>a]:min-h-11 max-[320px]:grid max-[320px]:grid-cols-[auto_minmax(0,1fr)_auto] max-[320px]:py-1`}>
       <button

@@ -9,6 +9,7 @@
 - `Dockerfile` و`.github/workflows/release.yml` و`deploy/mijhar.service` و`justfile`.
 - `scripts/release-history.mjs` و`scripts/release-xz.mjs` و`scripts/mem-check.sh`.
 - `frontend/src/i18n/*.json` ما عدا العربية، و`frontend/src/features/export/pdf/render.ts`.
+- `frontend/src/features/workspace/{TopBar,TopBar.test,BrandMark}.tsx` و`frontend/src/features/admin/identity/StepColumn.tsx` و`DESIGN.md`: موضع الاسم الأطول على الجوال، بعد ملاحظة مراجع التصميم.
 - هذا الملف و`docs/reports/rename-command.md`.
 
 ## ما يبقى بالاسم الأول، ولماذا

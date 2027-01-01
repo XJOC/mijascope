@@ -45,8 +45,8 @@ function headers({ saved, state, open }: Pick<StepColumnProps, 'saved' | 'state'
 function Reset({ state }: { state: IdentityDraft }) {
   const restored = isRestored(state.draft, state.edits);
   return (
-    <div className="sticky bottom-0 mt-auto flex items-center gap-3 border-t border-seam bg-panel px-4 py-3 max-phone:static">
-      <Button aria-disabled={restored} onClick={() => !restored && state.restore()} className="shrink-0 aria-disabled:cursor-default aria-disabled:border-seam aria-disabled:text-muted aria-disabled:hover:bg-transparent">
+    <div className="sticky bottom-0 mt-auto flex items-center gap-3 border-t border-seam bg-panel px-4 py-3 max-phone:static max-phone:flex-wrap">
+      <Button aria-disabled={restored} onClick={() => !restored && state.restore()} className="shrink-0 max-phone:h-auto max-phone:min-h-11 max-phone:max-w-full max-phone:whitespace-normal max-phone:py-1.5 aria-disabled:cursor-default aria-disabled:border-seam aria-disabled:text-muted aria-disabled:hover:bg-transparent">
         {t('identity.reset')}
       </Button>
       <Hint>{t('identity.reset_hint')}</Hint>
