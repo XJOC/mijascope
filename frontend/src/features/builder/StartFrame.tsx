@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import type { Layout } from '../../api/types';
-import { SkeletonBar } from '../../components/Skeleton';
+import { ON_GROUND, SkeletonBar } from '../../components/Skeleton';
 import { t } from '../../i18n';
 import { useBoardLayout } from '../dashboards/useBoardLayout';
 
@@ -43,7 +43,8 @@ export function StartLine({ database, children }: { database: ReactNode; childre
 
 /** The search while there is nothing to search yet. */
 export function SearchLoading() {
-  return <div className="h-field rounded-md bg-skel opacity-60" />;
+  const spaced = useBoardLayout() === 'spaced';
+  return <div className={`h-field rounded-md bg-skel opacity-60 ${spaced ? ON_GROUND : ''}`} />;
 }
 
 /** The tables while they are read. */

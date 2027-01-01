@@ -1,33 +1,19 @@
-import { useQueryClient } from '@tanstack/react-query';
-import { Activity, useEffect, useState, useSyncExternalStore } from 'react';
+import { Activity, useSyncExternalStore } from 'react';
 
 import { isUnauthenticated } from '../../api/errors';
 import { accessDenied, accessKey, subscribeAccess } from '../../api/session';
 import { AppLayout } from '../../components/AppLayout';
 import { buttonClass } from '../../components/Button';
 import { ErrorState, RECOVERY_ACTION } from '../../components/ErrorState';
-import { Skeleton } from '../../components/Skeleton';
 import { t } from '../../i18n';
-import { ME_QUERY_KEY, useMe, watchReturn } from './useMe';
+import { AppSkeleton } from '../workspace/AppSkeleton';
+import { useMe } from './useMe';
+import { useReturnCheck } from './useReturnCheck';
 
 export function AuthGuard() {
-  const client = useQueryClient();
   const me = useMe(true);
-  const { refetch } = me;
+  const back = useReturnCheck();
   const denied = useSyncExternalStore(subscribeAccess, accessDenied, accessDenied);
-  const [away, setAway] = useState(false);
-
-  useEffect(() => watchReturn(
-    () => {
-      setAway(true);
-      // A check started before leaving cannot attest to the returning session.
-      void client.cancelQueries({ queryKey: ME_QUERY_KEY, exact: true });
-    },
-    () => {
-      void refetch({ cancelRefetch: false });
-      setAway(false);
-    },
-  ), [client, refetch]);
 
   if (denied) {
     return (
@@ -37,20 +23,23 @@ export function AuthGuard() {
       </main>
     );
   }
-  const checking = away || me.fetchStatus !== 'idle';
-  const showError = me.isError && !isUnauthenticated(me.error);
+  const checking = me.fetchStatus !== 'idle';
+  const covered = back.cover !== null || checking;
+  const error = back.cover === null ? (checking ? null : me.error) : back.cover.error;
+  // A session that ended leaves for the sign-in page; an error in between would only flash.
+  const failed = error !== null && !isUnauthenticated(error);
   return (
     <>
       {me.isSuccess && (
-        <Activity mode={checking ? 'hidden' : 'visible'} key={accessKey(me.data)}>
+        <Activity mode={covered ? 'hidden' : 'visible'} key={accessKey(me.data)}>
           <AppLayout user={me.data} />
         </Activity>
       )}
-      {(!me.isSuccess || checking) && (
+      {(!me.isSuccess || covered) && (failed ? (
         <main className="px-6 pt-4.5">
-          {showError && !checking ? <ErrorState error={me.error} onRetry={() => void refetch()} /> : <Skeleton />}
+          <ErrorState error={error} onRetry={back.cover === null ? () => void me.refetch() : back.retry} />
         </main>
-      )}
+      ) : <AppSkeleton />)}
     </>
   );
 }

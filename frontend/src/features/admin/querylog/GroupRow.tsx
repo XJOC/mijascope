@@ -2,14 +2,10 @@ import type { LogGroup } from '../../../api/queryLog';
 import { t } from '../../../i18n';
 import { fill } from '../../dashboards/drill';
 import { formatNumber } from '../../dashboards/charts/format';
-import { CELL, opensRow, ROW } from './listRows';
+import { CARD_COLUMNS, CELL, opensRow, ROW } from './listRows';
 import { runsText, seconds, stateLine, stateOf, subjectTitle } from './logWords';
 import { Dot, Figures } from './marks';
 import { RunStrip } from './RunStrip';
-
-// Beside the details at 1280px the list is under 760px: the strip narrows so the card keeps its name.
-export const CARD_COLUMNS =
-  'grid-cols-[minmax(0,1fr)_8rem_11.5rem_6.75rem_6.75rem] @max-[760px]:grid-cols-[minmax(0,1fr)_7rem_8.5rem_6.75rem_6.5rem]';
 
 interface GroupRowProps {
   group: LogGroup;

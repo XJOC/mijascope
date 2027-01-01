@@ -10,7 +10,7 @@ import { EditingScope } from './EditingScope';
 import { openingChange } from './editing';
 import { FolderBody } from './FolderBody';
 import { FolderHead } from './FolderHead';
-import { TileSkeletons } from './MapParts';
+import { TileSkeletons } from './TileSkeletons';
 import { LIST_COLUMNS } from './spans';
 
 function Loaded({ folderId }: { folderId: number }) {

@@ -6,7 +6,7 @@ import { fill } from '../../dashboards/drill';
 import { withWhen } from '../../mail/alertTime';
 import { formatNumber } from '../../dashboards/charts/format';
 import { DetailActions, DetailHead, ErrorBox, Meta, Note } from './DetailParts';
-import { InspectorSkeleton } from './LogStates';
+import { InspectorSkeleton } from './LogSkeletons';
 import { fullTime, runStamp } from './logTime';
 import { actorName, errorSentence, runSubject, seconds, shortSeconds, sourceWord, STATUS_TONE, statusWord, subjectTitle } from './logWords';
 import { Dot, Figures } from './marks';

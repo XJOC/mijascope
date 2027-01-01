@@ -5,6 +5,10 @@ import type { KeyboardEvent } from 'react';
 export const ROW =
   'grid min-h-14 cursor-pointer items-center border-b border-grid transition-colors duration-150 ease-standard hover:bg-cell-hover focus-visible:-outline-offset-2 aria-selected:bg-panel-2 aria-selected:shadow-[inset_0_0_0_1px_var(--color-accent)] @max-[640px]:grid-cols-[minmax(0,1fr)_auto] @max-[640px]:gap-x-3 @max-[640px]:gap-y-0.5 @max-[640px]:px-3.5 @max-[640px]:pt-2.5 @max-[640px]:pb-3';
 
+// Beside the details at 1280px the list is under 760px: the strip narrows so the card keeps its name.
+export const CARD_COLUMNS =
+  'grid-cols-[minmax(0,1fr)_8rem_11.5rem_6.75rem_6.75rem] @max-[760px]:grid-cols-[minmax(0,1fr)_7rem_8.5rem_6.75rem_6.5rem]';
+
 /** A cell of the wide table; on a narrow list its lines take their own places in the row's three. */
 export const CELL = 'grid min-w-0 gap-px px-3 py-2 @max-[640px]:contents';
 

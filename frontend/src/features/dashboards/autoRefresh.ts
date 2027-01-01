@@ -46,7 +46,7 @@ export function refreshDelay(last: number, minutes: number, now: number, hidden:
 /** Does what the board's "تحديث" does, at each interval, with one timer. */
 export function useAutoRefresh(minutes: number | null) {
   const client = useQueryClient();
-  // Kept while the page is covered on leaving its window, so the time that passed then still counts.
+  // Kept while the page is covered, so the time that passed then still counts.
   const last = useRef<{ minutes: number | null; at: number }>({ minutes: null, at: 0 });
   useEffect(() => {
     if (minutes === null) {
@@ -61,7 +61,7 @@ export function useAutoRefresh(minutes: number | null) {
       if (delay === null) return;
       timer = window.setTimeout(() => {
         last.current.at = Date.now();
-        // A return to the window reads stale cards again by itself; those runs are joined, not sent twice.
+        // A page that was covered reads its stale cards again by itself; those runs are joined, not sent twice.
         void client.invalidateQueries({ queryKey: ['widgets'] }, { cancelRefetch: false });
         arm();
       }, delay);

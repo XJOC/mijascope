@@ -3,12 +3,12 @@ import { Link } from 'react-router';
 import type { Me } from '../../../api/types';
 import { buttonClass } from '../../../components/Button';
 import { ErrorState, NotFound } from '../../../components/ErrorState';
-import { Skeleton } from '../../../components/Skeleton';
 import { t } from '../../../i18n';
 import { useMe } from '../../auth/useMe';
 import { MailOff } from '../../mail/MailOff';
 import { AlertEditor } from './AlertEditor';
 import { useEditorData } from './useEditorData';
+import { PageSkeleton } from '../../workspace/PageSkeleton';
 
 /**
  * `/settings/alerts/new` (a card and its dashboard's filters in the link when it opened from the bell, none when it
@@ -19,7 +19,7 @@ function AlertEditorPage({ me }: { me: Me }) {
   const data = useEditorData(me.id);
   switch (data.status) {
     case 'loading':
-      return <Skeleton lines={8} />;
+      return <PageSkeleton />;
     case 'error':
       return <ErrorState error={data.query.error} onRetry={() => void data.query.refetch()} />;
     case 'mail-off':
@@ -56,5 +56,5 @@ function AlertEditorPage({ me }: { me: Me }) {
 /** The route's element: the signed-in admin, then the page. */
 export function AlertEditorRoute() {
   const me = useMe();
-  return me.isSuccess ? <AlertEditorPage me={me.data} /> : <Skeleton lines={8} />;
+  return me.isSuccess ? <AlertEditorPage me={me.data} /> : <PageSkeleton />;
 }

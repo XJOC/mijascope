@@ -4,7 +4,6 @@ import { Link, Navigate } from 'react-router';
 import type { Cell, SchemaRelation, SchemaTable } from '../../api/types';
 import { CellText, DataTable } from '../../components/DataTable';
 import { Icon } from '../../components/icons';
-import { Skeleton } from '../../components/Skeleton';
 import { nextSort } from '../../components/tableSort';
 import { t } from '../../i18n';
 import { columnLabel, displayName, type LabelIndex } from '../builder/labels';
@@ -22,6 +21,7 @@ import { plainName } from './plainName';
 import { jumpPath, tablePath } from './tableState';
 import { useLabelsEditing } from './useLabelsEditing';
 import { useTableRows } from './useTableRows';
+import { AnswerSkeleton, TableSkeleton } from '../workspace/PageSkeleton';
 import { useTableState } from './useTableState';
 
 /** The first relation of each column; a column in two foreign keys leads to the first. */
@@ -63,7 +63,7 @@ interface TableProps {
 export function TableView(props: TableProps) {
   const shape = useTableShape(props.table);
   const navigation = useTableState(shape.columns, props.projectId);
-  if (navigation === undefined) return <Skeleton lines={10} />;
+  if (navigation === undefined) return <AnswerSkeleton />;
   if (navigation === null) return <Navigate replace to={tablePath(props.projectId, props.table.name)} />;
   return <TableContent {...props} navigation={navigation} shape={shape} />;
 }
@@ -124,7 +124,7 @@ function TableContent({ projectId, table, labels, navigation, shape }: ContentPr
   }
 
   const result = (
-    <ExplorerQueryView query={rows} projectId={projectId} loading={<Skeleton lines={10} />}>
+    <ExplorerQueryView query={rows} projectId={projectId} loading={<TableSkeleton />}>
       {(page) => (
         <DataTable
           result={page.result}

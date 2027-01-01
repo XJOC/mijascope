@@ -6,7 +6,7 @@ import { expect, test } from 'vitest';
 
 import type { Layout, WorkspaceTree } from '../../../api/types';
 import { HomeRecent } from '../../browse/HomeRecent';
-import { TileSkeletons } from '../../browse/MapParts';
+import { TileSkeletons } from '../../browse/TileSkeletons';
 import { SETTINGS_KEY } from '../../dashboards/useBoardLayout';
 import { DatabasePage } from './DatabasePage';
 

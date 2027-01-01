@@ -41,6 +41,10 @@ export function pageBox(layout: Layout): string {
   return `${shape} h-full min-w-0 overflow-auto bg-page [--page-x:24px] px-(--page-x) pt-4.5 pb-6 max-phone:h-auto max-phone:overflow-visible max-phone:[--page-x:14px] max-phone:pt-3.5`;
 }
 
+// The page's two columns in arrange mode: the board and the map. On a phone it is one page again.
+export const ARRANGE_COLUMNS = 'grid h-full grid-cols-[minmax(0,1fr)_360px] max-sheet:grid-cols-[minmax(0,1fr)_300px] max-phone:block max-phone:h-auto';
+export const ARRANGE_END = 'min-h-0 overflow-auto border-s border-seam bg-panel max-phone:overflow-visible max-phone:border-0 max-phone:bg-transparent max-phone:px-3.5 max-phone:pb-24';
+
 /** A cell's surface: a borderless card on the ground, or a part of the sheet that draws its hairline over the 1px gap. */
 export function cellFrame(layout: Layout): string {
   return layout === 'spaced' ? 'rounded-sheet data-found:outline-0' : 'outline-1 outline-seam';

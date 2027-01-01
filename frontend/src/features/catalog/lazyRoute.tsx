@@ -1,7 +1,7 @@
 import { Activity, lazy, Suspense, useContext, useState } from 'react';
 import { Outlet, UNSAFE_LocationContext, useMatch, useOutlet } from 'react-router';
+import { PageSkeleton } from '../workspace/PageSkeleton';
 
-import { Skeleton } from '../../components/Skeleton';
 
 const CatalogPage = lazy(() => import('./CatalogPage').then((module) => ({ default: module.CatalogPage })));
 
@@ -33,7 +33,7 @@ export function CatalogWorkspace() {
 
 export function LazyCatalogPage() {
   return (
-    <Suspense fallback={<Skeleton lines={6} />}>
+    <Suspense fallback={<PageSkeleton />}>
       <CatalogPage />
     </Suspense>
   );

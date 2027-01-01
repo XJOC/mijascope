@@ -3,7 +3,6 @@ import { Link, Navigate } from 'react-router';
 import type { WorkspaceDatabase } from '../../../api/types';
 import { ErrorState } from '../../../components/ErrorState';
 import { ShowColumnButton } from '../../../components/ShowColumnButton';
-import { SkeletonBar } from '../../../components/Skeleton';
 import { Icon } from '../../../components/icons';
 import { plural, t } from '../../../i18n';
 import { FirstDatabase } from '../../admin/projects/AddDatabase';
@@ -14,6 +13,7 @@ import { formatNumber } from '../../dashboards/charts/format';
 import { Monogram } from '../Monogram';
 import { seesDatabases } from '../treeModel';
 import { useWorkspaceTree } from '../useWorkspaceTree';
+import { CellSkeletons } from './CellSkeletons';
 import { engineLabel } from './dataModel';
 import { CELL_COLUMNS, useGridShape } from './grids';
 
@@ -62,23 +62,6 @@ function Cells({ databases }: { databases: readonly WorkspaceDatabase[] }) {
   );
 }
 
-function CellSkeletons() {
-  const { grid, cell } = useGridShape();
-  return (
-    <div role="status" aria-label={t('state.loading')} aria-busy="true" className={`${grid} ${CELL_COLUMNS}`}>
-      {Array.from({ length: 5 }, (_, index) => (
-        <div key={index} className={`${cell} flex gap-3 p-3.5`}>
-          <span className="size-control shrink-0 animate-pulse rounded-sm bg-skel" />
-          <span className="flex flex-1 flex-col gap-2 pt-1">
-            <SkeletonBar className="w-3/5" />
-            <SkeletonBar className="h-2 w-2/5" />
-          </span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /**
  * `/data`: the databases the person may browse. It reads the workspace tree
  * alone, so listing them asks no database for its tables.
@@ -96,7 +79,7 @@ export function DatabasesPage() {
       <MapHead lead={<ShowColumnButton />} title={t('nav.data')} line={count > 0 ? plural('data.databases_count', count, formatNumber(count)) : undefined}>
         {admin && count > 0 && <ConnectionsLink className={`${LINE_ACTION} max-phone:-ms-2.75 max-phone:self-start`} />}
       </MapHead>
-      {tree.isPending && <CellSkeletons />}
+      {tree.isPending && <CellSkeletons count={5} marked />}
       {/* A later reload that fails keeps the list already shown. */}
       {tree.isError && databases === undefined && <ErrorState error={tree.error} onRetry={() => void tree.refetch()} />}
       {/* Only an admin gets here with none: anyone else is sent home. */}
