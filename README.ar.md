@@ -46,6 +46,8 @@
 
 [كيف قسنا الأدوات الخمس، وما تتفوّق فيه كل أداة](docs/dashboard-tools-compared.ar.md) · [التفصيل عن Metabase](docs/metabase-comparison.ar.md)
 
+**أهذا ما كنت تبحث عنه؟** [أضف نجمة للمستودع](https://github.com/XJOC/mijhar) ليصل إليه غيرك.
+
 ## الجديد في ٢٫٢٠
 
 مظهر جديد لكل الشاشات. يملأ جواب السؤال صفحته، والنصوص والأزرار أكبر، ويبدأ منشئ الأسئلة بخطوات كبيرة قليلة.
@@ -209,7 +211,7 @@ just mem          # فحص الذاكرة
 
 ## المساهمة
 
-[أبلغ عن مشكلة أو اقترح ميزة](https://github.com/XJOC/mijhar/issues) أو [أضف لغة](docs/translating.md). إذا أفادك مِجهَر، [أضف نجمة للمستودع](https://github.com/XJOC/mijhar) وشاركه مع فريق آخر.
+[أبلغ عن مشكلة أو اقترح ميزة](https://github.com/XJOC/mijhar/issues) أو [أضف لغة](docs/translating.md). إذا أفادك مِجهَر فشاركه مع فريق آخر.
 
 ## الرخصة
 
