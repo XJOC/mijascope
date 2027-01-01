@@ -11,7 +11,8 @@ import { formatRunTime } from '../../dashboards/runTime';
 import { usePublicLinks } from '../../public/linkQueries';
 import { useNow } from '../../public/useNow';
 import { readFilter, linkSummary, visibleLinks, type LinkFilter, type LinkSummary } from './linkFilter';
-import { LinksSkeleton, LinksTable } from './LinksTable';
+import { LinksSkeleton } from './LinksSkeleton';
+import { LinksTable } from './LinksTable';
 
 /** A seamed sheet with a sentence and a way on: the list's empty, filtered-empty and error states. */
 function StateNote({ title, glyph, children, actions }: { title: string; glyph: ReactNode; children: ReactNode; actions: ReactNode }) {

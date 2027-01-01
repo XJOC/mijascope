@@ -5,7 +5,8 @@ import { expect, test } from 'vitest';
 
 import type { PublicLink } from '../../../api/types';
 import { t } from '../../../i18n';
-import { LinksSkeleton, LinksTable } from './LinksTable';
+import { LinksSkeleton } from './LinksSkeleton';
+import { LinksTable } from './LinksTable';
 
 const NOW = Date.UTC(2026, 11, 31, 12, 0, 0);
 

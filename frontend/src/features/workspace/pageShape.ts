@@ -3,12 +3,12 @@ import { matchPath } from 'react-router';
 /**
  * What a page looks like from afar. Reading: a board, home's tiles, a folder's tiles, cells, or an answer under its
  * tools. Editing: a board's plan, a desk, and a new question's start and steps. Settings: a list, a list beside its
- * details, a form beside what it makes, and the two pages laid out edge to edge.
+ * details, a form beside what it makes, the public links' table, and the two pages laid out edge to edge.
  */
 export type PageShape =
   | 'board' | 'home' | 'tiles' | 'databases' | 'tables' | 'answer'
   | 'plan' | 'desk' | 'start' | 'steps'
-  | 'list' | 'split' | 'form' | 'identity' | 'log';
+  | 'list' | 'split' | 'form' | 'links' | 'identity' | 'log';
 
 export interface PageLook {
   shape: PageShape;
@@ -33,6 +33,7 @@ const LOOKS: readonly (readonly [pattern: string, look: PageLook])[] = [
   ['/editor/new', { shape: 'steps' }],
   ['/settings/identity', { shape: 'identity' }],
   ['/settings/query-log', { shape: 'log' }],
+  ['/settings/public-links', { shape: 'links' }],
   ['/settings/people/roles/new', { shape: 'split', crumb: true }],
   ['/settings/people/roles/:id', { shape: 'split', crumb: true }],
   ['/settings/reports/new', { shape: 'form', crumb: true }],

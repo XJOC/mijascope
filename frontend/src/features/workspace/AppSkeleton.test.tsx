@@ -15,7 +15,7 @@ function draw(path: string, client = new QueryClient()) {
 
 const PATHS = [
   '/', '/folders/4', '/data', '/data/2', '/data/2/orders', '/dashboards/3', '/dashboards/3/edit', '/questions/7', '/questions/7/edit',
-  '/questions/new', '/editor/new', '/settings/identity', '/settings/query-log', '/settings/reports', '/settings/reports/new', '/trash',
+  '/questions/new', '/editor/new', '/settings/identity', '/settings/query-log', '/settings/public-links', '/dashboards/3/arrange', '/settings/reports', '/settings/reports/new', '/trash',
 ];
 
 test.each(PATHS)('%s says once, in its main part, that it is loading', (path) => {

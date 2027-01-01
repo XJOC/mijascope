@@ -18,6 +18,7 @@ test.each<[string, PageShape]>([
   ['/editor/new', 'steps'],
   ['/settings/identity', 'identity'],
   ['/settings/query-log', 'log'],
+  ['/settings/public-links', 'links'],
   ['/settings/reports/2', 'split'],
   ['/settings/reports/new', 'form'],
   ['/settings/people', 'list'],

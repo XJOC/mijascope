@@ -11,7 +11,7 @@ test('the loading dashboard carries the tab strip, four names on a seam, above t
   // The skeleton takes the organization's board shape from its settings.
   const html = renderToStaticMarkup(
     <QueryClientProvider client={new QueryClient()}>
-      <DashboardSkeleton />
+      <MemoryRouter><DashboardSkeleton /></MemoryRouter>
     </QueryClientProvider>,
   );
   expect(html).toContain(`aria-label="${t('state.loading')}"`);
